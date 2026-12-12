@@ -1,0 +1,81 @@
+import { useEffect, useRef, useState } from 'react';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { House, KeyRound, LogOut, ShieldOff, Menu as MenuIcon, Palette, User } from 'lucide-react';
+import { MENU } from '../config/menu';
+import { useAuth } from '../core/auth';
+import { useConfirm } from './ConfirmDialog';
+import { useToast } from './Toast';
+import { Avatar } from './Avatar';
+import { NotificationBell } from './NotificationBell';
+import { ApprovalsBadge } from './ApprovalsBadge';
+import { OrganizationSwitcher } from './OrganizationSwitcher';
+
+export function Topbar({ onMenu }: { onMenu: () => void }) {
+  const { profile, logout, logoutAll } = useAuth();
+  const confirm = useConfirm();
+  const toast = useToast();
+  const [signingOut, setSigningOut] = useState(false);
+  const nav = useNavigate();
+  const { pathname } = useLocation();
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const h = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener('mousedown', h);
+    return () => document.removeEventListener('mousedown', h);
+  }, [open]);
+
+  // longest matching menu path wins, so /payroll/runs/x says "Pay runs", not "Overview"
+  const hit = MENU.flatMap((g) => g.items.map((i) => ({ ...i, group: g.title, hidden: g.hidden }))).filter((i) => pathname === i.path || pathname.startsWith(i.path + '/')).sort((a, b) => b.path.length - a.path.length)[0];
+  const title = hit?.label ?? '';
+  const crumb = hit && !hit.hidden && hit.group !== hit.label && hit.group !== 'Home' ? hit.group : '';
+  const name = profile ? `${profile.first_name} ${profile.last_name}`.trim() || profile.username : '';
+  const go = (p: string) => { setOpen(false); nav(p); };
+
+  async function signOut(all = false) {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      if (!all) { await logout(); return; }
+      if (await confirm({
+        title: 'Log out of all devices',
+        message: 'This ends your sessions on all devices. Existing access may continue until its token expires.',
+        confirmText: 'Log out of all devices', danger: true,
+      })) {
+        const result = await logoutAll();
+        if (!result.ok) toast.result(result);
+      }
+    } finally { setSigningOut(false); }
+  }
+
+  return (
+    <header className="topbar">
+      <button className="icon-btn menu-btn" aria-label="Open menu" onClick={onMenu}><MenuIcon size={20} /></button>
+      <NavLink to="/dashboard" end className="icon-btn home-link" title="Home" aria-label="Home"><House size={19} aria-hidden="true" /><img className="mobile-brand-mark" src="/brand/mo-mark.webp" alt="" /></NavLink>
+      <div className="title">{crumb && <span className="crumb">{crumb}<i>/</i></span>}<span className="topbar-page-name">{title}</span></div>
+      <div className="topbar-spacer" />
+      <OrganizationSwitcher />
+      <ApprovalsBadge />
+      <NotificationBell />
+      <div className="menu-anchor" ref={box}>
+        <button className="user-btn" aria-label="Account menu" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <Avatar name={name || '?'} src={profile?.profile_photo} size={34} />
+          <span className="who"><b>{name}</b><span>{profile?.is_org_owner ? 'Owner' : profile?.access_role?.name ?? profile?.account_role ?? ''}</span></span>
+        </button>
+        {open && (
+          <div className="menu account-menu" role="menu" aria-label="Account">
+            <div className="account-menu-heading"><Avatar name={name || '?'} src={profile?.profile_photo} size={32} /><b>{name}</b></div>
+            <button role="menuitem" onClick={() => go('/profile')}><User size={16} />My profile</button>
+            <button role="menuitem" onClick={() => go('/change-password')}><KeyRound size={16} />Change password</button>
+            <button role="menuitem" onClick={() => go('/appearance')}><Palette size={16} />Appearance</button>
+            <div className="account-menu-separator" role="separator" />
+            <button role="menuitem" disabled={signingOut} onClick={() => void signOut()}><LogOut size={16} />Log out</button>
+            <button role="menuitem" className="danger" disabled={signingOut} onClick={() => void signOut(true)}><ShieldOff size={16} />Log out of all devices</button>
+          </div>
+        )}
+      </div>
+    </header>
+  );
+}

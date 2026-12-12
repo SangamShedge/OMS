@@ -1,0 +1,19 @@
+/* ==========================================================================
+   DARK MODE fixes: only for places that were written with fixed light colours.
+   The main colours come from the theme variables (core/theme.tsx).
+   ========================================================================== */
+[data-mode='dark'] .banner.info { color: #bcd2ff; border-color: #243d73; }
+[data-mode='dark'] .banner.warn { color: #fcd99a; border-color: #5a4318; }
+[data-mode='dark'] .banner.error { color: #fecaca; border-color: #6b2525; }
+[data-mode='dark'] .banner.success { color: #bbf7d0; border-color: #1f5a37; }
+[data-mode='dark'] .skeleton { background: linear-gradient(90deg, var(--neutral-soft) 25%, var(--surface-2) 50%, var(--neutral-soft) 75%); background-size: 200% 100%; }
+[data-mode='dark'] .chat-list { background: var(--surface-2); background-image: none; }
+[data-mode='dark'] .chat-row.mine .chat-bubble { background: var(--accent-soft); }
+[data-mode='dark'] .upi-qr { background: #fff; color: #111; }
+[data-mode='dark'] .tooltip, [data-mode='dark'] [role='tooltip'] { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+[data-mode='dark'] .toggle .track { background: var(--border-strong); }
+[data-mode='dark'] .overlay { background: rgba(0, 0, 0, 0.62); }
+[data-mode='dark'] .today-card, [data-mode='dark'] .rep-hub .hub-hero { color: var(--accent-contrast); }
+[data-mode='dark'] img.avatar, [data-mode='dark'] .sidebar-head img.avatar { background: #fff; }
+[data-mode='dark'] .recharts-default-tooltip { background: var(--surface-2) !important; border-color: var(--border) !important; }
+[data-mode='dark'] input[type='date'], [data-mode='dark'] input[type='time'], [data-mode='dark'] input[type='month'] { color-scheme: dark; }

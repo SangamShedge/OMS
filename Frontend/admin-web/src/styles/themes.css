@@ -1,0 +1,62 @@
+/* ==========================================================================
+   COLOURS. Change the look here.
+   - Neutral tokens + status colours are fixed for every theme.
+   - Sidebar / accent / highlight / chart colours are written at runtime from
+     config/themes.ts (core/theme.tsx). The values below are only the fallback
+     for the first paint (default theme: Royal).
+   ========================================================================== */
+:root {
+  /* neutrals */
+  --bg: #f4f5fc;
+  --surface: #ffffff;
+  --surface-2: #f8f9fc;
+  --border: #e4e8ef;
+  --border-strong: #cfd6e2;
+  --text: #141a26;
+  --muted: #667085;
+
+  /* status colours: the same in every theme */
+  --success: #15803d;
+  --warn: #b45309;
+  --danger: #c62828;
+  --info: #1d4ed8;
+  --success-soft: #e7f6ec;
+  --warn-soft: #fdf3e0;
+  --danger-soft: #fdeaea;
+  --info-soft: #e8effd;
+  --neutral-soft: #eef0f4;
+
+  /* theme (fallback = Royal) */
+  --sidebar: #141a3d;
+  --sidebar-hover: #223760;
+  --sidebar-active: #2a4a86;
+  --sidebar-text: #e8edf7;
+  --sidebar-muted: #8e9cba;
+  --sidebar-border: #2a3d66;
+  --accent: #4f63e8;
+  --accent-hover: #2850b3;
+  --accent-soft: #e6edfb;
+  --accent-soft-2: #cddaf6;
+  --accent-contrast: #ffffff;
+  --accent-ink: #2f5fd0;
+  --highlight: #e0a526;
+  --highlight-soft: #fbf1d9;
+  --highlight-ink: #7a5800;
+  --chart-1: #2f5fd0;
+  --chart-2: #e0a526;
+  --chart-3: #1fa37a;
+  --chart-4: #c9562e;
+  --chart-5: #7a54c9;
+  --chart-6: #98a2b3;
+
+  /* shape + motion */
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --shadow-md: 0 6px 18px rgba(16, 24, 40, 0.1);
+  --shadow-lg: 0 18px 48px rgba(16, 24, 40, 0.22);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur: 0.18s;
+  --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --sidebar-width: 264px;
+}

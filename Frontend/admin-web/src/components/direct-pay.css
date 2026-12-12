@@ -1,0 +1,10 @@
+.direct-pay-rows { display: grid; gap: 8px; max-height: 300px; overflow: auto; }
+.direct-pay-recipient {
+  display: grid; gap: 6px; padding: 12px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2);
+}
+.direct-pay-recipient .row-between { gap: 8px; }
+.direct-pay-recipient .check-inline { white-space: normal; }
+.direct-pay-rails { display: flex; gap: 8px; flex-wrap: wrap; }
+.direct-pay-rails .btn[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+.direct-pay-sandbox { display: inline-block; margin-inline-start: 6px; padding: 2px 6px; border-radius: 6px; background: var(--warn-soft); color: var(--warn); font-weight: 700; }

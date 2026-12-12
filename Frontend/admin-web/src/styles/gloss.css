@@ -1,0 +1,83 @@
+/* ==========================================================================
+   FINISH LAYER: flat, calm surfaces. One solid accent colour, no gradients.
+   Everything uses theme variables, so light and dark themes both work.
+   ========================================================================== */
+:root { --soft-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 2px 8px -2px rgba(16, 24, 40, 0.08); --soft-shadow-lg: 0 8px 24px -8px rgba(16, 24, 40, 0.2); --inset: none; --shine: none; }
+[data-mode='dark'] { --soft-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); --soft-shadow-lg: 0 10px 28px -8px rgba(0, 0, 0, 0.6); }
+body { background: var(--bg); }
+
+.card { background: var(--surface); border: 1px solid var(--border); box-shadow: var(--soft-shadow); border-radius: 12px; }
+.card.hover:hover { transform: translateY(-2px); box-shadow: var(--soft-shadow-lg); }
+
+.btn { background: var(--surface); border-color: var(--border-strong); box-shadow: none; }
+.btn:hover:not(:disabled) { background: var(--accent-soft); border-color: var(--accent); box-shadow: none; }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-contrast); }
+.btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--accent-contrast); box-shadow: var(--soft-shadow); }
+.btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+.btn-danger:hover:not(:disabled) { background: var(--danger); filter: brightness(0.92); }
+.btn-ghost { background: transparent; }
+
+.input, .select, .textarea { background: var(--surface); border-color: var(--border-strong); box-shadow: none; transition: border-color var(--dur), box-shadow var(--dur); }
+.input:focus, .select:focus, .textarea:focus { background: var(--surface); box-shadow: 0 0 0 3px var(--accent-soft-2); }
+.input-wrap.has-left .input { padding-left: 42px; }
+.input-wrap .input-icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--muted); display: flex; pointer-events: none; transition: color var(--dur); }
+.input-wrap:focus-within .input-icon { color: var(--accent); }
+.field .err { display: flex; align-items: center; gap: 6px; }
+.field .err::before { content: '!'; display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 50%; background: var(--danger); color: #fff; font-size: 11px; font-weight: 800; flex: none; }
+.toggle input:checked + .track { background: var(--accent); }
+
+.sidebar-head .org-code { display: inline-block; margin-top: 4px; padding: 1px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; }
+
+.tab::after { background: var(--accent); }
+.table th { background: var(--surface-2); }
+.table tbody tr:hover { background: var(--accent-soft); }
+.segmented button.active { background: var(--accent); color: var(--accent-contrast); }
+
+.back-link { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 14px; padding: 6px 14px 6px 10px; border-radius: 99px; color: var(--accent-ink); font-weight: 600; font-size: 13.5px; background: var(--accent-soft); border: 1px solid var(--accent-soft-2); transition: transform var(--dur) var(--ease); }
+.back-link:hover { text-decoration: none; transform: translateX(-2px); }
+
+.overlay { background: rgba(10, 16, 32, 0.5); }
+.modal { background: var(--surface); border: 1px solid var(--border); box-shadow: var(--soft-shadow-lg); border-radius: 16px; }
+.modal-foot { background: var(--surface-2); }
+
+/* ---- toast popup cards ---- */
+.toasts { position: fixed; top: 18px; right: 18px; z-index: 300; display: flex; flex-direction: column; gap: 12px; width: min(400px, calc(100vw - 32px)); pointer-events: none; }
+.toast {
+  --tone: var(--success); --tone-soft: var(--success-soft);
+  position: relative; overflow: hidden; pointer-events: auto; display: flex; align-items: flex-start; gap: 12px; padding: 14px 14px 16px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border); border-radius: 16px; color: var(--text); white-space: pre-line;
+  box-shadow: 0 2px 2px rgba(16, 24, 40, 0.05), 0 22px 40px -12px rgba(16, 24, 40, 0.35), 0 0 0 1px color-mix(in srgb, var(--tone) 18%, transparent);
+  animation: toast-in 0.45s cubic-bezier(0.2, 1.2, 0.3, 1) both;
+}
+.toast.err { --tone: var(--danger); --tone-soft: var(--danger-soft); }
+.toast::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--tone); }
+.toast-icon { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; flex: none; color: var(--tone); background: var(--tone-soft); animation: icon-pop 0.5s 0.15s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.toast-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; padding-top: 1px; }
+.toast-body b { font-size: 14px; color: var(--tone); }
+.toast-body span { color: var(--text); font-size: 13.5px; overflow-wrap: anywhere; }
+.toast-x { border: 0; background: transparent; color: var(--muted); width: 26px; height: 26px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex: none; transition: background var(--dur), color var(--dur); }
+.toast-x:hover { background: var(--neutral-soft); color: var(--text); }
+.toast-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--tone); opacity: 0.55; transform-origin: left; animation: toast-bar linear forwards; }
+.toast:hover .toast-bar { animation-play-state: paused; }
+@keyframes toast-in { from { opacity: 0; transform: translateX(60px) scale(0.92); } to { opacity: 1; transform: none; } }
+@keyframes icon-pop { from { transform: scale(0) rotate(-40deg); } to { transform: none; } }
+@keyframes toast-bar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (max-width: 900px) { .toasts { top: auto; bottom: 14px; right: 16px; } }
+
+/* ---- empty state icon + skeleton shimmer ---- */
+
+
+@media (prefers-reduced-motion: reduce) {
+  .toast, .toast-icon, .empty .icon, .btn-primary::after { animation: none !important; }
+  .toast-bar { animation-duration: 0.01ms !important; }
+}
+
+/* ---- organization code under the name ---- */
+.sidebar-head .org-code { display: inline-block; margin-top: 4px; padding: 1px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; background: color-mix(in srgb, var(--sidebar-text) 14%, transparent); color: var(--sidebar-text); }
+
+/* ---- password show / hide button (inside every password field) ---- */
+.input-wrap .eye-btn { position: absolute; right: 6px; top: 50%; margin-top: -16px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; transition: background var(--dur), color var(--dur); }
+.input-wrap .eye-btn:hover { background: var(--accent-soft); color: var(--accent-ink); }
+.input-wrap .eye-btn:active { background: var(--accent-soft-2); }
+.input-wrap .eye-btn[aria-pressed='true'] { color: var(--accent-ink); }

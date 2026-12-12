@@ -1,0 +1,164 @@
+import { useState } from 'react';
+import { CalendarDays, Download } from 'lucide-react';
+import { Card } from '../../components/Page';
+import { Async, EmptyState } from '../../components/EmptyState';
+import { Modal } from '../../components/Modal';
+import type { DateRange } from '../../components/DateRangeBar';
+import type { AttendanceStatus, RegisterCell, RegisterPagination } from '../../models/attendance';
+
+import { useToast } from '../../components/Toast';
+import { downloadBlob } from '../../core/xlsx';
+import { useApi } from '../../core/useApi';
+import { attendanceDetail, attendanceRegister, exportAttendanceRegister } from '../../services/attendance';
+import { PunchDetail } from './PunchDetail';
+
+const badges = {
+  PRESENT: { code: 'P', label: 'Present', tone: 'present' },
+  ABSENT: { code: 'A', label: 'Absent', tone: 'absent' },
+  HALF_DAY: { code: 'HD', label: 'Half day', tone: 'half' },
+  WEEKLY_OFF: { code: 'WO', label: 'Weekly off', tone: 'off' },
+  HOLIDAY: { code: 'H', label: 'Holiday', tone: 'holiday' },
+  ON_LEAVE: { code: 'L', label: 'On leave', tone: 'leave' },
+  INCOMPLETE: { code: 'I', label: 'Incomplete', tone: 'incomplete' },
+  PENDING_REVIEW: { code: 'PR', label: 'Pending review', tone: 'review' },
+  MISSING: { code: 'M', label: 'Missing record', tone: 'missing' },
+} satisfies Record<AttendanceStatus | 'MISSING', { code: string; label: string; tone: string }>;
+
+const dayFormat = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const weekdayFormat = new Intl.DateTimeFormat('en-IN', { weekday: 'short', timeZone: 'UTC' });
+const fullDateFormat = new Intl.DateTimeFormat('en-IN', { dateStyle: 'long', timeZone: 'UTC' });
+const asDate = (value: string) => new Date(`${value}T00:00:00Z`);
+
+export function AttendanceMatrix({ range, scope, employeeId }: {
+  range: DateRange;
+  scope: string;
+  employeeId?: number;
+}) {
+  const toast = useToast();
+  const [page, setPage] = useState(1);
+  const [highlighted, setHighlighted] = useState<number | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [selected, setSelected] = useState<{ name: string; date: string; cell?: RegisterCell } | null>(null);
+  const filters = { scope, employee_id: employeeId, from_date: range.from_date, to_date: range.to_date };
+  const register = useApi(() => attendanceRegister({ ...filters, page, page_size: 50 }),
+    [scope, employeeId, range.from_date, range.to_date, page]);
+
+  async function download() {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      const result = await exportAttendanceRegister(filters);
+      if (result.ok && result.data) downloadBlob(result.data.blob, result.data.filename);
+      else toast.result(result);
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  const pagination = register.raw.pagination as RegisterPagination | undefined;
+  const employees = register.data?.employees ?? [];
+  const days = (register.data?.dates ?? []).map((key) => {
+    const date = asDate(key);
+    return { key, date: dayFormat.format(date), weekday: weekdayFormat.format(date), full: fullDateFormat.format(date) };
+  });
+  const first = days[0];
+  const last = days[days.length - 1];
+
+  return (
+    <Card className="att-matrix" flush>
+      <header className="att-matrix-header">
+        <div className="att-matrix-title">
+          <span className="att-matrix-icon"><CalendarDays size={22} aria-hidden="true" /></span>
+          <div>
+            <h2>Attendance register</h2>
+            {first && <div className="muted small">{first.full}{last.key !== first.key && ` – ${last.full}`}</div>}
+          </div>
+        </div>
+        <div className="row-actions">
+          <span className="att-matrix-count">{pagination?.total ?? employees.length} {(pagination?.total ?? employees.length) === 1 ? 'employee' : 'employees'}</span>
+          <button type="button" className="btn btn-sm" disabled={exporting || register.loading || !!register.error || !pagination?.total}
+            onClick={() => void download()} title="Download all employees in the selected range and scope">
+            <Download size={15} aria-hidden="true" /> {exporting ? 'Exporting…' : 'Download Excel'}
+          </button>
+        </div>
+      </header>
+      <ul className="att-matrix-legend" aria-label="Attendance status key">
+        {Object.values(badges).map((badge) => (
+          <li key={badge.code}><span className={`att-matrix-badge ${badge.tone}`}>{badge.code}</span>{badge.label}</li>
+        ))}
+      </ul>
+      <Async loading={register.loading} error={register.error}
+        hasData={!!register.data && !register.loading && !register.error} onRetry={register.retry}>
+      {!first || !employees.length ? <EmptyState title="No attendance in this range" hint="No employees match the selected filters." /> : (
+        <div className="att-matrix-scroll" role="region" aria-label="Scrollable attendance register" tabIndex={0}>
+          <table aria-label="Attendance by employee and date">
+            <thead>
+              <tr>
+                <th scope="col" className="att-matrix-person">Employee</th>
+                {days.map((day) => (
+                  <th key={day.key} scope="col" title={day.full}><span>{day.weekday}</span><strong>{day.date}</strong></th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {employees.map((employee) => (
+                <tr key={employee.employee_id} className={highlighted === employee.employee_id ? 'att-matrix-highlighted' : undefined}>
+                  <th scope="row" className="att-matrix-person">
+                    <button type="button" className="att-matrix-employee" aria-pressed={highlighted === employee.employee_id}
+                      aria-label={`Highlight row for ${employee.name}, ${employee.employee_code}`}
+                      onClick={() => setHighlighted((current) => current === employee.employee_id ? null : employee.employee_id)}>
+                      <strong>{employee.name}</strong><span>{employee.employee_code}{employee.department ? ` · ${employee.department}` : ''}</span>
+                    </button>
+                  </th>
+                  {days.map((day) => {
+                    const record = employee.days[day.key];
+                    const badge = (record && badges[record.status]) || badges.MISSING;
+                    const label = `${employee.name}, ${day.full}, ${badge.label}`;
+                    return (
+                      <td key={day.key}>
+                        <button type="button" className={`att-matrix-badge ${badge.tone}`} aria-label={label} title={label}
+                          onClick={() => setSelected({ name: employee.name, date: day.full, cell: record })}>
+                          {badge.code}{record?.day_off && record.status !== record.day_off && <small className="att-matrix-off-note">{badges[record.day_off].code}</small>}
+                        </button>
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {pagination && pagination.total_pages > 1 && <div className="att-matrix-header">
+        <span className="small muted">Page {pagination.page} of {pagination.total_pages}</span>
+        <div className="row-actions">
+          <button type="button" className="btn btn-sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
+          <button type="button" className="btn btn-sm" disabled={page >= pagination.total_pages} onClick={() => setPage(page + 1)}>Next</button>
+        </div>
+      </div>}
+      </Async>
+      {selected?.cell?.record_id ? <RegisterRecord id={selected.cell.record_id} onClose={() => setSelected(null)} /> : selected && (
+        <Modal open title={selected.cell ? badges[selected.cell.status].label : 'Missing attendance record'}
+          width={420} onClose={() => setSelected(null)}>
+          <div className="stack-sm">
+            <strong>{selected.name}</strong>
+            <span>{selected.date}</span>
+            <span>{selected.cell ? (selected.cell.holiday_name || badges[selected.cell.status].label) : 'No attendance record for this date.'}</span>
+            {selected.cell?.pay_type && <span className="muted small">{selected.cell.pay_type}</span>}
+          </div>
+        </Modal>
+      )}
+    </Card>
+  );
+}
+
+function RegisterRecord({ id, onClose }: { id: number; onClose: () => void }) {
+  const detail = useApi(() => attendanceDetail(id), [id]);
+  if (detail.data) return <PunchDetail row={detail.data} onClose={onClose} />;
+  return (
+    <Modal open title="Attendance details" width={460} onClose={onClose}>
+      <Async loading={detail.loading} error={detail.error || (!detail.loading ? 'Attendance details are unavailable.' : null)}
+        hasData={false} onRetry={detail.retry}>{null}</Async>
+    </Modal>
+  );
+}

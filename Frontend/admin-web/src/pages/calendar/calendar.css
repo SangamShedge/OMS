@@ -1,0 +1,54 @@
+/* Calendar pages: layout only. */
+.cal-page .clip { display: block; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.import-errors { margin: 0; padding: 10px 14px 10px 28px; max-height: 200px; overflow: auto; background: var(--danger-soft); border-radius: var(--radius-sm); font-size: 13px; }
+
+/* ===== Month calendar (a real calendar grid with P / A / L / HD marks) ===== */
+.mcal-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.mcal-nav { display: flex; align-items: center; gap: 10px; }
+.mcal-nav h2 { margin: 0; font-size: 20px; min-width: 170px; text-align: center; }
+.mcal-tools { display: flex; gap: 8px; align-items: center; }
+.mcal-tools .input { width: auto; }
+.mcal-stats { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.mcal-stats .st { display: inline-flex; align-items: baseline; gap: 6px; padding: 6px 12px; border-radius: 99px; font-size: 13px; background: var(--neutral-soft); color: #475467; }
+.mcal-stats .st b { font-size: 15px; }
+.mcal-stats .present, .mcal-mark.present { background: var(--success-soft); color: var(--success); }
+.mcal-stats .half, .mcal-stats .warn, .mcal-mark.half, .mcal-mark.warn { background: var(--warn-soft); color: var(--warn); }
+.mcal-stats .absent, .mcal-mark.absent { background: var(--danger-soft); color: var(--danger); }
+.mcal-stats .leave, .mcal-mark.leave { background: #efe9fb; color: #6b3fc4; }
+.mcal-stats .holiday, .mcal-mark.holiday { background: var(--highlight-soft); color: var(--highlight-ink); }
+.mcal-stats .off, .mcal-mark.off { background: var(--neutral-soft); color: #475467; }
+.mcal-mark.leave-pending { background: transparent; color: #6b3fc4; border: 1.5px dashed #b79cf0; }
+
+.mcal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--surface); }
+.mcal-dow { padding: 10px 8px; text-align: center; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); background: var(--surface-2); border-bottom: 1px solid var(--border); }
+.mcal-cell { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 98px; padding: 8px 8px 6px; text-align: left; font: inherit; color: var(--text); background: var(--surface); border: 0; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); cursor: pointer; transition: background 0.12s, box-shadow 0.12s; }
+.mcal-cell:nth-child(7n) { border-right: 0; }
+.mcal-cell:hover { background: var(--accent-soft); }
+.mcal-cell.out { background: var(--surface-2); }
+.mcal-cell.out .mcal-num, .mcal-cell.out .mcal-mark, .mcal-cell.out .mcal-note { opacity: 0.5; }
+.mcal-cell.is-holiday { background: linear-gradient(180deg, var(--highlight-soft), var(--surface)); }
+.mcal-cell.is-off { background: repeating-linear-gradient(135deg, var(--surface-2), var(--surface-2) 6px, var(--surface) 6px, var(--surface) 12px); }
+.mcal-cell.today { box-shadow: inset 0 0 0 2px var(--accent); }
+.mcal-cell.today .mcal-num { background: var(--accent); color: var(--accent-contrast); }
+.mcal-num { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 99px; font-size: 13px; font-weight: 700; }
+.mcal-mark { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 28px; padding: 0 8px; border-radius: 8px; font-size: 14px; font-weight: 800; letter-spacing: 0.02em; font-style: normal; }
+.mcal-mark.sm { min-width: 26px; height: 20px; font-size: 11px; margin-right: 6px; border-radius: 6px; }
+.mcal-note { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--highlight-ink); }
+.mcal-note.time { color: var(--muted); }
+.mcal-dot { position: absolute; top: 10px; right: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+.mcal-dot.static { position: static; display: inline-block; margin-right: 6px; }
+.mcal-legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 12px; font-size: 12px; color: var(--muted); align-items: center; }
+.mcal-legend span { display: inline-flex; align-items: center; }
+
+/* day detail (inside a Modal, so global) */
+.mcal-detail { display: grid; gap: 10px; }
+.mcal-detail hr { border: 0; border-top: 1px solid var(--border); margin: 2px 0; width: 100%; }
+.mcal-detail .row-between { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+
+@media (max-width: 720px) {
+  .mcal-cell { min-height: 62px; padding: 4px; align-items: center; }
+  .mcal-note { display: none; }
+  .mcal-mark { min-width: 26px; height: 22px; font-size: 12px; padding: 0 4px; }
+  .mcal-nav h2 { min-width: 0; font-size: 17px; }
+  .mcal-dow { padding: 8px 2px; font-size: 10px; }
+}

@@ -1,0 +1,23 @@
+import { EP } from '../config/api';
+import { post } from '../core/http';
+import { clean } from '../core/helpers';
+import type { Balance, BonusPlan, BonusSummary, LedgerEntry, Member, PayoutDetail, PayoutRow, PlanDetail, PreparePreview, StatPreview } from '../models/bonus';
+import type { PersonRef } from '../models/loans';
+
+export const plans = (f: Record<string, unknown> = {}) => post<BonusPlan[]>(EP.bnPlans, clean(f));
+export const planCreate = (b: Record<string, unknown>) => post<BonusPlan>(EP.bnPlanCreate, b);
+export const planUpdate = (plan_id: number, b: Record<string, unknown>) => post<BonusPlan>(EP.bnPlanUpdate, { plan_id, ...b });
+export const planDetail = (plan_id: number) => post<PlanDetail>(EP.bnPlanDetail, { plan_id });
+export const members = (plan_id: number, page = 1) => post<Member[]>(EP.bnMembers, { plan_id, page, page_size: 25 });
+export const assign = (b: Record<string, unknown>) => post(EP.bnAssign, clean(b));
+export const remove = (plan_id: number, employee_ids: number[]) => post(EP.bnRemove, { plan_id, employee_ids });
+export const balances = (plan_id: number, search = '', page = 1) => post<Balance[]>(EP.bnBalances, clean({ plan_id, search, page, page_size: 25 }));
+export const ledger = (plan_id: number, employee_id: number) => post<{ employee: PersonRef; balance: string; entries: LedgerEntry[] }>(EP.bnLedger, { plan_id, employee_id });
+export const adjust = (plan_id: number, employee_id: number, amount: string, note: string) => post(EP.bnAdjust, { plan_id, employee_id, amount, note });
+export const statPreview = (plan_id: number, employee_id: number, financial_year?: number) => post<StatPreview>(EP.bnStatPreview, clean({ plan_id, employee_id, financial_year }));
+export const prepare = (b: Record<string, unknown>) => post<PreparePreview | PayoutRow>(EP.bnPrepare, clean(b));
+export const payouts = (f: Record<string, unknown> = {}) => post<PayoutRow[]>(EP.bnPayouts, clean(f));
+export const payoutDetail = (payout_id: number) => post<PayoutDetail>(EP.bnPayoutDetail, { payout_id });
+export const review = (payout_id: number, approve: boolean, review_note: string) => post(EP.bnReview, { payout_id, approve, review_note });
+export const cancel = (payout_id: number, note: string) => post(EP.bnCancel, { payout_id, note });
+export const summary = () => post<BonusSummary>(EP.bnSummary, {});

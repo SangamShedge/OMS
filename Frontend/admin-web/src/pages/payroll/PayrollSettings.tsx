@@ -1,0 +1,268 @@
+import { useEffect, useState } from 'react';
+import { Save } from 'lucide-react';
+import { PageHeader, Card, Banner } from '../../components/Page';
+import { Async } from '../../components/EmptyState';
+import { Tabs } from '../../components/Tabs';
+import { Guide } from '../../components/Guide';
+import { SelectField, TextField, Toggle } from '../../components/Field';
+import { useToast } from '../../components/Toast';
+import { useApi } from '../../core/useApi';
+import { fieldErrors } from '../../core/helpers';
+import type { FieldErrors } from '../../models/common';
+import * as svc from '../../services/payroll';
+import * as loc from '../../services/location';
+import './payroll.css';
+
+type F = Record<string, string | boolean>;
+const NUM = ['cycle_start_day', 'default_pay_day', 'absent_deduction_multiplier', 'half_day_deduction_multiplier', 'unpaid_leave_multiplier', 'overtime_rate_multiplier', 'late_deduction_multiplier', 'standard_work_hours_per_day'];
+
+function rulesErrors(f: F): FieldErrors {
+  const e: FieldErrors = {};
+  const n = (k: string) => Number(f[k]);
+  if (!Number.isInteger(n('cycle_start_day')) || n('cycle_start_day') < 1 || n('cycle_start_day') > 28) e.cycle_start_day = 'Enter a day from 1 to 28.';
+  if (!Number.isInteger(n('default_pay_day')) || n('default_pay_day') < 1 || n('default_pay_day') > 31) e.default_pay_day = 'Enter a day from 1 to 31.';
+  ['absent_deduction_multiplier', 'half_day_deduction_multiplier', 'unpaid_leave_multiplier', 'overtime_rate_multiplier', 'late_deduction_multiplier'].forEach((k) => {
+    if (String(f[k]).trim() === '' || !(n(k) >= 0)) e[k] = 'Enter 0 or more.';
+  });
+  if (!(n('standard_work_hours_per_day') > 0)) e.standard_work_hours_per_day = 'Enter more than 0 hours.';
+  return e;
+}
+
+/** Payroll → Settings. Two tabs: Pay rules (settings/) and Statutory (statutory-settings/). */
+export default function PayrollSettings() {
+  const [tab, setTab] = useState('rules');
+  return (
+    <div className="page payroll-page">
+      <PageHeader title="Payroll settings" subtitle="Set these once. They decide how every payslip is calculated." />
+      <Tabs tabs={[{ id: 'rules', label: 'Pay rules' }, { id: 'statutory', label: 'PF, ESI, PT & other deductions' }]} active={tab} onChange={setTab} />
+      <div style={{ marginTop: 16 }}>{tab === 'rules' ? <Rules /> : <Statutory />}</div>
+    </div>
+  );
+}
+
+function Rules() {
+  const toast = useToast();
+  const d = useApi(() => svc.settingsGet(), []);
+  const [f, setF] = useState<F>({});
+  const [errs, setErrs] = useState<FieldErrors>({});
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (d.data) setF(Object.fromEntries(Object.entries(d.data).map(([k, v]) => [k, typeof v === 'boolean' ? v : String(v ?? '')])));
+  }, [d.data]);
+  const set = (k: string) => (v: string | boolean) => setF((x) => ({ ...x, [k]: v }));
+  const s = (k: string) => String(f[k] ?? '');
+
+  async function save() {
+    const e = rulesErrors(f); setErrs(e);
+    if (Object.keys(e).length) { toast.err('Please correct the highlighted fields.'); return; }
+    setBusy(true);
+    const body: Record<string, unknown> = {};
+    Object.entries(f).forEach(([k, v]) => { if (['currency'].includes(k)) return; body[k] = NUM.includes(k) && k.endsWith('_day') ? Number(v) : v; });
+    const r = await svc.settingsSave(body);
+    setBusy(false); toast.result(r);
+    if (r.ok) d.reload(); else setErrs(fieldErrors(r));
+  }
+
+  return (
+    <Async loading={d.loading} error={d.error} hasData={!!d.data} onRetry={d.retry}>
+      <div className="stack">
+        <Guide title="What these settings do">
+          <ul>
+            <li><b>Pay cycle</b> decides the start and end of each payroll month. Change it only before your first payroll run.</li>
+            <li><b>Salary calculation</b> decides how a day of absence is priced. The defaults suit most companies.</li>
+            <li><b>Payslip style</b>: Simple shows one gross amount; Full shows every component and adds PF, ESI, PT and LWF.</li>
+          </ul>
+        </Guide>
+        {f.payroll_enabled === false && <Banner kind="warn">Payroll is switched off for this organization. Runs cannot be generated until you turn it on below.</Banner>}
+        <Card>
+          <h3>Pay cycle</h3>
+          <div className="form-3">
+            <TextField label="Cycle starts on day" kind="digits" maxLength={2} value={s('cycle_start_day')} onChange={set('cycle_start_day')} error={errs.cycle_start_day} required
+              info="The day of the month a payroll period begins. 1 means 1st to the last day of the month. 26 means 26th to the 25th of next month. Salary assignments must start on this day." />
+            <TextField label="Usual pay day" kind="digits" maxLength={2} value={s('default_pay_day')} onChange={set('default_pay_day')} error={errs.default_pay_day} required
+              info="The day of the month salary is normally paid. Used as a reference; you still choose the actual date when you record a payment." />
+            <TextField label="Currency" value="INR (₹)" onChange={() => undefined} disabled hint="Fixed to Indian rupees." />
+          </div>
+        </Card>
+        <Card>
+          <h3>Salary calculation</h3>
+          <div className="form-2">
+            <SelectField label="Per-day pay is based on" allowEmpty={false} value={s('salary_basis')} onChange={set('salary_basis')} error={errs.salary_basis}
+              options={[{ value: 'CALENDAR_DAYS', label: 'Calendar days (every day of the month)' }, { value: 'FIXED_30', label: 'Fixed 30 days' }, { value: 'WORKING_DAYS', label: 'Working days only' }]}
+              info={<>How one day's pay is worked out from the monthly salary.<br /><b>Calendar days</b>: salary ÷ days in the month.<br /><b>Fixed 30</b>: salary ÷ 30 always.<br /><b>Working days</b>: salary ÷ scheduled working days (excludes weekly offs and holidays).</>} />
+            <SelectField label="If an attendance day is missing" allowEmpty={false} value={s('missing_attendance_action')} onChange={set('missing_attendance_action')} error={errs.missing_attendance_action}
+              options={[{ value: 'REVIEW', label: 'Hold it for my review' }, { value: 'ABSENT', label: 'Treat as absent' }, { value: 'SKIP', label: 'Ignore (no deduction)' }]}
+              info="What payroll does when a working day has no attendance record at all. Whatever you choose, the payslip is flagged for review so nothing is paid unchecked." />
+            <SelectField label="Payslip style" allowEmpty={false} value={s('payslip_mode')} onChange={set('payslip_mode')} error={errs.payslip_mode}
+              options={[{ value: 'FULL', label: 'Full (every component, with PF / ESI / PT / LWF)' }, { value: 'SIMPLE', label: 'Simple (one gross amount)' }]}
+              info="Full lists each salary component and calculates the statutory deductions you enabled. Simple shows a single gross amount and does NOT calculate PF, ESI, PT or LWF. Income tax (TDS) still works in both styles." />
+          </div>
+          {f.payslip_mode === 'SIMPLE' && <Banner kind="warn">With the Simple style, PF, ESI, Professional Tax and LWF are not calculated even if they are enabled under the statutory tab.</Banner>}
+          <div className="form-3" style={{ marginTop: 12 }}>
+            <TextField label="Absent day deducts" kind="decimal" value={s('absent_deduction_multiplier')} onChange={set('absent_deduction_multiplier')} error={errs.absent_deduction_multiplier} required hint="× one day's pay"
+              info="1.00 means one full day's pay is cut for each absent day. 0 means absence is not deducted." />
+            <TextField label="Half day deducts" kind="decimal" value={s('half_day_deduction_multiplier')} onChange={set('half_day_deduction_multiplier')} error={errs.half_day_deduction_multiplier} required hint="× one day's pay"
+              info="0.50 means half a day's pay is cut for each half day." />
+            <TextField label="Unpaid leave deducts" kind="decimal" value={s('unpaid_leave_multiplier')} onChange={set('unpaid_leave_multiplier')} error={errs.unpaid_leave_multiplier} required hint="× one day's pay" />
+            <TextField label="Normal hours in a day" kind="decimal" value={s('standard_work_hours_per_day')} onChange={set('standard_work_hours_per_day')} error={errs.standard_work_hours_per_day} required
+              info="Turns a day's pay into an hourly and per-minute rate. Used for overtime and for late deductions." />
+          </div>
+        </Card>
+        <Card>
+          <h3>Overtime</h3>
+          <Toggle label="Pay overtime" checked={f.overtime_enabled === true} onChange={set('overtime_enabled')} hint="Overtime hours from attendance are added to the salary."
+            info="When off, overtime hours are still recorded in attendance but are not paid." />
+          {f.overtime_enabled === true && (
+            <div className="form-2" style={{ marginTop: 12 }}>
+              <TextField label="Overtime rate" kind="decimal" value={s('overtime_rate_multiplier')} onChange={set('overtime_rate_multiplier')} error={errs.overtime_rate_multiplier} hint="× the normal hourly rate"
+                info="1.50 means each overtime hour is paid at one and a half times a normal hour." />
+            </div>
+          )}
+        </Card>
+        <Card>
+          <h3>Late marks</h3>
+          <Toggle label="Deduct pay for late arrival" checked={f.late_deduction_enabled === true} onChange={set('late_deduction_enabled')}
+            hint="Late minutes from attendance (after the grace time) are cut from the salary."
+            info="Only days marked Present count. A late half day is already deducted as a half day, so it is not charged twice. When off, late minutes are still recorded but nothing is cut." />
+          {f.late_deduction_enabled === true && (
+            <div className="stack-sm" style={{ marginTop: 12 }}>
+              <div className="form-2">
+                <TextField label="Late deduction rate" kind="decimal" value={s('late_deduction_multiplier')} onChange={set('late_deduction_multiplier')} error={errs.late_deduction_multiplier} required hint="× the normal per-minute pay"
+                  info="1.00 cuts exactly the pay of the minutes missed. 2.00 cuts double. 0 cuts nothing." />
+              </div>
+              <div className="small muted">
+                Example: with a one-day pay of ₹1,000, an {s('standard_work_hours_per_day') || '8'}-hour day and rate {s('late_deduction_multiplier') || '1'}, being 30 minutes late costs about ₹{(((1000 / ((Number(s('standard_work_hours_per_day')) || 8) * 60)) * 30) * (Number(s('late_deduction_multiplier')) || 0)).toFixed(2)}. It never takes net pay below zero.
+              </div>
+            </div>
+          )}
+        </Card>
+        <Card>
+          <h3>Attendance adjustments</h3>
+          <div className="stack-sm">
+            <Toggle label="Adjust late minutes against overtime" checked={f.adjust_late_with_overtime === true}
+              onChange={set('adjust_late_with_overtime')}
+              hint="Net recorded minutes across the pay period before applying the late deduction and overtime pay switches." />
+            {errs.adjust_late_with_overtime && <span className="err" role="alert">{errs.adjust_late_with_overtime}</span>}
+            <Toggle label="Weekly-off work offsets absent days" checked={f.weekly_off_work_adjustment_enabled === true}
+              onChange={set('weekly_off_work_adjustment_enabled')}
+              hint="A weekly off worked as Present credits one day. A Half Day credits 0.5. The credit applies only to days marked Absent." />
+            {errs.weekly_off_work_adjustment_enabled && <span className="err" role="alert">{errs.weekly_off_work_adjustment_enabled}</span>}
+            <p className="small muted">Finalized runs keep their saved calculation. Reopen and regenerate a run to apply the current settings.</p>
+          </div>
+        </Card>
+        <Card>
+          <h3>Income tax (TDS)</h3>
+          <SelectField label="TDS mode" allowEmpty={false} value={s('tds_mode') || 'MANUAL'} onChange={set('tds_mode')} error={errs.tds_mode}
+            options={[{ value: 'MANUAL', label: 'Manual: type TDS on each payslip' }, { value: 'AUTO', label: 'Automatic: worked out every month' }]}
+            info="Automatic works out each employee’s yearly tax from salary, regime and approved investment proofs, and spreads it over the months left. A TDS amount typed on a payslip still wins. Windows and declarations are under Income tax." />
+          <p className="small muted">Also needs TDS switched on, with TAN, under Statutory settings.</p>
+        </Card>
+        <Card>
+          <h3>Package (CTC)</h3>
+          <Toggle label="CTC includes employer PF / ESI" checked={f.ctc_includes_employer_contributions === true} onChange={set('ctc_includes_employer_contributions')}
+            hint="Used when you enter a yearly CTC (LPA) for an employee."
+            info="On: yearly CTC = gross × 12 + the employer's PF, ESI and similar contributions, so the gross is worked back from it. Off: yearly CTC is simply gross × 12." />
+        </Card>
+        <Card>
+          <Toggle label="Payroll is turned on" checked={f.payroll_enabled === true} onChange={set('payroll_enabled')} />
+        </Card>
+        <div><button className="btn btn-primary" disabled={busy} onClick={save}><Save size={16} /> {busy ? 'Saving…' : 'Save settings'}</button></div>
+      </div>
+    </Async>
+  );
+}
+
+function Statutory() {
+  const toast = useToast();
+  const d = useApi(() => svc.statutoryGet(), []);
+  const states = useApi(() => loc.states(), []);
+  const [f, setF] = useState<Record<string, string | boolean>>({});
+  const [errs, setErrs] = useState<FieldErrors>({});
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (d.data) setF(Object.fromEntries(Object.entries(d.data).filter(([k]) => k !== 'pf_rate_info').filter(([k]) => !k.endsWith('_name') || k.startsWith('pf_org') || k.startsWith('esi_org')).map(([k, v]) => [k, typeof v === 'boolean' ? v : v == null ? '' : String(v)])));
+  }, [d.data]);
+  const set = (k: string) => (v: string | boolean) => setF((x) => ({ ...x, [k]: v }));
+  const s = (k: string) => String(f[k] ?? '');
+  const stateOptions = (states.data ?? []).map((x) => ({ value: String(x.id), label: x.state_name }));
+
+  async function save() {
+    const e: FieldErrors = {};
+    if (f.is_pt_applicable && !s('pt_state')) e.pt_state = 'Choose the state for Professional Tax.';
+    if (f.is_lwf_applicable && !s('lwf_state')) e.lwf_state = 'Choose the state for LWF.';
+    setErrs(e); if (Object.keys(e).length) { toast.err('Please correct the highlighted fields.'); return; }
+    setBusy(true);
+    const body: Record<string, unknown> = {};
+    Object.entries(f).filter(([k]) => k !== 'pf_rate_info').forEach(([k, v]) => { body[k] = (k === 'pt_state' || k === 'lwf_state') ? (v === '' ? null : Number(v)) : v === '' ? null : v; });
+    const r = await svc.statutorySave(body);
+    setBusy(false); toast.result(r);
+    if (r.ok) d.reload(); else setErrs(fieldErrors(r));
+  }
+
+  return (
+    <Async loading={d.loading} error={d.error} hasData={!!d.data} onRetry={d.retry}>
+      <div className="stack">
+        <Guide title="What this page is for">
+          Switch on only the deductions your company is registered for. The percentages and slabs themselves are maintained centrally, so you only tell payroll <i>which</i> deductions apply and add your registration details. These deductions appear on payslips only when the payslip style is <b>Full</b>.
+        </Guide>
+        <Card>
+          <Toggle label="Provident Fund (PF)" checked={f.is_pf_applicable === true} onChange={set('is_pf_applicable')} hint="Employee and employer PF contributions."
+            info="Deducts the employee's PF share and tracks the employer's share, based on components marked PF-eligible." />
+          {f.is_pf_applicable === true && (<>
+            <div className="form-3" style={{ marginTop: 12 }}>
+              <TextField label="PF establishment code" value={s('pf_establishment_code')} onChange={set('pf_establishment_code')} error={errs.pf_establishment_code} />
+              <TextField label="Name on PF records" value={s('pf_org_name')} onChange={set('pf_org_name')} error={errs.pf_org_name} />
+              <SelectField label="Contribution type" allowEmpty={false} value={s('pf_contribution_type')} onChange={set('pf_contribution_type')} error={errs.pf_contribution_type}
+                options={[{ value: 'STATUTORY', label: 'Statutory (standard rate)' }, { value: 'VPF', label: 'Voluntary PF (VPF)' }, { value: 'COMPANY_SPECIFIC', label: 'Company specific' }]}
+                info="Statutory uses the government rate. VPF lets employees contribute more voluntarily (set each employee's Voluntary PF % on their profile). Company specific uses PF rates made just for your company." />
+            </div>
+            {s('pf_contribution_type') === 'COMPANY_SPECIFIC' && d.data?.pf_rate_info?.company_rate_configs === 0 && <Banner kind="warn">Your company's own PF rates are not set yet, so the standard rates are used. Ask your super admin to set them.</Banner>}
+            {s('pf_contribution_type') === 'VPF' && <Banner kind="info">Set each employee's “Voluntary PF %” on the employee's Edit page (Statutory &amp; bank tab). Employees with 0% get no extra deduction.</Banner>}
+            {d.data?.pf_rate_info?.note && <div className="hint small muted" style={{ marginTop: 6 }}>Right now: {d.data.pf_rate_info.note}</div>}
+          </>)}
+        </Card>
+        <Card>
+          <Toggle label="Employee State Insurance (ESI)" checked={f.is_esi_applicable === true} onChange={set('is_esi_applicable')} hint="Applies to employees below the ESI salary limit."
+            info="ESI is calculated only for employees whose gross is within the statutory limit. Others are skipped automatically." />
+          {f.is_esi_applicable === true && (
+            <div className="form-2" style={{ marginTop: 12 }}>
+              <TextField label="ESI employer code" value={s('esi_employer_code')} onChange={set('esi_employer_code')} error={errs.esi_employer_code} />
+              <TextField label="Name on ESI records" value={s('esi_org_name')} onChange={set('esi_org_name')} error={errs.esi_org_name} />
+            </div>
+          )}
+        </Card>
+        <Card>
+          <Toggle label="Professional Tax (PT)" checked={f.is_pt_applicable === true} onChange={set('is_pt_applicable')} hint="A state tax taken from salary."
+            info="The amount depends on the state's slabs and the employee's salary. You must choose the state." />
+          {f.is_pt_applicable === true && (
+            <div className="form-2" style={{ marginTop: 12 }}>
+              <SelectField label="PT state" value={s('pt_state')} onChange={set('pt_state')} options={stateOptions} required error={errs.pt_state} />
+              <TextField label="PT registration number" value={s('pt_registration_number')} onChange={set('pt_registration_number')} error={errs.pt_registration_number} />
+            </div>
+          )}
+        </Card>
+        <Card>
+          <Toggle label="Tax deducted at source (TDS)" checked={f.is_tds_applicable === true} onChange={set('is_tds_applicable')} hint="Income tax on salary."
+            info="With TDS mode Manual (Rules tab) you enter TDS per employee on the pay run review screen. With Automatic it is worked out from each employee’s income tax declaration." />
+          {f.is_tds_applicable === true && (
+            <div className="form-3" style={{ marginTop: 12 }}>
+              <TextField label="TAN" value={s('tan_number')} onChange={set('tan_number')} uppercase error={errs.tan_number} />
+              <TextField label="Deductor name" value={s('tds_deductor_name')} onChange={set('tds_deductor_name')} error={errs.tds_deductor_name} />
+              <TextField label="Deductor address" value={s('tds_deductor_address')} onChange={set('tds_deductor_address')} error={errs.tds_deductor_address} />
+            </div>
+          )}
+        </Card>
+        <Card>
+          <Toggle label="Labour Welfare Fund (LWF)" checked={f.is_lwf_applicable === true} onChange={set('is_lwf_applicable')} hint="A small state contribution by employee and employer." />
+          {f.is_lwf_applicable === true && (
+            <div className="form-2" style={{ marginTop: 12 }}>
+              <SelectField label="LWF state" value={s('lwf_state')} onChange={set('lwf_state')} options={stateOptions} required error={errs.lwf_state} />
+              <TextField label="LWF registration number" value={s('lwf_registration_number')} onChange={set('lwf_registration_number')} error={errs.lwf_registration_number} />
+            </div>
+          )}
+        </Card>
+        <div><button className="btn btn-primary" disabled={busy} onClick={save}><Save size={16} /> {busy ? 'Saving…' : 'Save statutory settings'}</button></div>
+      </div>
+    </Async>
+  );
+}

@@ -1,0 +1,104 @@
+import { useEffect, useState } from 'react';
+import { Building2, CircleAlert, KeyRound, LogOut, MonitorSmartphone, Save, ShieldCheck, UserRound } from 'lucide-react';
+import { useAuth } from '../core/auth';
+import { fmtDate, fullName } from '../core/format';
+import { useLoad } from '../core/useLoad';
+import { clearTokens } from '../core/http';
+import { useToast } from '../components/toast';
+import { Badge, Card, Confirm, Field, PageHead, PhotoPick, Spinner } from '../components/ui';
+import * as api from '../services/api';
+
+export default function ProfilePage() {
+  const { profile, refreshProfile } = useAuth();
+  const toast = useToast();
+  const orgs = useLoad(api.myOrganizations);
+  const [f, setF] = useState({ first_name: '', last_name: '', email: '', mobile: '' });
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [errors, setErrors] = useState<Record<string, string[]>>({});
+  const [busy, setBusy] = useState(false);
+  const [pw, setPw] = useState({ old: '', next: '', confirm: '' });
+  const [pwErr, setPwErr] = useState('');
+  const [pwBusy, setPwBusy] = useState(false);
+  const [all, setAll] = useState(false);
+  const [allBusy, setAllBusy] = useState(false);
+
+  useEffect(() => {
+    if (profile) setF({ first_name: profile.first_name, last_name: profile.last_name, email: profile.email, mobile: profile.mobile });
+  }, [profile]);
+  if (!profile) return null;
+
+  const save = async () => {
+    setBusy(true); setErrors({});
+    const body: Record<string, unknown> = {};
+    (Object.keys(f) as (keyof typeof f)[]).forEach((k) => { if (f[k] !== profile[k]) body[k] = f[k]; });
+    const r = await api.myProfileUpdate(body, photo);
+    setBusy(false);
+    if (!r.ok) { setErrors(r.errors); toast(false, r.message); return; }
+    toast(true, r.message || 'Profile saved.');
+    setPhoto(null); refreshProfile();
+  };
+  const changePw = async () => {
+    setPwBusy(true); setPwErr('');
+    const r = await api.changePassword(pw.old, pw.next, pw.confirm);
+    setPwBusy(false);
+    if (!r.ok) { setPwErr(Object.values(r.errors)[0]?.[0] || r.message); return; }
+    toast(true, r.message || 'Password changed.');
+    setPw({ old: '', next: '', confirm: '' });
+  };
+  const signOutAll = async () => {
+    setAllBusy(true);
+    const r = await api.logoutAll();
+    setAllBusy(false);
+    toast(r.ok, r.message || (r.ok ? 'Signed out everywhere.' : 'Failed.'));
+    if (r.ok) { clearTokens(); window.location.assign('/login'); }
+  };
+  const e = (k: string) => errors[k]?.[0];
+  const dirty = photo || (Object.keys(f) as (keyof typeof f)[]).some((k) => f[k] !== profile[k]);
+
+  return (
+    <>
+      <PageHead icon={<UserRound />} title="My Profile" />
+      <div className="split">
+        <div className="stack">
+          <Card title="Details" icon={<UserRound />} foot={<button className="btn primary" disabled={!dirty || busy} onClick={save}>{busy ? <Spinner /> : <Save />}Save</button>}>
+            <div className="form-grid">
+              <div className="full"><PhotoPick name={fullName(profile)} current={profile.profile_photo} file={photo} onFile={setPhoto} /></div>
+              <Field label="First Name" error={e('first_name')}><input className="input" value={f.first_name} onChange={(ev) => setF({ ...f, first_name: ev.target.value })} /></Field>
+              <Field label="Last Name" error={e('last_name')}><input className="input" value={f.last_name} onChange={(ev) => setF({ ...f, last_name: ev.target.value })} /></Field>
+              <Field label="Email" error={e('email')}><input className="input" type="email" value={f.email} onChange={(ev) => setF({ ...f, email: ev.target.value })} /></Field>
+              <Field label="Mobile" error={e('mobile')}><input className="input" value={f.mobile} onChange={(ev) => setF({ ...f, mobile: ev.target.value })} /></Field>
+              <Field label="Username"><input className="input" readOnly value={profile.username} /></Field>
+              <Field label="Member Since"><input className="input" readOnly value={fmtDate(profile.date_joined)} /></Field>
+            </div>
+          </Card>
+          <Card title="Change Password" icon={<KeyRound />} foot={<button className="btn primary" disabled={pwBusy || !pw.old || !pw.next} onClick={changePw}>{pwBusy ? <Spinner /> : <KeyRound />}Change Password</button>}>
+            {pwErr && <div className="alert bad mb"><CircleAlert />{pwErr}</div>}
+            <div className="form-grid g3">
+              <Field label="Current Password"><input className="input" type="password" autoComplete="current-password" value={pw.old} onChange={(ev) => setPw({ ...pw, old: ev.target.value })} /></Field>
+              <Field label="New Password"><input className="input" type="password" autoComplete="new-password" value={pw.next} onChange={(ev) => setPw({ ...pw, next: ev.target.value })} /></Field>
+              <Field label="Confirm Password"><input className="input" type="password" autoComplete="new-password" value={pw.confirm} onChange={(ev) => setPw({ ...pw, confirm: ev.target.value })} /></Field>
+            </div>
+          </Card>
+        </div>
+        <div className="stack">
+          <Card title="Access" icon={<ShieldCheck />}>
+            <div className="row wrap gap-s">
+              <Badge tone="violet" icon={<ShieldCheck />}>Super Admin</Badge>
+              {profile.role_details && <Badge tone="grey">{profile.role_details.name}</Badge>}
+            </div>
+          </Card>
+          <Card title="My Organizations" icon={<Building2 />}>
+            {!orgs.data?.length ? <span className="muted">None</span> : (
+              <ul className="list-plain">{orgs.data.map((o) => <li key={o.id}><Building2 size={15} className="muted" />{o.organization_name}</li>)}</ul>
+            )}
+          </Card>
+          <Card title="Sessions" icon={<MonitorSmartphone />}>
+            <button className="btn w-full" onClick={() => setAll(true)}><LogOut />Sign Out Of All Devices</button>
+          </Card>
+        </div>
+      </div>
+      <Confirm open={all} onClose={() => setAll(false)} onConfirm={signOutAll} busy={allBusy} icon={<LogOut />} title="Sign Out Everywhere" confirmLabel="Sign Out"
+        text="Ends every session of this account, including this one." />
+    </>
+  );
+}

@@ -1,0 +1,58 @@
+import type { CtcBreakup } from './payroll';
+
+/** recruitment app. One applicant row moves through three stages. */
+export type Stage = 'APPLICANT' | 'VERIFICATION' | 'ONBOARDING' | 'COMPLETED' | 'CLOSED';
+export type AStatus = 'PENDING' | 'SHORTLISTED' | 'SELECTED' | 'REJECTED' | 'WITHDRAWN';
+export const STAGES: Stage[] = ['APPLICANT', 'VERIFICATION', 'ONBOARDING', 'COMPLETED', 'CLOSED'];
+export const STATUSES: AStatus[] = ['PENDING', 'SHORTLISTED', 'SELECTED', 'REJECTED', 'WITHDRAWN'];
+export const SOURCES = ['JOB_PORTAL', 'REFERRAL', 'WEBSITE', 'WALK_IN', 'CAMPUS', 'AGENCY', 'SOCIAL', 'OTHER'];
+export const DOC_TYPES = ['RESUME', 'ID_PROOF', 'ADDRESS_PROOF', 'EDUCATION', 'EXPERIENCE', 'PAYSLIP', 'PHOTO', 'OFFER_LETTER', 'OTHER'];
+
+export interface Ref { id: number; name: string }
+export interface EmpRef { id: number; employee_code: string; full_name: string }
+
+export interface ApplicantRow {
+  id: number; applicant_code: string; full_name: string; email: string; mobile: string;
+  designation: Ref | null; position_title: string | null; department: Ref | null; branch: Ref | null;
+  source: string; applied_on: string; total_experience_years: string | null; expected_ctc: string | null;
+  stage: Stage; status: AStatus; assigned_to: EmpRef | null; joining_date: string | null; employee: number | null; created_at: string;
+}
+export interface ApplicantSummary { total: number; by_stage: Partial<Record<Stage, number>>; by_status: Partial<Record<AStatus, number>> }
+
+export interface Education { degree: string; institution?: string; year?: number | string | null; score?: string }
+export interface Experience { company: string; designation?: string; from_date?: string | null; to_date?: string | null; ctc?: string | null; reason_for_leaving?: string }
+
+export interface Applicant extends ApplicantRow {
+  first_name: string; middle_name: string | null; last_name: string; alternate_mobile: string | null; date_of_birth: string | null; gender: string | null;
+  address: string | null; city: string | null; district?: string | null; taluka?: string | null; state: Ref | null; pincode: string | null; referred_by: EmpRef | null;
+  current_company: string | null; current_designation: string | null; current_ctc: string | null; notice_period_days: number | null; skills: string | null;
+  education: Education[]; experience: Experience[]; remarks: string | null;
+  reports_to: EmpRef | null; access_role: Ref | null; onboarding_data: Record<string, string>; converted_at: string | null; updated_at: string;
+}
+export interface ApplicantDoc { id: number; document_type: string; title: string; file: string; created_at: string }
+export type InterviewResult = 'SCHEDULED' | 'PASSED' | 'FAILED' | 'ON_HOLD' | 'NO_SHOW' | 'CANCELLED';
+export interface Interview {
+  id: number; round_name: string; scheduled_at: string | null; mode: 'IN_PERSON' | 'PHONE' | 'VIDEO' | null;
+  interviewer: EmpRef | null; result: InterviewResult; rating: number | null; feedback: string | null; updated_at: string;
+}
+export type OfferStatus = 'DRAFT' | 'SENT' | 'ACCEPTED' | 'DECLINED' | 'REVOKED' | 'SUPERSEDED';
+export interface Offer {
+  id: number; version: number; status: OfferStatus; designation: Ref | null; department: Ref | null; branch: Ref | null;
+  joining_date: string; salary_structure: Ref | null; annual_ctc: string | null; monthly_gross: string | null; breakup: CtcBreakup | null;
+  probation_months: number | null; notice_period_days: number | null; valid_until: string | null; notes: string | null;
+  created_at: string; sent_at: string | null; responded_at: string | null; responded_via: 'HR' | 'CANDIDATE' | null; response_note: string | null;
+  email_count: number; last_emailed_at: string | null;
+}
+export type CheckStatus = 'PENDING' | 'DONE' | 'REJECTED' | 'WAIVED';
+export interface Check { key: string; label: string; status: CheckStatus; is_system: boolean; note: string | null; updated_at: string | null }
+export interface HistoryItem {
+  id: number; action: string; from_stage: string | null; to_stage: string | null; from_status: string | null; to_status: string | null;
+  note: string | null; changed_by: { id: number; name: string } | null; created_at: string;
+}
+export interface ApplicantDetail {
+  applicant: Applicant; documents: ApplicantDoc[]; interviews: Interview[]; current_offer: Offer | null; offers: Offer[];
+  verification_checks: Check[]; onboarding_checks: Check[]; history: HistoryItem[];
+  employee: { id: number; employee_code: string } | null; primary_action: string; allowed_actions: string[];
+  salary_assignment?: { id: number; effective_from: string; annual_ctc: string | null; monthly_gross: string | null; salary_structure_id: number };
+  user_account?: { user_id: number; username: string; email: string } | null;
+}

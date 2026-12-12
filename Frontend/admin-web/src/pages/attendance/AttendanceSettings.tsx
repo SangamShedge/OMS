@@ -1,0 +1,167 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { PageHeader, Card, Banner } from '../../components/Page';
+import { Async } from '../../components/EmptyState';
+import { SelectField, TextField, TimeField, Toggle } from '../../components/Field';
+import { useToast } from '../../components/Toast';
+import { useApi } from '../../core/useApi';
+import { fieldErrors, hhmm } from '../../core/helpers';
+import { fmtDateTime } from '../../core/format';
+import type { FieldErrors } from '../../models/common';
+import type { AttendanceSettings as Settings } from '../../models/attendance';
+import * as svc from '../../services/attendance';
+import './attendance.css';
+
+type F = Record<string, string | boolean>;
+const NUM = [
+  'allowed_radius_meters', 'max_gps_accuracy_meters', 'late_grace_minutes', 'early_departure_grace_minutes', 'half_day_threshold_minutes',
+  'early_departure_half_day_threshold_minutes', 'late_half_day_threshold_minutes', 'overtime_minimum_minutes', 'absent_after_minutes',
+  'comp_off_expiry_days', 'comp_off_request_window_days', 'max_optional_holidays_per_year',
+] as const;
+/** batch 29 keys: server defaults, used when an older server does not send them */
+const DEFAULTS: Record<string, number> = { comp_off_expiry_days: 60, comp_off_request_window_days: 30, max_optional_holidays_per_year: 2 };
+const BOOL = ['photo_required', 'location_required', 'overtime_include_threshold', 'auto_mark_absent', 'shift_swap_enabled', 'shift_swap_requires_approval', 'deduct_unpaid_breaks', 'comp_off_enabled'] as const;
+
+function toForm(s: Settings): F {
+  const f: F = { face_match_threshold: String(s.face_match_threshold ?? ''), default_start_time: hhmm(s.default_start_time), default_end_time: hhmm(s.default_end_time) };
+  NUM.forEach((k) => { f[k] = String(s[k] ?? DEFAULTS[k] ?? ''); });
+  BOOL.forEach((k) => { f[k] = !!s[k]; });
+  f.shift_swap_requires_approval = s.shift_swap_requires_approval ?? true;
+  f.shift_swap_peer_scope = s.shift_swap_peer_scope ?? 'BRANCH_DEPARTMENT';
+  return f;
+}
+
+/** Organization-wide attendance rules. Saving sends every field (the backend accepts partial updates). */
+export default function AttendanceSettings() {
+  const toast = useToast();
+  const q = useApi(() => svc.settingsGet(), []);
+  const [f, setF] = useState<F | null>(null);
+  const [errs, setErrs] = useState<FieldErrors>({});
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { if (q.data) setF(toForm(q.data)); }, [q.data]);
+
+  const set = (k: string) => (v: string | boolean) => setF((p) => ({ ...(p as F), [k]: v }));
+  const num = (k: string, label: string, hint?: string, max?: number) => (
+    <TextField label={label} kind="digits" maxLength={6} value={String(f?.[k] ?? '')} onChange={set(k)} error={errs[k]} hint={hint} {...(max ? {} : {})} />
+  );
+
+  async function save() {
+    if (!f) return;
+    const e: FieldErrors = {};
+    NUM.forEach((k) => { if (String(f[k]).trim() === '') e[k] = 'Enter a number (0 or more).'; });
+    const th = Number(f.face_match_threshold);
+    if (String(f.face_match_threshold).trim() === '' || Number.isNaN(th) || th < 0 || th > 100) e.face_match_threshold = 'Enter a number from 0 to 100.';
+    if (!f.default_start_time) e.default_start_time = 'Required.';
+    if (!f.default_end_time) e.default_end_time = 'Required.';
+    setErrs(e);
+    if (Object.keys(e).length) return;
+    const body: Record<string, unknown> = { ...f };
+    NUM.forEach((k) => { body[k] = Number(f[k]); });
+    body.face_match_threshold = th.toFixed(2);
+    setBusy(true);
+    const r = await svc.settingsSave(body);
+    setBusy(false);
+    if (!r.ok) { setErrs(fieldErrors(r)); toast.result(r); return; }
+    toast.ok('Attendance settings saved.'); q.reload();
+  }
+
+  return (
+    <div className="att-page att-settings">
+      <PageHeader title="Attendance settings" subtitle="Rules that apply to every employee's punch." />
+      <Async loading={q.loading} error={q.error} hasData={!!q.data} onRetry={q.retry}>
+        {f && (
+          <div className="stack">
+            <Banner>These settings control the employee mobile app: if selfie or location is required, every punch without it is rejected.</Banner>
+            <Card>
+              <h3>Selfie and location</h3>
+              <div className="stack" style={{ marginTop: 12 }}>
+                <Toggle label="Selfie required" hint="Every punch must include a selfie. Face match is checked against the employee's photo." checked={!!f.photo_required} onChange={set('photo_required')} />
+                <Toggle label="Location required" hint="Every punch must include GPS. Remote employees (set on the employee) skip the distance check." checked={!!f.location_required} onChange={set('location_required')} />
+                <div className="form-3">
+                  {num('allowed_radius_meters', 'Allowed distance (metres)', 'From the office. Branches can set their own.')}
+                  {num('max_gps_accuracy_meters', 'Max GPS error (metres)', 'Punches with a worse GPS fix are rejected.')}
+                  <TextField label="Face match threshold (0–100)" kind="decimal" maxLength={6} value={String(f.face_match_threshold)} onChange={set('face_match_threshold')} error={errs.face_match_threshold} hint="Higher is stricter." />
+                </div>
+                <div className="muted small">The office location comes from the organization (or the employee's branch). Set it under <Link to="/organization" className="link">Organization</Link> and <Link to="/branches" className="link">Branches</Link>.</div>
+              </div>
+            </Card>
+            <Card>
+              <h3>Working hours and grace</h3>
+              <div className="form-3" style={{ marginTop: 12 }}>
+                <TimeField label="Default start time" value={String(f.default_start_time)} onChange={set('default_start_time')} error={errs.default_start_time} />
+                <TimeField label="Default end time" value={String(f.default_end_time)} onChange={set('default_end_time')} error={errs.default_end_time} />
+                <span />
+                {num('late_grace_minutes', 'Late grace (minutes)', 'Arriving within this is not late. A shift can override it.')}
+                {num('early_departure_grace_minutes', 'Early departure grace (minutes)', 'A shift can override it.')}
+              </div>
+            </Card>
+            <Card>
+              <h3>Half day</h3>
+              <div className="form-3" style={{ marginTop: 12 }}>
+                {num('half_day_threshold_minutes', 'Minimum work for a full day (minutes)', 'Less than this becomes a half day.')}
+                {num('late_half_day_threshold_minutes', 'Late beyond (minutes)', 'Arriving later than this becomes a half day.')}
+                {num('early_departure_half_day_threshold_minutes', 'Left early beyond (minutes)', 'Leaving earlier than this becomes a half day.')}
+              </div>
+            </Card>
+            <Card>
+              <h3>Overtime</h3>
+              <div className="stack" style={{ marginTop: 12 }}>
+                <div className="form-3">{num('overtime_minimum_minutes', 'Minimum overtime (minutes)', 'Extra time below this is ignored.')}</div>
+                <Toggle label="Count the threshold itself" hint="When on, overtime counts from the first minute once the minimum is reached; when off, only the time above the minimum counts." checked={!!f.overtime_include_threshold} onChange={set('overtime_include_threshold')} />
+              </div>
+            </Card>
+            <Card>
+              <h3>Automatic absent</h3>
+              <div className="stack" style={{ marginTop: 12 }}>
+                <Toggle label="Mark absent automatically" hint="Needed for the background job and for “Mark absent” on the Attendance page. A background worker checks every 5 minutes; it must be running on the server." checked={!!f.auto_mark_absent} onChange={set('auto_mark_absent')} />
+                <div className="form-3">{num('absent_after_minutes', 'Absent after (minutes)', 'After shift start with no punch.')}</div>
+              </div>
+            </Card>
+            <Card>
+              <h3>Breaks</h3>
+              <div className="stack-sm" style={{ marginTop: 12 }}>
+                <Toggle label="Deduct unpaid breaks" hint="Unpaid break minutes (set on each shift) while the employee was checked in are taken off worked time. Paid breaks are never deducted." checked={!!f.deduct_unpaid_breaks} onChange={set('deduct_unpaid_breaks')} />
+                <div className="muted small">Breaks are set per shift on the <Link to="/shifts" className="link">Shifts</Link> page.</div>
+              </div>
+            </Card>
+            <Card>
+              <h3>Comp-off</h3>
+              <div className="stack" style={{ marginTop: 12 }}>
+                <Toggle label="Allow comp-off" hint="Employees who work on a weekly off or holiday can ask for a day off in return. Cannot be on together with the payroll weekly-off work credit (Payroll settings)." checked={!!f.comp_off_enabled} onChange={set('comp_off_enabled')} />
+                {f.comp_off_enabled && <div className="form-3">
+                  {num('comp_off_expiry_days', 'Use within (days)', 'Unused comp-off days expire after this.')}
+                  {num('comp_off_request_window_days', 'Request within (days)', 'How long after the worked day an employee can ask.')}
+                </div>}
+                {errs.comp_off_enabled && <Banner kind="error">{errs.comp_off_enabled}</Banner>}
+              </div>
+            </Card>
+            <Card>
+              <h3>Optional holidays</h3>
+              <div className="form-3" style={{ marginTop: 12 }}>
+                {num('max_optional_holidays_per_year', 'Optional holidays per employee per year', 'An optional holiday is a working day until the employee’s request is approved.')}
+              </div>
+            </Card>
+            <Card>
+              <h3>Shift swaps</h3>
+              <div className="stack-sm">
+                <Toggle label="Allow shift swap" info="Lets employees ask a colleague to swap shifts for a day from the mobile app." checked={!!f.shift_swap_enabled} onChange={set('shift_swap_enabled')} />
+                <Toggle label="Swaps need approval" info="On: after the colleague accepts, a manager must also approve the swap. Off: it applies as soon as the colleague accepts." checked={!!f.shift_swap_requires_approval} onChange={set('shift_swap_requires_approval')} />
+                <SelectField label="Who can swap with whom" info="Limits who an employee can pick for a swap, for example only people in the same branch and department." value={String(f.shift_swap_peer_scope)} onChange={set('shift_swap_peer_scope')}
+                  error={errs.shift_swap_peer_scope} allowEmpty={false} options={[
+                    { value: 'BRANCH_DEPARTMENT', label: 'Same branch + department' },
+                    { value: 'BRANCH', label: 'Same branch' },
+                    { value: 'DEPARTMENT', label: 'Same department' },
+                    { value: 'ORGANIZATION', label: 'Anyone in the organization' },
+                  ]} />
+              </div>
+            </Card>
+            <div className="row" style={{ gap: 12 }}>
+              <button className="btn btn-primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save settings'}</button>
+              {q.data?.updated_at && <span className="muted small">Last saved {fmtDateTime(q.data.updated_at)}</span>}
+            </div>
+          </div>
+        )}
+      </Async>
+    </div>
+  );
+}

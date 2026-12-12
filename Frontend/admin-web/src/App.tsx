@@ -1,0 +1,262 @@
+import { lazy, Suspense } from 'react';
+import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { Loader2 } from 'lucide-react';
+import { useAuth } from './core/auth';
+import { MENU, ROUTE_PERMISSIONS, itemAllowed } from './config/menu';
+import { AppShell } from './components/AppShell';
+import { ReportCatalogProvider } from './core/reportCatalog';
+import { Banner } from './components/Page';
+import Login from './pages/auth/Login';
+import ForgotPassword from './pages/auth/ForgotPassword';
+import { NoAccess, OrgPicker } from './pages/auth/OrgPicker';
+
+const Dashboard = lazy(() => import('./pages/dashboard/Dashboard'));
+const EmployeeList = lazy(() => import('./pages/employees/EmployeeList'));
+const EmployeeForm = lazy(() => import('./pages/employees/EmployeeForm'));
+const EmployeeDetail = lazy(() => import('./pages/employees/EmployeeDetail'));
+const OrgSettings = lazy(() => import('./pages/organization/OrgSettings'));
+const Branches = lazy(() => import('./pages/organization/Branches'));
+const Departments = lazy(() => import('./pages/organization/Departments'));
+const Designations = lazy(() => import('./pages/organization/Designations'));
+const AccessRoles = lazy(() => import('./pages/organization/AccessRoles'));
+const AttendanceRegister = lazy(() => import('./pages/attendance/AttendanceRegister'));
+const ShiftSwaps = lazy(() => import('./pages/attendance/ShiftSwaps'));
+const Corrections = lazy(() => import('./pages/attendance/Corrections'));
+const AttendanceDevices = lazy(() => import('./pages/attendance/AttendanceDevices'));
+const Shifts = lazy(() => import('./pages/attendance/Shifts'));
+const ShiftAssignments = lazy(() => import('./pages/attendance/ShiftAssignments'));
+const AttendanceSettings = lazy(() => import('./pages/attendance/AttendanceSettings'));
+const LeaveApplications = lazy(() => import('./pages/leave/LeaveApplications'));
+const LeaveBalances = lazy(() => import('./pages/leave/LeaveBalances'));
+const LeaveTypes = lazy(() => import('./pages/leave/LeaveTypes'));
+const LeaveTransactions = lazy(() => import('./pages/leave/LeaveTransactions'));
+const Holidays = lazy(() => import('./pages/calendar/Holidays'));
+const WeeklyOffs = lazy(() => import('./pages/calendar/WeeklyOffs'));
+const MyProfile = lazy(() => import('./pages/settings/MyProfile'));
+const ChangePassword = lazy(() => import('./pages/settings/ChangePassword'));
+const PayoutHistory = lazy(() => import('./pages/settings/PayoutHistory'));
+const PayoutProviders = lazy(() => import('./pages/settings/PayoutProviders'));
+const Appearance = lazy(() => import('./pages/settings/Appearance'));
+const MyCalendar = lazy(() => import('./pages/calendar/MyCalendar'));
+const PayrollOverview = lazy(() => import('./pages/payroll/PayrollOverview'));
+const PayrollRuns = lazy(() => import('./pages/payroll/PayrollRuns'));
+const NewRun = lazy(() => import('./pages/payroll/NewRun'));
+const RunDetail = lazy(() => import('./pages/payroll/RunDetail'));
+const Payments = lazy(() => import('./pages/payroll/Payments'));
+const SalaryAssignments = lazy(() => import('./pages/payroll/SalaryAssignments'));
+const SalaryStructures = lazy(() => import('./pages/payroll/SalaryStructures'));
+const PayrollCalculator = lazy(() => import('./pages/payroll/Calculator'));
+const PayrollSettings = lazy(() => import('./pages/payroll/PayrollSettings'));
+const RecruitmentOverview = lazy(() => import('./pages/recruitment/RecruitmentOverview'));
+const ApplicantList = lazy(() => import('./pages/recruitment/ApplicantList'));
+const ApplicantForm = lazy(() => import('./pages/recruitment/ApplicantForm'));
+const ApplicantDetail = lazy(() => import('./pages/recruitment/ApplicantDetail'));
+import { ProjectsEntry, ProjectDetailEntry } from './pages/business/ProjectsEntry';
+const TasksPage = lazy(() => import('./pages/business/TasksPanel'));
+const TeamPage = lazy(() => import('./pages/business/TeamPanel'));
+const ProjectChat = lazy(() => import('./pages/business/ProjectChat'));
+const Clients = lazy(() => import('./pages/business/Clients'));
+const Vendors = lazy(() => import('./pages/business/Vendors'));
+const PaymentsPage = lazy(() => import('./pages/business/PaymentsView'));
+const Invoices = lazy(() => import('./pages/business/Invoices'));
+const Expenses = lazy(() => import('./pages/business/Expenses'));
+const RecurringPage = lazy(() => import('./pages/business/Recurring'));
+const Reimbursements = lazy(() => import('./pages/business/Reimbursements'));
+const MyTickets = lazy(() => import('./pages/helpdesk/MyTickets'));
+const HelpdeskQueue = lazy(() => import('./pages/helpdesk/Queue'));
+const TicketDetail = lazy(() => import('./pages/helpdesk/TicketDetail'));
+const TicketCategories = lazy(() => import('./pages/helpdesk/Categories'));
+const Assets = lazy(() => import('./pages/assets/Assets'));
+const AssetDetail = lazy(() => import('./pages/assets/AssetDetail'));
+const AssetCategories = lazy(() => import('./pages/assets/AssetCategories'));
+const MyAssets = lazy(() => import('./pages/assets/MyAssets'));
+const FrontDesk = lazy(() => import('./pages/visitors/FrontDesk'));
+const MyVisitors = lazy(() => import('./pages/visitors/MyVisitors'));
+const Worklog = lazy(() => import('./pages/worklog/Worklog'));
+const WorklogSettings = lazy(() => import('./pages/worklog/WorklogSettings'));
+const ReportHub = lazy(() => import('./pages/reports/ReportHub'));
+const ReportPage = lazy(() => import('./pages/reports/ReportPage'));
+const Announcements = lazy(() => import('./pages/announcements/Announcements'));
+const Notifications = lazy(() => import('./pages/notifications/Notifications'));
+const GatePasses = lazy(() => import('./pages/gatepass/GatePasses'));
+const GatePassDesk = lazy(() => import('./pages/gatepass/GatePassDesk'));
+const GatePassSettings = lazy(() => import('./pages/gatepass/GatePassSettings'));
+const ApprovalsInbox = lazy(() => import('./pages/approvals/ApprovalsInbox'));
+const ApprovalWorkflows = lazy(() => import('./pages/approvals/ApprovalWorkflows'));
+const Organizations = lazy(() => import('./pages/organization/Organizations'));
+const TeamApprovals = lazy(() => import('./pages/team/TeamApprovals'));
+const MyTeam = lazy(() => import('./pages/team/MyTeam'));
+const Help = lazy(() => import('./pages/help/Help'));
+const SupportTicket = lazy(() => import('./pages/help/SupportTicket'));
+const CompOffRequests = lazy(() => import('./pages/leave/CompOffRequests'));
+const OptionalHolidayRequests = lazy(() => import('./pages/leave/OptionalHolidayRequests'));
+const Probation = lazy(() => import('./pages/employees/Probation'));
+const Arrears = lazy(() => import('./pages/payroll/Arrears'));
+const StatutoryRates = lazy(() => import('./pages/payroll/StatutoryRates'));
+const TaxDeclarations = lazy(() => import('./pages/tax/TaxDeclarations'));
+const EmployeeTax = lazy(() => import('./pages/tax/EmployeeTax'));
+const TaxSettings = lazy(() => import('./pages/tax/TaxSettings'));
+const Form138 = lazy(() => import('./pages/tax/Form138'));
+const Exits = lazy(() => import('./pages/exits/Exits'));
+const ExitDetail = lazy(() => import('./pages/exits/ExitDetail'));
+const ExitSettings = lazy(() => import('./pages/exits/ExitSettings'));
+const Loans = lazy(() => import('./pages/loans/Loans'));
+const LoanDetail = lazy(() => import('./pages/loans/LoanDetail'));
+const LoanPolicies = lazy(() => import('./pages/loans/LoanPolicies'));
+const OneTimeLines = lazy(() => import('./pages/payroll/OneTimeLines'));
+const Bonus = lazy(() => import('./pages/bonus/Bonus'));
+const BonusPlan = lazy(() => import('./pages/bonus/BonusPlan'));
+const BonusPayout = lazy(() => import('./pages/bonus/BonusPayout'));
+const AuditLog = lazy(() => import('./pages/audit/AuditLog'));
+const Patterns = lazy(() => import('./pages/design/Patterns'));
+
+const Splash = () => <div className="splash"><Loader2 size={34} className="spin" /></div>;
+
+function Forbidden() {
+  return <Banner kind="warn">You do not have access to this page.</Banner>;
+}
+
+/** Wraps a page with the permission its menu entry (or ROUTE_PERMISSIONS) asks for. */
+function Guard({ path, children }: { path: string; children: JSX.Element }) {
+  const { canAny, profile } = useAuth();
+  const extra = ROUTE_PERMISSIONS.find((r) => path.startsWith(r.prefix));
+  const item = MENU.flatMap((g) => g.items).find((i) => i.path === path);
+  if (extra) return canAny(extra.anyOf) ? children : <Forbidden />;
+  if (!item) return children;
+  return itemAllowed(item, { canAny, isManager: !!profile?.reporting_manager?.is_reporting_manager, hasEmployee: !!profile?.employee }) ? children : <Forbidden />;
+}
+
+export default function App() {
+  const { status, profile } = useAuth();
+  const nav = useNavigate();
+  const { logout } = useAuth();
+
+  if (status === 'booting') return <Splash />;
+  if (status === 'out') {
+    return (
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/forgot-password" element={<ForgotPassword onDone={() => nav('/login')} />} />
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
+    );
+  }
+  if (status === 'needOrg') return <OrgPicker />;
+  if (status === 'noAccess') return <NoAccess />;
+
+  const g = (path: string, el: JSX.Element) => <Route path={path} element={<Guard path={path}>{el}</Guard>} />;
+  void logout;
+  return (
+    <ReportCatalogProvider key={profile?.organization?.id}><AppShell>
+      <Suspense fallback={<Splash />}>
+        <Routes>
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/login" element={<Navigate to="/dashboard" replace />} />
+          {g('/dashboard', <Dashboard />)}
+          {g('/employees', <EmployeeList />)}
+          {g('/employees/probation', <Probation />)}
+          {g('/employees/new', <EmployeeForm />)}
+          <Route path="/employees/:id/edit" element={<Guard path="/employees/new"><EmployeeForm /></Guard>} />
+          <Route path="/employees/:id" element={<Guard path="/employees"><EmployeeDetail /></Guard>} />
+          {g('/attendance', <AttendanceRegister />)}
+          {g('/attendance/shift-swaps', <ShiftSwaps />)}
+          {g('/attendance/corrections', <Corrections />)}
+          {g('/shifts', <Shifts />)}
+          {g('/attendance-devices', <AttendanceDevices />)}
+          {g('/shift-assignments', <ShiftAssignments />)}
+          {g('/attendance-settings', <AttendanceSettings />)}
+          {g('/my-calendar', <MyCalendar />)}
+          {g('/leave/applications', <LeaveApplications />)}
+          {g('/leave/balances', <LeaveBalances />)}
+          {g('/leave/types', <LeaveTypes />)}
+          {g('/leave/history', <LeaveTransactions />)}
+          {g('/leave/comp-off', <CompOffRequests />)}
+          {g('/leave/optional-holidays', <OptionalHolidayRequests />)}
+          {g('/payroll', <PayrollOverview />)}
+          {g('/payroll/runs', <PayrollRuns />)}
+          {g('/payroll/runs/new', <NewRun />)}
+          <Route path="/payroll/runs/:id" element={<Guard path="/payroll/runs"><RunDetail /></Guard>} />
+          {g('/payroll/payments', <Payments />)}
+          {g('/payroll/assignments', <SalaryAssignments />)}
+          {g('/payroll/structures', <SalaryStructures />)}
+          {g('/payroll/calculator', <PayrollCalculator />)}
+          {g('/payroll/settings', <PayrollSettings />)}
+          {g('/payroll/arrears', <Arrears />)}
+          {g('/payroll/one-time', <OneTimeLines />)}
+          {g('/payroll/loans', <Loans />)}
+          {g('/payroll/loans/policies', <LoanPolicies />)}
+          {g('/payroll/loans/:id', <LoanDetail />)}
+          {g('/payroll/bonus', <Bonus />)}
+          {g('/payroll/bonus/plans/:id', <BonusPlan />)}
+          {g('/payroll/bonus/payouts/:id', <BonusPayout />)}
+          {g('/payroll/statutory-rates', <StatutoryRates />)}
+          {g('/tax', <TaxDeclarations />)}
+          {g('/tax/employees/:id', <EmployeeTax />)}
+          {g('/tax/settings', <TaxSettings />)}
+          {g('/tax/form-138', <Form138 />)}
+          {g('/exits', <Exits />)}
+          {g('/exits/settings', <ExitSettings />)}
+          {g('/exits/:id', <ExitDetail />)}
+          {g('/recruitment', <RecruitmentOverview />)}
+          {g('/recruitment/applicants', <ApplicantList />)}
+          {g('/recruitment/applicants/new', <ApplicantForm />)}
+          <Route path="/recruitment/applicants/:id/edit" element={<Guard path="/recruitment/applicants/new"><ApplicantForm /></Guard>} />
+          <Route path="/recruitment/applicants/:id" element={<Guard path="/recruitment/applicants"><ApplicantDetail /></Guard>} />
+          {g('/projects', <ProjectsEntry />)}
+          {g('/projects/tasks', <TasksPage />)}
+          {g('/projects/team', <TeamPage />)}
+          <Route path="/projects/:id" element={<Guard path="/projects"><ProjectDetailEntry /></Guard>} />
+          {g('/project-chat', <ProjectChat />)}
+          {g('/clients', <Clients />)}
+          {g('/vendors', <Vendors />)}
+          {g('/payments', <PaymentsPage />)}
+          {g('/payments/invoices', <Invoices />)}
+          {g('/expenses', <Expenses />)}
+          {g('/expenses/recurring', <RecurringPage />)}
+          {g('/expenses/reimbursements', <Reimbursements />)}
+          {g('/helpdesk/my', <MyTickets />)}
+          {g('/helpdesk/queue', <HelpdeskQueue />)}
+          {g('/helpdesk/categories', <TicketCategories />)}
+          <Route path="/helpdesk/tickets/:id" element={<Guard path="/helpdesk/tickets"><TicketDetail /></Guard>} />
+          {g('/assets', <Assets />)}
+          {g('/assets/categories', <AssetCategories />)}
+          <Route path="/assets/:id" element={<Guard path="/assets"><AssetDetail /></Guard>} />
+          {g('/my-assets', <MyAssets />)}
+          {g('/visitors', <FrontDesk />)}
+          {g('/my-visitors', <MyVisitors />)}
+          {g('/gatepass', <GatePasses />)}
+          {g('/gatepass/desk', <GatePassDesk />)}
+          {g('/gatepass/settings', <GatePassSettings />)}
+          {g('/approvals', <ApprovalsInbox />)}
+          {g('/approvals/workflows', <ApprovalWorkflows />)}
+          {g('/team-approvals', <TeamApprovals />)}
+          {g('/organizations', <Organizations />)}
+          {g('/my-team', <MyTeam />)}
+          <Route path="/help" element={<Help />} />
+          <Route path="/help/tickets/:id" element={<SupportTicket />} />
+          <Route path="/reports" element={<Guard path="/reports"><ReportHub /></Guard>} />
+          <Route path="/reports/:key" element={<Guard path="/reports"><ReportPage /></Guard>} />
+          {g('/announcements', <Announcements />)}
+          {g('/notifications', <Notifications />)}
+          {g('/holidays', <Holidays />)}
+          {g('/worklog', <Worklog />)}
+          {g('/worklog/settings', <WorklogSettings />)}
+          {g('/weekly-offs', <WeeklyOffs />)}
+          {g('/organization', <OrgSettings />)}
+          {g('/settings/payout-providers', <PayoutProviders />)}
+          {g('/payouts/history', <PayoutHistory />)}
+          {g('/branches', <Branches />)}
+          {g('/departments', <Departments />)}
+          {g('/designations', <Designations />)}
+          {g('/access-roles', <AccessRoles />)}
+          {g('/audit-log', <AuditLog />)}
+          {g('/profile', <MyProfile />)}
+          {g('/change-password', <ChangePassword />)}
+          {g('/appearance', <Appearance />)}
+          {import.meta.env.DEV && g('/patterns', <Patterns />)}
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        </Routes>
+      </Suspense>
+    </AppShell></ReportCatalogProvider>
+  );
+}

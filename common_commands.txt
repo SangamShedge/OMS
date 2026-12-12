@@ -4,8 +4,11 @@ Work locally on dev: Keep making changes inside D:\S_Projects\Frontend_Pr\OMS (a
 Push to dev via Git Bash:
 
 Bash
+git pull origin main
+
 git add .
-git commit -m "Describe your changes"
-git push
+git commit -m "Your change message"
+git push origin main
+
 
 Merge into main on GitHub: Refresh [github.com/SangamShedge/OMS](https://github.com/SangamShedge/OMS), click the yellow Compare & pull request banner that pops up at the top, and merge dev into main.

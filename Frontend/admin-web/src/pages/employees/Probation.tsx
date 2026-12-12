@@ -49,7 +49,9 @@ export default function Probation() {
     <PageHeader title="Probation" subtitle="Employees on probation, soonest end date first. The manager and HR are reminded 7 days before the end date." />
     <Card><FilterBar>
       <ScopeSwitch options={scopes} value={scope} onChange={(v) => { setScope(v); setPage(1); }} />
-      <FilterSelect value={status} onChange={(v) => { setStatus(v || 'ON_PROBATION'); setPage(1); }} options={STATUS} placeholder="On probation" />
+      <select className="select" value={status} aria-label="Probation status" onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
+        {STATUS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
       {status === 'ON_PROBATION' && <FilterSelect value={due} onChange={(v) => { setDue(v); setPage(1); }} options={DUE} placeholder="Any end date" />}
     </FilterBar></Card>
     <Card flush>

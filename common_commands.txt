@@ -1,0 +1,11 @@
+Your Daily Workflow From Now On
+Work locally on dev: Keep making changes inside D:\S_Projects\Frontend_Pr\OMS (and whenever you add Backend/ later, just drop it right inside OMS/ without a nested .git folder).
+
+Push to dev via Git Bash:
+
+Bash
+git add .
+git commit -m "Describe your changes"
+git push
+
+Merge into main on GitHub: Refresh [github.com/SangamShedge/OMS](https://github.com/SangamShedge/OMS), click the yellow Compare & pull request banner that pops up at the top, and merge dev into main.

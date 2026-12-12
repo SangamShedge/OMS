@@ -400,3 +400,4 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
   .page-head .actions { width: 100%; }
   .toolbar .select { flex: 1; }
 }
+.po-toolbar .select { max-width: 190px; }

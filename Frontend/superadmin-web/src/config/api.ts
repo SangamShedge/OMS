@@ -69,6 +69,14 @@ export const EP = {
   pincodeLookup: 'location_master/pincode/lookup/',
   pincodeSearch: 'location_master/pincode/search/',
   pincodeStatus: 'location_master/pincode/status/',
+  // batch 43: post offices, export, correction import
+  officeList: 'location_master/pincode/list/',
+  officeDetail: 'location_master/pincode/detail/',
+  officeCreate: 'location_master/pincode/create/',
+  officeUpdate: 'location_master/pincode/update/',
+  officeDelete: 'location_master/pincode/delete/',
+  locExport: 'location_master/export/',
+  locImport: 'location_master/import/',
 
   // payroll statutory (platform defaults)
   rateList: 'payroll/statutory-rate-configs/list/',

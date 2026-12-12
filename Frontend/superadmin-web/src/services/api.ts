@@ -3,7 +3,7 @@ import { EP } from '../config/api';
 import { post, postBlob, postForm } from '../core/http';
 import type { UploadPart } from '../core/http';
 import type {
-  AuditRow, Backup, District, Organization, PincodeLookup, PincodeRow, PincodeStatus, Profile, RateConfig, Role, Slab, State,
+  AuditRow, Backup, District, ImportResult, Organization, PincodeLookup, PostOffice, PincodeRow, PincodeStatus, Profile, RateConfig, Role, Slab, State,
   SupportSettings, SupportSummary, Taluka, TaxRule, TicketDetail, TicketRow, User,
 } from './models';
 
@@ -70,6 +70,14 @@ export const pincodeLookup = (pincode: string) => post<PincodeLookup>(EP.pincode
 export const pincodeSearch = (search: string, state_id?: number | null, limit = 30) =>
   post<PincodeRow[]>(EP.pincodeSearch, state_id ? { search, state_id, limit } : { search, limit });
 export const pincodeStatus = () => post<PincodeStatus>(EP.pincodeStatus, {});
+// batch 43: post offices (always paged), export (file), correction import (preview, then confirm)
+export const officeList = (f: Record<string, unknown>) => post<PostOffice[]>(EP.officeList, Object.fromEntries(Object.entries(f).filter(([, v]) => v !== '' && v !== null && v !== undefined)));
+export const officeDetail = (id: number) => post<PostOffice>(EP.officeDetail, { id });
+export const officeCreate = (f: Record<string, unknown>) => post<PostOffice>(EP.officeCreate, f);
+export const officeUpdate = (id: number, f: Record<string, unknown>) => post<PostOffice>(EP.officeUpdate, { id, ...f });
+export const officeDelete = (id: number) => post(EP.officeDelete, { id });
+export const locExport = (f: Record<string, unknown>) => postBlob(EP.locExport, f, `location_master_${new Date().toISOString().slice(0, 10).replace(/-/g, '')}${f.format === 'csv' ? '_pincodes.csv' : '.xlsx'}`);
+export const locImport = (file: File, confirm: boolean) => postForm<ImportResult>(EP.locImport, confirm ? { confirm: true } : {}, [{ field: 'file', file }]);
 
 // ---------------------------------------------------------------- statutory
 export const rateList = (f: { component_code?: string; organization_id?: number; include_federal?: boolean } = {}) => post<RateConfig[]>(EP.rateList, f);

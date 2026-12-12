@@ -62,6 +62,20 @@ export interface Backup { id: number; file_name: string; storage_key: string | n
 
 export interface State { id: number; state_code: string; state_name: string; is_active?: boolean }
 export interface District { id: number; state_id: number; district_name: string; is_active?: boolean }
+/** Batch 43: one post office (locality) row. */
+export interface PostOffice {
+  id: number; pincode: string; office_name: string; locality: string; office_type: 'HO' | 'PO' | 'BO'; office_type_label: string; is_delivery: boolean;
+  taluka_id: number | null; taluka_name: string; district_id: number | null; district_name: string; state_id: number | null; state_name: string;
+  head_office: string; division: string; region: string; circle: string; latitude: number | null; longitude: number | null; created_at: string;
+}
+export interface PageInfo { page: number; page_size: number; total: number; total_pages: number }
+export interface ImportCounts { created: number; updated: number; unchanged: number; errors: number }
+export interface ImportResult {
+  applied: boolean; rows: number; counts: Record<string, ImportCounts>;
+  changes: { sheet: string; row: number; action: string; id: number | null; name: string; fields: string[] }[];
+  errors: { sheet: string; row: number; field: string; message: string }[];
+  changes_total: number; errors_total: number;
+}
 export interface Taluka { id: number; state_id: number; district_id: number; taluka_name: string; is_active?: boolean }
 
 export interface PincodeLookup {

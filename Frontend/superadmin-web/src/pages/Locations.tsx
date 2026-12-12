@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Ban, ChevronRight, CircleAlert, Database, Hash, Map as MapIcon, MapPin, MapPinned, Pencil, Plus, RotateCcw, Search } from 'lucide-react';
+import { Ban, ChevronRight, CircleAlert, Database, Download, Hash, Map as MapIcon, MapPin, MapPinned, Mailbox, Pencil, Plus, RotateCcw, Search, Upload } from 'lucide-react';
+import PostOffices from './PostOffices';
+import { ExportDialog, ImportDialog } from './LocationTransfer';
 import { fmtDateTime, fmtNum } from '../core/format';
 import { useLoad } from '../core/useLoad';
 import { useToast } from '../components/toast';
@@ -9,19 +11,26 @@ import { Badge, Card, Confirm, Empty, Field, Loading, Modal, PageHead, Spinner, 
 import * as api from '../services/api';
 import type { District, PincodeLookup, PincodeRow, State, Taluka } from '../services/models';
 
-type Tab = 'master' | 'pincodes';
+type Tab = 'master' | 'offices' | 'pincodes';
 
 export default function Locations() {
   const [params, setParams] = useSearchParams();
   const tab = (params.get('tab') as Tab) || 'master';
+  const [dlg, setDlg] = useState<null | 'export' | 'import'>(null);
+  const [rev, setRev] = useState(0);
+  const states = useLoad(() => api.stateList(), [rev]);
   return (
     <>
-      <PageHead icon={<MapPinned />} title="Locations" sub="Address lists used by every app" />
+      <PageHead icon={<MapPinned />} title="Locations" sub="Address lists used by every app"
+        actions={<><button className="btn" onClick={() => setDlg('export')}><Download />Export</button><button className="btn" onClick={() => setDlg('import')}><Upload />Import</button></>} />
+      {dlg === 'export' && <ExportDialog states={states.data ?? []} onClose={() => setDlg(null)} />}
+      {dlg === 'import' && <ImportDialog onClose={() => setDlg(null)} onDone={() => setRev((n) => n + 1)} />}
       <Tabs value={tab} onChange={(t) => setParams({ tab: t }, { replace: true })} items={[
         { id: 'master', label: 'States, Districts, Talukas', icon: <MapIcon /> },
+        { id: 'offices', label: 'Post Offices', icon: <Mailbox /> },
         { id: 'pincodes', label: 'Pincodes', icon: <Hash /> },
       ]} />
-      {tab === 'master' ? <Master /> : <Pincodes />}
+      <div key={rev}>{tab === 'master' ? <Master /> : tab === 'offices' ? <PostOffices /> : <Pincodes />}</div>
     </>
   );
 }

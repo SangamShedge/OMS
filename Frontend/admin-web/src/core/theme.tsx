@@ -158,9 +158,9 @@ const LINE_KEY = 'om_sidebar_line';
 function readLine(): SidebarLine {
   try {
     const v = window.localStorage.getItem(LINE_KEY);
-    if (v === 'still' || v === 'off') return v;
+    if (v === 'animated' || v === 'still' || v === 'off') return v;
   } catch { /* Storage is optional. */ }
-  return 'animated';
+  return 'off';
 }
 const Ctx = createContext<ThemeValue | null>(null);
 const KEY = 'om_theme_v2'; // v2: new default look (Midnight theme, dark sidebar)
@@ -170,7 +170,7 @@ function readSidebar(): SidebarStyle {
     const value = window.localStorage.getItem(SIDEBAR_KEY);
     if (value === 'light' || value === 'dark' || value === 'match') return value;
   } catch { /* Storage is optional. */ }
-  return 'dark';
+  return 'light';
 }
 function readSaved(): string {
   try {

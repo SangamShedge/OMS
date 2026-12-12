@@ -12,9 +12,9 @@ export default function Appearance() {
       <PageHeader title="Appearance" subtitle="Choose the palette for this browser." />
       <Card>
         <h3>Sidebar</h3>
-        <p className="small muted">Dark gives a deep sidebar in the palette's own colour (Midnight is the default). White keeps it light. Match follows the palette: white for light palettes, dark for dark ones.</p>
+        <p className="small muted">White is the default. Dark gives a deep sidebar in the palette's own colour. Match follows the palette: white for light palettes, dark for dark ones.</p>
         <div className="segmented sidebar-appearance-options" role="group" aria-label="Sidebar appearance">
-          {([['dark', 'Dark'], ['light', 'White'], ['match', 'Match theme']] as const).map(([value, label]) => (
+          {([['light', 'White'], ['dark', 'Dark'], ['match', 'Match theme']] as const).map(([value, label]) => (
             <button type="button" key={value} className={sidebarStyle === value ? 'active' : undefined}
               aria-pressed={sidebarStyle === value} onClick={() => setSidebarStyle(value)}>{label}</button>
           ))}
@@ -22,7 +22,7 @@ export default function Appearance() {
         <h3 style={{ marginTop: 18 }}>Colour line</h3>
         <p className="small muted">The thin brand-colour line at the top of the sidebar.</p>
         <div className="segmented sidebar-appearance-options" role="group" aria-label="Sidebar colour line">
-          {([['animated', 'Animated'], ['still', 'Still'], ['off', 'Off']] as const).map(([value, label]) => (
+          {([['off', 'Off'], ['still', 'Still'], ['animated', 'Animated']] as const).map(([value, label]) => (
             <button type="button" key={value} className={sidebarLine === value ? 'active' : undefined}
               aria-pressed={sidebarLine === value} onClick={() => setSidebarLine(value)}>{label}</button>
           ))}

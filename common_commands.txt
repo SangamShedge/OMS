@@ -9,3 +9,13 @@ git commit -m "Describe your changes"
 git push
 
 Merge into main on GitHub: Refresh [github.com/SangamShedge/OMS](https://github.com/SangamShedge/OMS), click the yellow Compare & pull request banner that pops up at the top, and merge dev into main.
+
+
+Keep Your Local main Branch Updated After Merging
+After you merge a Pull Request into main on GitHub, run this occasionally in Git Bash so your local main stays in sync:
+
+Bash
+git checkout main
+git pull origin main
+git checkout dev
+

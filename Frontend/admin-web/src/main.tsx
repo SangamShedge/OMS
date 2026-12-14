@@ -12,9 +12,12 @@ import './styles/workspace.css';
 import './styles/detail.css';
 import './styles/pro.css';
 import './styles/console.css';
+import './styles/viewer.css';
+import './styles/savebar.css';
 import { ThemeProvider } from './core/theme';
 import { AuthProvider } from './core/auth';
 import { ToastProvider } from './components/Toast';
+import { ImageViewerHost } from './components/ImageViewer';
 import { ConfirmProvider } from './components/ConfirmDialog';
 import App from './App';
 
@@ -26,6 +29,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         <ConfirmProvider>
           <AuthProvider>
             <BrowserRouter><App /></BrowserRouter>
+            <ImageViewerHost />
           </AuthProvider>
         </ConfirmProvider>
       </ToastProvider>

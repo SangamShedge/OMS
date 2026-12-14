@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Save } from 'lucide-react';
 import { StatusBadge } from '../../components/Badge';
 import { Async } from '../../components/EmptyState';
 import { DateField, SelectField } from '../../components/Field';
@@ -10,6 +9,7 @@ import { explain, fieldErrors } from '../../core/helpers';
 import { useApi } from '../../core/useApi';
 import type { TaxSettings as Settings, WindowState } from '../../models/tax';
 import * as svc from '../../services/tax';
+import { SaveBar, useUnsaved } from '../../components/SaveBar';
 
 const MODES = [{ value: 'MANUAL', label: 'Manual (type TDS on each payslip)' }, { value: 'AUTO', label: 'Automatic (worked out every month)' }];
 const WINDOWS = [
@@ -27,7 +27,8 @@ export default function TaxSettings() {
   const [f, setF] = useState<Settings | null>(null);
   const [busy, setBusy] = useState(false);
   const [errs, setErrs] = useState<Record<string, string>>({});
-  useEffect(() => { if (s.data) setF(s.data); }, [s.data]);
+  const saved = useUnsaved(f);
+  useEffect(() => { if (s.data) { setF(s.data); saved.reset(s.data); } }, [s.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const set = (k: keyof Settings) => (v: string) => setF((o) => (o ? { ...o, [k]: v || null } : o));
 
   async function save() {
@@ -40,7 +41,7 @@ export default function TaxSettings() {
     });
     setBusy(false); setErrs(fieldErrors(r));
     if (!r.ok) { toast.err(explain(r)); return; }
-    toast.result(r); if (r.data) setF(r.data);
+    toast.result(r); if (r.data) { setF(r.data); saved.reset(r.data); }
   }
 
   return <div className="page stack">
@@ -67,7 +68,7 @@ export default function TaxSettings() {
             </div>
           </div></Card>;
         })}
-        <div><button className="btn btn-primary" disabled={busy} onClick={() => void save()}><Save size={16} /> Save settings</button></div>
+        <SaveBar dirty={saved.dirty} busy={busy} onSave={() => void save()} onDiscard={() => { setF(saved.original); setErrs({}); }} />
       </>}
     </Async>
   </div>;

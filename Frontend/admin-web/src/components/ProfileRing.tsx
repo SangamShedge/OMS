@@ -17,7 +17,7 @@ export function ProfileRing({ name, src, percent, size = 96 }: { name: string; s
           strokeDasharray={c} strokeDashoffset={c * (1 - shown / 100)} transform={`rotate(-90 ${size / 2} ${size / 2})`}
           style={{ transition: 'stroke-dashoffset 1.1s cubic-bezier(.2,.8,.2,1)' }} />
       </svg>
-      <div className="profile-ring-photo"><Avatar name={name} src={src ?? undefined} size={size - 16} /></div>
+      <div className="profile-ring-photo"><Avatar name={name} src={src ?? undefined} size={size - 16} zoom /></div>
       <span className="profile-ring-pct" style={{ color: tone }} aria-label={`Profile ${percent}% complete`}>{percent}%</span>
     </div>
   );

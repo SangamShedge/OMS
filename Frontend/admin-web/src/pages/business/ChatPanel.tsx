@@ -14,9 +14,9 @@ import { explain } from '../../core/helpers';
 import * as svc from '../../services/communications';
 import * as svc2 from '../../services/business';
 import type { ChatMessage, PostingPermission } from '../../models/communications';
+import { ZoomImage, isImageFile } from '../../components/ImageViewer';
 import './project-chat.css';
 
-const isImage = (name: string) => /\.(png|jpe?g|gif|webp|bmp|svg)(\?|$)/i.test(name);
 const WHO: { value: PostingPermission; label: string }[] = [
   { value: 'ADMIN_ONLY', label: 'Only admins can write' }, { value: 'ADMIN_AND_HEAD', label: 'Admins and the project head' }, { value: 'ALL_MEMBERS', label: 'Everyone on the project' },
 ];
@@ -142,8 +142,9 @@ export function ChatPanel({ projectId, projectName, onShowProjects, mobileAction
                       {m.body && <div className="project-chat-body">{m.body}</div>}
                       {m.attachments.length > 0 && <div className="project-chat-files">{m.attachments.map((a) => {
                         const url = mediaUrl(a.file);
-                        return isImage(a.title || a.file) && url
-                          ? <a key={a.id} href={url} target="_blank" rel="noopener noreferrer"><img src={url} alt={a.title || 'Image attachment'} loading="lazy" /></a>
+                        const pics = m.attachments.flatMap((x) => { const u = mediaUrl(x.file); return u && isImageFile(x.title || x.file) ? [{ src: u, title: x.title }] : []; });
+                        return isImageFile(a.title || a.file) && url
+                          ? <ZoomImage key={a.id} src={url} alt={a.title || 'Image attachment'} title={a.title} gallery={pics} index={pics.findIndex((p) => p.src === url)} />
                           : <div key={a.id} className="project-chat-file"><FileText size={15} aria-hidden="true" /><FileLink file={a.file}>{a.title}</FileLink></div>;
                       })}</div>}
                     </>}

@@ -20,6 +20,7 @@ import { downloadBlob } from '../../core/xlsx';
 import type { Declaration, DeclarationItem, ProofStatus, Regime, TaxWindow, Worksheet } from '../../models/tax';
 import * as svc from '../../services/tax';
 import { regimeLabel } from '../../services/tax';
+import { imageLinkClick } from '../../components/ImageViewer';
 
 const PROOF: Record<ProofStatus, { status: string; label: string }> = {
   NOT_SUBMITTED: { status: 'DRAFT', label: 'No proof yet' }, PENDING: { status: 'PENDING', label: 'Waiting for review' },
@@ -141,7 +142,7 @@ function ReviewDialog({ item, approve, onClose, onDone }: { item: DeclarationIte
     footer={<><button className="btn" onClick={onClose}>Cancel</button><button className={`btn ${approve ? 'btn-primary' : 'btn-danger'}`} disabled={busy} onClick={() => void save()}>{approve ? 'Approve' : 'Reject'}</button></>}>
     <div className="stack">
       <KeyValues rows={[['Section', item.section_label], ['Declared', fmtInr(item.declared_amount)], ['Proof amount', fmtInr(item.proof_amount)]]} />
-      {item.proof_url && <a href={item.proof_url} target="_blank" rel="noopener noreferrer"><ExternalLink size={14} /> Open the proof</a>}
+      {item.proof_url && <a href={item.proof_url} target="_blank" rel="noopener noreferrer" onClick={imageLinkClick(item.proof_url, `${item.section_label} proof`)}><ExternalLink size={14} /> Open the proof</a>}
       {approve && <TextField label="Approved amount (₹)" value={amount} onChange={setAmount} error={errs.approved_amount}
         hint="Can be lower than the proof amount if only part of it qualifies." />}
       <TextField label={approve ? 'Note (optional)' : 'Reason'} value={note} onChange={setNote} error={errs.review_note} required={!approve} />

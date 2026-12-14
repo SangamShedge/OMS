@@ -4,9 +4,9 @@ import { PageHeader, Card, Banner } from '../../components/Page';
 import { Async } from '../../components/EmptyState';
 import { SelectField, TextField, TimeField, Toggle } from '../../components/Field';
 import { useToast } from '../../components/Toast';
+import { SaveBar, useUnsaved } from '../../components/SaveBar';
 import { useApi } from '../../core/useApi';
 import { fieldErrors, hhmm } from '../../core/helpers';
-import { fmtDateTime } from '../../core/format';
 import type { FieldErrors } from '../../models/common';
 import type { AttendanceSettings as Settings } from '../../models/attendance';
 import * as svc from '../../services/attendance';
@@ -38,7 +38,8 @@ export default function AttendanceSettings() {
   const [f, setF] = useState<F | null>(null);
   const [errs, setErrs] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
-  useEffect(() => { if (q.data) setF(toForm(q.data)); }, [q.data]);
+  const saved = useUnsaved(f);
+  useEffect(() => { if (q.data) { const next = toForm(q.data); setF(next); saved.reset(next); } }, [q.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const set = (k: string) => (v: string | boolean) => setF((p) => ({ ...(p as F), [k]: v }));
   const num = (k: string, label: string, hint?: string, max?: number) => (
@@ -155,10 +156,7 @@ export default function AttendanceSettings() {
                   ]} />
               </div>
             </Card>
-            <div className="row" style={{ gap: 12 }}>
-              <button className="btn btn-primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save settings'}</button>
-              {q.data?.updated_at && <span className="muted small">Last saved {fmtDateTime(q.data.updated_at)}</span>}
-            </div>
+            <SaveBar dirty={saved.dirty} busy={busy} onSave={() => void save()} onDiscard={() => { setF(saved.original); setErrs({}); }} savedAt={q.data?.updated_at} />
           </div>
         )}
       </Async>

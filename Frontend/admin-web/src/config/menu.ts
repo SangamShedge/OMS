@@ -204,9 +204,9 @@ export const MENU: MenuGroup[] = [
     ],
   },
 
-  // ---- SETTINGS: company-wide setup. Module settings live at the bottom of their own group.
+  // ---- ADMINISTRATION: company-wide setup. Module settings are in the settings hub (config/settingsHub.ts).
   {
-    title: 'Organization', icon: Building2, section: 'Settings', tone: 'slate',
+    title: 'Organization', icon: Building2, section: 'Administration', tone: 'slate',
     items: [
       { label: 'Company details', path: '/organization', icon: Building2 },
       { label: 'All organizations', path: '/organizations', icon: Building },
@@ -215,11 +215,11 @@ export const MENU: MenuGroup[] = [
       { label: 'Designations', path: '/designations', icon: BadgeCheck, anyOf: ['org.manage'] },
     ],
   },
-  { title: 'Access roles', icon: ShieldCheck, section: 'Settings', direct: true, tone: 'slate',
+  { title: 'Access roles', icon: ShieldCheck, section: 'Administration', direct: true, tone: 'slate',
     items: [{ label: 'Access roles', path: '/access-roles', icon: ShieldCheck, anyOf: ['access.manage'] }] },
-  { title: 'Audit log', icon: ShieldEllipsis, section: 'Settings', direct: true, tone: 'slate',
+  { title: 'Audit log', icon: ShieldEllipsis, section: 'Administration', direct: true, tone: 'slate',
     items: [{ label: 'Audit log', path: '/audit-log', icon: ShieldEllipsis, anyOf: ['audit.view'] }] },
-  { title: 'Approval workflows', icon: Workflow, section: 'Settings', direct: true, tone: 'slate',
+  { title: 'Approval workflows', icon: Workflow, section: 'Administration', direct: true, tone: 'slate',
     items: [{ label: 'Approval workflows', path: '/approvals/workflows', icon: Workflow, anyOf: ['settings.manage'] }] },
   {
     title: 'Workspace shortcuts', icon: Building2, section: 'Workspace', hidden: true,

@@ -16,13 +16,14 @@ import type { SupportAttachment, SupportTicketDetail } from '../../models/suppor
 import * as svc from '../../services/support';
 import { SupportStatusChip } from './SupportStatusChip';
 import './help.css';
+import { imageLinkClick } from '../../components/ImageViewer';
 
 const BAD = { ok: false as const, status: 0, message: 'This ticket link is not valid.', data: null, errors: {}, raw: {} };
 const kb = (n: number) => (n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
 function Files({ files }: { files: SupportAttachment[] }) {
   if (!files?.length) return null;
-  return <div className="sp-files">{files.map((a) => <a key={a.id} href={a.url ?? undefined} target="_blank" rel="noreferrer" className="sp-file-link"><Paperclip size={13} />{a.file_name}<span className="muted">{kb(a.file_size)}</span></a>)}</div>;
+  return <div className="sp-files">{files.map((a) => <a key={a.id} href={a.url ?? undefined} target="_blank" rel="noreferrer" className="sp-file-link" onClick={imageLinkClick(a.url, a.file_name, a.file_name)}><Paperclip size={13} />{a.file_name}<span className="muted">{kb(a.file_size)}</span></a>)}</div>;
 }
 
 /** One support ticket (batch 34): the conversation with the product team, reply, close / reopen and rating. */

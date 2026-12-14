@@ -120,7 +120,7 @@ export default function MyProfile() {
           <Async loading={mine.loading} error={mine.error} hasData={!!mine.data} onRetry={mine.retry}>
             {mine.data && <>
               <Card className="profile-identity profile-employee-identity">
-                <Avatar name={mine.data.full_name ?? name} src={mine.data.profile_photo} size={72} />
+                <Avatar name={mine.data.full_name ?? name} src={mine.data.profile_photo} size={72} zoom />
                 <div className="profile-identity-copy">
                   <h2 id="employee-profile-heading">{mine.data.full_name ?? name}</h2>
                   <p className="profile-username">{[emp?.employee_code, emp?.designation?.name].filter(Boolean).join(' · ')}</p>

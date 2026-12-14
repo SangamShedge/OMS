@@ -64,7 +64,7 @@ export default function FrontDesk() {
           <DataTable rows={rows} rowKey={(v) => v.id} onRowClick={(v) => setForm(v)}
             emptyTitle={inside ? 'Nobody is inside right now' : 'No visits in this period'} emptyHint="Use “Check in visitor” when someone arrives." emptyAction={{ label: 'Check in visitor', onClick: () => setForm('new') }}
             columns={[
-              { header: 'Visitor', render: (v) => <div className="row"><Avatar name={v.visitor_name} src={v.photo} size={34} /><div><b>{v.visitor_name}</b>{v.visitor_count > 1 && <span className="muted"> +{v.visitor_count - 1}</span>}<div className="small muted">{v.visitor_mobile}{v.visitor_company ? ` · ${v.visitor_company}` : ''}</div></div></div> },
+              { header: 'Visitor', render: (v) => <div className="row"><Avatar name={v.visitor_name} src={v.photo} size={34} zoom /><div><b>{v.visitor_name}</b>{v.visitor_count > 1 && <span className="muted"> +{v.visitor_count - 1}</span>}<div className="small muted">{v.visitor_mobile}{v.visitor_company ? ` · ${v.visitor_company}` : ''}</div></div></div> },
               { header: 'Purpose', render: (v) => PURPOSE_TEXT[v.purpose] ?? v.purpose, hideOnMobile: true },
               { header: 'Meeting', render: (v) => v.host?.full_name ?? '—', hideOnMobile: true },
               { header: 'In', render: (v) => <span title={fmtDateTime(v.check_in_at)}>{fmtTime(v.check_in_at)}</span> },

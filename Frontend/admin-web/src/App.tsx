@@ -37,6 +37,7 @@ const ChangePassword = lazy(() => import('./pages/settings/ChangePassword'));
 const PayoutHistory = lazy(() => import('./pages/settings/PayoutHistory'));
 const PayoutProviders = lazy(() => import('./pages/settings/PayoutProviders'));
 const Appearance = lazy(() => import('./pages/settings/Appearance'));
+const SettingsHub = lazy(() => import('./pages/settings/SettingsHub'));
 const MyCalendar = lazy(() => import('./pages/calendar/MyCalendar'));
 const PayrollOverview = lazy(() => import('./pages/payroll/PayrollOverview'));
 const PayrollRuns = lazy(() => import('./pages/payroll/PayrollRuns'));
@@ -253,6 +254,7 @@ export default function App() {
           {g('/profile', <MyProfile />)}
           {g('/change-password', <ChangePassword />)}
           {g('/appearance', <Appearance />)}
+          {g('/settings', <SettingsHub />)}
           {import.meta.env.DEV && g('/patterns', <Patterns />)}
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>

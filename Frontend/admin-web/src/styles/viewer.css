@@ -1,0 +1,43 @@
+/* ImageViewer: full-screen photo viewer + clickable thumbnails. */
+.zoom-img{all:unset;display:inline-flex;cursor:zoom-in;border-radius:inherit;position:relative;transition:transform .15s ease, box-shadow .15s ease}
+.zoom-img:hover{transform:scale(1.03)}
+.zoom-img:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.zoom-img img{display:block;max-width:100%}
+a.iv-link-img{cursor:zoom-in}
+
+.iv-overlay{position:fixed;inset:0;z-index:2000;display:flex;flex-direction:column;background:rgba(8,11,20,.92);backdrop-filter:blur(6px);color:#e8ecf6;animation:iv-fade .16s ease-out;outline:none}
+@keyframes iv-fade{from{opacity:0}to{opacity:1}}
+.iv-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;background:linear-gradient(rgba(0,0,0,.45),transparent)}
+.iv-title{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.iv-count{margin-left:10px;font-weight:500;opacity:.7;font-size:13px}
+.iv-tools{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.iv-btn{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-width:36px;height:36px;padding:0 6px;border-radius:9px;color:#e8ecf6;cursor:pointer;transition:background .12s}
+.iv-btn:hover{background:rgba(255,255,255,.12)}
+.iv-btn:focus-visible{outline:2px solid #7d93ff}
+.iv-btn:disabled{opacity:.35;cursor:default;background:none}
+.iv-pct{font-size:12px;font-variant-numeric:tabular-nums;min-width:48px}
+.iv-stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;min-height:0;padding:8px 64px}
+.iv-img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px;box-shadow:0 20px 60px rgba(0,0,0,.5);opacity:0;transition:transform .18s ease, opacity .2s ease;cursor:zoom-in;user-select:none}
+.iv-img.in{opacity:1}
+.iv-img.zoomed{cursor:grab;transition:opacity .2s ease}
+.iv-img.zoomed:active{cursor:grabbing}
+.iv-spinner{position:absolute;width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:#fff;animation:iv-spin .8s linear infinite}
+@keyframes iv-spin{to{transform:rotate(360deg)}}
+.iv-failed{display:flex;flex-direction:column;align-items:center;gap:8px;opacity:.85}
+.iv-failed a{color:#9fb0ff}
+.iv-nav{all:unset;position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.1);color:#fff;cursor:pointer;transition:background .12s}
+.iv-nav:hover{background:rgba(255,255,255,.22)}
+.iv-nav:focus-visible{outline:2px solid #7d93ff}
+.iv-nav.prev{left:12px}.iv-nav.next{right:12px}
+.iv-strip{display:flex;gap:8px;justify-content:center;padding:10px 14px 14px;overflow-x:auto}
+.iv-thumb{all:unset;flex-shrink:0;width:56px;height:56px;border-radius:8px;overflow:hidden;cursor:pointer;opacity:.5;border:2px solid transparent;transition:opacity .12s,border-color .12s}
+.iv-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.iv-thumb:hover{opacity:.85}
+.iv-thumb.on{opacity:1;border-color:#7d93ff}
+@media (max-width:640px){
+  .iv-stage{padding:8px}
+  .iv-nav{width:38px;height:38px;background:rgba(0,0,0,.45)}
+  .iv-tools .iv-btn[title^="Rotate"],.iv-tools a[title^="Open"]{display:none}
+}
+@media (prefers-reduced-motion:reduce){.iv-overlay,.iv-img,.zoom-img{animation:none;transition:none}}
+.avatar-zoom{border-radius:999px}.avatar-zoom.square{border-radius:12px}

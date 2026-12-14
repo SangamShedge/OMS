@@ -4,6 +4,7 @@ import { SelectField, TextField, Toggle } from '../../components/Field';
 import { Async } from '../../components/EmptyState';
 import { Banner, Card, PageHeader } from '../../components/Page';
 import { useToast } from '../../components/Toast';
+import { SaveBar, useUnsaved } from '../../components/SaveBar';
 import { useAuth } from '../../core/auth';
 import { explain, fieldErrors } from '../../core/helpers';
 import { useApi } from '../../core/useApi';
@@ -31,15 +32,17 @@ export default function GatePassSettings() {
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const saved = useUnsaved(f);
   useEffect(() => {
     if (!s.data) return;
     const d = s.data;
-    setF({
+    const next = {
       approval_levels: String(d.approval_levels), exit_tracking: d.exit_tracking, max_passes_per_month: String(d.max_passes_per_month),
       max_minutes_per_pass: String(d.max_minutes_per_pass), same_day_only: d.same_day_only, overdue_grace_minutes: String(d.overdue_grace_minutes),
       require_location_on_self_mark: d.require_location_on_self_mark,
-    });
-  }, [s.data]);
+    };
+    setF(next); saved.reset(next);
+  }, [s.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const set = (k: string) => (v: string | boolean) => setF((o) => ({ ...o, [k]: v }));
 
   async function save() {
@@ -74,8 +77,8 @@ export default function GatePassSettings() {
         <Toggle label="Ask for location when employees mark themselves out or in" checked={!!f.require_location_on_self_mark} onChange={set('require_location_on_self_mark')} />
         {can('settings.manage') && <div className="small muted">Approval levels are also shown on <Link to="/approvals/workflows">Approval workflows</Link>; changing either changes both.</div>}
         {error && <Banner kind="error">{error}</Banner>}
-        <div><button className="btn btn-primary" disabled={busy} onClick={() => void save()}>{busy ? 'Saving…' : 'Save settings'}</button></div>
       </div></Card>
+      <SaveBar dirty={saved.dirty} busy={busy} onSave={() => void save()} onDiscard={() => { if (saved.original) setF(saved.original); setErrs({}); setError(''); }} />
     </Async>
   </div>;
 }

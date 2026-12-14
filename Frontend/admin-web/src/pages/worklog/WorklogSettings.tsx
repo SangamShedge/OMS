@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Async } from '../../components/EmptyState';
 import { DataTable } from '../../components/DataTable';
 import { TextField, Toggle } from '../../components/Field';
@@ -11,6 +11,7 @@ import { explain } from '../../core/helpers';
 import { useApi } from '../../core/useApi';
 import { suggestCode } from '../../core/validate';
 import * as svc from '../../services/worklog';
+import { SaveBar, useUnsaved } from '../../components/SaveBar';
 
 const rules = [
   ['backdate_days', 'Backdate limit (days)', 0, 90],
@@ -83,6 +84,9 @@ function Rules({ saved }: { saved: svc.WorklogSettings }) {
   const [head, setHead] = useState(saved.project_head_can_approve);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const current = { numbers, offDay, head };
+  const unsaved = useUnsaved(current);
+  useEffect(() => { unsaved.reset(current); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   async function save() {
     const invalid = rules.find(([key, , min, max]) => !/^\d+$/.test(numbers[key]) || Number(numbers[key]) < min || Number(numbers[key]) > max);
     if (invalid) { setError(`${invalid[1]} must be between ${invalid[2]} and ${invalid[3]}.`); return; }
@@ -92,7 +96,7 @@ function Rules({ saved }: { saved: svc.WorklogSettings }) {
       allow_off_day_entries: offDay, project_head_can_approve: head,
     });
     setBusy(false);
-    if (!result.ok) setError(explain(result)); else toast.result(result);
+    if (!result.ok) setError(explain(result)); else { toast.result(result); unsaved.reset(current); }
   }
   return <Card className="stack">
     <h2>Entry rules</h2>
@@ -103,7 +107,7 @@ function Rules({ saved }: { saved: svc.WorklogSettings }) {
     <Toggle label="Allow off-day entries" info="Lets people add work diary entries on weekly offs and holidays, for example when they worked on a Sunday." checked={offDay} onChange={setOffDay} disabled={busy} />
     <Toggle label="Allow project heads to verify entries" info="A project head can verify entries logged against their own project, besides the reporting manager." checked={head} onChange={setHead} disabled={busy} />
     {error && <Banner kind="error">{error}</Banner>}
-    <div><button className="btn btn-primary" disabled={busy} onClick={() => void save()}>{busy ? 'Saving…' : 'Save settings'}</button></div>
+    <SaveBar dirty={unsaved.dirty} busy={busy} onSave={() => void save()} onDiscard={() => { const o = unsaved.original; if (o) { setNumbers(o.numbers); setOffDay(o.offDay); setHead(o.head); } setError(''); }} />
   </Card>;
 }
 

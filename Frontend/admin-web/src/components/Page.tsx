@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
+import { HUB_PATHS } from '../config/settingsHub';
 import { ReportShortcut } from './ReportLink';
-import { ArrowLeft, Info, AlertTriangle, CircleAlert, CircleCheck } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, Info, AlertTriangle, CircleAlert, CircleCheck } from 'lucide-react';
 
 export function Card({ children, className = '', hover = false, flush = false }: {
   children: ReactNode; className?: string; hover?: boolean; flush?: boolean;
@@ -10,9 +11,12 @@ export function Card({ children, className = '', hover = false, flush = false }:
 }
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
+  // Pages that live in the settings hub get a small way back to it.
+  const { pathname } = useLocation();
   return (
     <div className="page-header">
       <div>
+        {HUB_PATHS.has(pathname) && <Link to="/settings" className="page-crumb"><ChevronLeft size={14} aria-hidden="true" />All settings</Link>}
         <h1>{title}</h1>
         {subtitle && <div className="sub">{subtitle}</div>}
       </div>

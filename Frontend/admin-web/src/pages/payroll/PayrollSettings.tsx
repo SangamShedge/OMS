@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Save } from 'lucide-react';
 import { PageHeader, Card, Banner } from '../../components/Page';
 import { Async } from '../../components/EmptyState';
 import { Tabs } from '../../components/Tabs';
@@ -12,6 +11,7 @@ import type { FieldErrors } from '../../models/common';
 import * as svc from '../../services/payroll';
 import * as loc from '../../services/location';
 import './payroll.css';
+import { SaveBar, useUnsaved } from '../../components/SaveBar';
 
 type F = Record<string, string | boolean>;
 const NUM = ['cycle_start_day', 'default_pay_day', 'absent_deduction_multiplier', 'half_day_deduction_multiplier', 'unpaid_leave_multiplier', 'overtime_rate_multiplier', 'late_deduction_multiplier', 'standard_work_hours_per_day'];
@@ -31,24 +31,37 @@ function rulesErrors(f: F): FieldErrors {
 /** Payroll → Settings. Two tabs: Pay rules (settings/) and Statutory (statutory-settings/). */
 export default function PayrollSettings() {
   const [tab, setTab] = useState('rules');
+  // Both tabs stay mounted once opened, so switching tabs never throws away unsaved changes.
+  const [seen, setSeen] = useState<string[]>(['rules']);
+  const [dirty, setDirty] = useState<Record<string, boolean>>({});
+  const open = (id: string) => { setTab(id); setSeen((x) => (x.includes(id) ? x : [...x, id])); };
+  const mark = (id: string) => (v: boolean) => setDirty((x) => (x[id] === v ? x : { ...x, [id]: v }));
+  const label = (id: string, text: string) => (dirty[id] ? `${text} •` : text);
   return (
     <div className="page payroll-page">
       <PageHeader title="Payroll settings" subtitle="Set these once. They decide how every payslip is calculated." />
-      <Tabs tabs={[{ id: 'rules', label: 'Pay rules' }, { id: 'statutory', label: 'PF, ESI, PT & other deductions' }]} active={tab} onChange={setTab} />
-      <div style={{ marginTop: 16 }}>{tab === 'rules' ? <Rules /> : <Statutory />}</div>
+      <Tabs tabs={[{ id: 'rules', label: label('rules', 'Pay rules') }, { id: 'statutory', label: label('statutory', 'PF, ESI, PT & other deductions') }]} active={tab} onChange={open} />
+      <div style={{ marginTop: 16 }}>
+        <div hidden={tab !== 'rules'}><Rules onDirty={mark('rules')} /></div>
+        {seen.includes('statutory') && <div hidden={tab !== 'statutory'}><Statutory onDirty={mark('statutory')} /></div>}
+      </div>
     </div>
   );
 }
 
-function Rules() {
+function Rules({ onDirty }: { onDirty: (dirty: boolean) => void }) {
   const toast = useToast();
   const d = useApi(() => svc.settingsGet(), []);
   const [f, setF] = useState<F>({});
   const [errs, setErrs] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
+  const saved = useUnsaved(f);
+  useEffect(() => { onDirty(saved.dirty); }, [saved.dirty, onDirty]);
   useEffect(() => {
-    if (d.data) setF(Object.fromEntries(Object.entries(d.data).map(([k, v]) => [k, typeof v === 'boolean' ? v : String(v ?? '')])));
-  }, [d.data]);
+    if (!d.data) return;
+    const next: F = Object.fromEntries(Object.entries(d.data).map(([k, v]) => [k, typeof v === 'boolean' ? v : String(v ?? '')]));
+    setF(next); saved.reset(next);
+  }, [d.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const set = (k: string) => (v: string | boolean) => setF((x) => ({ ...x, [k]: v }));
   const s = (k: string) => String(f[k] ?? '');
 
@@ -166,22 +179,26 @@ function Rules() {
         <Card>
           <Toggle label="Payroll is turned on" checked={f.payroll_enabled === true} onChange={set('payroll_enabled')} />
         </Card>
-        <div><button className="btn btn-primary" disabled={busy} onClick={save}><Save size={16} /> {busy ? 'Saving…' : 'Save settings'}</button></div>
+        <SaveBar dirty={saved.dirty} busy={busy} onSave={() => void save()} onDiscard={() => { if (saved.original) setF(saved.original); setErrs({}); }} />
       </div>
     </Async>
   );
 }
 
-function Statutory() {
+function Statutory({ onDirty }: { onDirty: (dirty: boolean) => void }) {
   const toast = useToast();
   const d = useApi(() => svc.statutoryGet(), []);
   const states = useApi(() => loc.states(), []);
   const [f, setF] = useState<Record<string, string | boolean>>({});
   const [errs, setErrs] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
+  const saved = useUnsaved(f);
+  useEffect(() => { onDirty(saved.dirty); }, [saved.dirty, onDirty]);
   useEffect(() => {
-    if (d.data) setF(Object.fromEntries(Object.entries(d.data).filter(([k]) => k !== 'pf_rate_info').filter(([k]) => !k.endsWith('_name') || k.startsWith('pf_org') || k.startsWith('esi_org')).map(([k, v]) => [k, typeof v === 'boolean' ? v : v == null ? '' : String(v)])));
-  }, [d.data]);
+    if (!d.data) return;
+    const next: Record<string, string | boolean> = Object.fromEntries(Object.entries(d.data).filter(([k]) => k !== 'pf_rate_info').filter(([k]) => !k.endsWith('_name') || k.startsWith('pf_org') || k.startsWith('esi_org')).map(([k, v]) => [k, typeof v === 'boolean' ? v : v == null ? '' : String(v)]));
+    setF(next); saved.reset(next);
+  }, [d.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const set = (k: string) => (v: string | boolean) => setF((x) => ({ ...x, [k]: v }));
   const s = (k: string) => String(f[k] ?? '');
   const stateOptions = (states.data ?? []).map((x) => ({ value: String(x.id), label: x.state_name }));
@@ -261,7 +278,7 @@ function Statutory() {
             </div>
           )}
         </Card>
-        <div><button className="btn btn-primary" disabled={busy} onClick={save}><Save size={16} /> {busy ? 'Saving…' : 'Save statutory settings'}</button></div>
+        <SaveBar dirty={saved.dirty} busy={busy} onSave={() => void save()} onDiscard={() => { if (saved.original) setF(saved.original); setErrs({}); }} />
       </div>
     </Async>
   );

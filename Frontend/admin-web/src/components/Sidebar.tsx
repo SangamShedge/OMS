@@ -1,7 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { ChevronDown, ChevronsLeft, ChevronsRight, LifeBuoy, Search, X } from 'lucide-react';
+import { ChevronDown, ChevronsLeft, ChevronsRight, LifeBuoy, Search, Settings, X } from 'lucide-react';
 import { MENU, itemAllowed } from '../config/menu';
+import type { MenuGroup } from '../config/menu';
+import { HUB_PATHS } from '../config/settingsHub';
+import { useSettingsHub } from '../core/useSettingsHub';
 import { useTeamCount } from '../pages/team/teamCount';
 import { useAuth } from '../core/auth';
 import { useReportCatalog } from '../core/reportCatalog';
@@ -18,14 +21,23 @@ export function Sidebar({ open, onNavigate, mini, onToggleMini }: { open: boolea
 
   const [search, setSearch] = useState('');
   const query = search.trim().toLowerCase();
-  const groups = MENU.filter((g) => !g.hidden).map((g) => ({
+  const allowedGroups = MENU.filter((g) => !g.hidden).map((g) => ({
     ...g,
     items: g.items.filter((i) => (!i.devOnly || import.meta.env.DEV) && itemAllowed(i, { canAny, isManager, hasEmployee: !!profile?.employee }) && (i.path !== '/reports' || reports.length > 0)),
   })).filter((g) => g.items.length > 0);
+  // Module settings live in the settings hub: the sidebar shows one "Settings" link (end of Administration) instead of
+  // a settings block in every module group. Administration keeps its own pages. The page search still finds everything.
+  const hub = useSettingsHub();
+  const settingsLink: MenuGroup = { title: 'Settings', icon: Settings, section: 'Administration', direct: true, tone: 'blue', items: [{ label: 'Settings', path: '/settings', icon: Settings }] };
+  const groups = [
+    ...allowedGroups.map((g) => (g.section === 'Administration' ? g : { ...g, items: g.items.filter((i) => !HUB_PATHS.has(i.path)) })).filter((g) => g.items.length > 0),
+    ...(hub.hasAdmin ? [settingsLink] : []),
+  ];
 
   const teamCount = useTeamCount(groups.some((g) => g.items.some((i) => i.path === '/team-approvals')), profile?.reporting_manager?.pending_approvals ?? 0);
   const allItems = groups.flatMap((g) => g.items.map((i) => ({ g: g.title, path: i.path })));
-  const here = allItems.filter((i) => pathname === i.path || pathname.startsWith(i.path + '/')).sort((a, b) => b.path.length - a.path.length)[0]?.g;
+  const inHub = hub.hasAdmin && [...HUB_PATHS].some((p) => pathname === p || pathname.startsWith(p + '/'));
+  const here = allItems.filter((i) => pathname === i.path || pathname.startsWith(i.path + '/')).sort((a, b) => b.path.length - a.path.length)[0]?.g ?? (inHub ? 'Settings' : undefined);
   const [openGroup, setOpenGroup] = useState<string | null>(here ?? null);
   useEffect(() => { if (here) setOpenGroup(here); }, [here]);
 
@@ -51,7 +63,7 @@ export function Sidebar({ open, onNavigate, mini, onToggleMini }: { open: boolea
     setSearch('');
     onNavigate();
   }
-  const visibleGroups = query ? groups.map((group) => ({
+  const visibleGroups = query ? allowedGroups.map((group) => ({
     ...group, items: group.items.filter((item) => `${item.label} ${group.title} ${group.section}`.toLowerCase().includes(query)),
   })).filter((group) => group.items.length > 0) : groups;
 

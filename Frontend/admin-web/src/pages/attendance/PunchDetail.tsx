@@ -3,18 +3,20 @@ import { Modal } from '../../components/Modal';
 import { StatusBadge, ToneBadge } from '../../components/Badge';
 import { fmtDate, fmtDateTime, fmtMinutes, fmtTime } from '../../core/format';
 import { mediaUrl } from '../../core/media';
+import { ZoomImage } from '../../components/ImageViewer';
+import type { ViewerImage } from '../../components/ImageViewer';
 import type { AttendanceRecord, Punch } from '../../models/attendance';
 
 const num = (v: string | number | null | undefined, unit = '') => (v == null || v === '' ? '—' : `${Math.round(Number(v) * 10) / 10}${unit}`);
 
-function PunchCard({ p }: { p: Punch }) {
+function PunchCard({ p, gallery }: { p: Punch; gallery: ViewerImage[] }) {
   const selfie = mediaUrl(p.selfie);
   const d = p.verification_details ?? {};
   const branch = d.branch as { name?: string } | null | undefined;
   const hasPlace = p.latitude != null && p.longitude != null;
   return (
     <div className="punch-card">
-      {selfie ? <a href={selfie} target="_blank" rel="noreferrer" className="selfie"><img src={selfie} alt="Selfie" /></a> : <div className="selfie none">No selfie</div>}
+      {selfie ? <ZoomImage className="selfie" src={selfie} alt="Selfie" gallery={gallery} index={Math.max(0, gallery.findIndex((g) => g.src === selfie))} /> : <div className="selfie none">No selfie</div>}
       <div className="punch-body">
         <div className="row" style={{ gap: 8 }}>
           <b>{p.punch_type === 'CHECK_IN' ? 'Check in' : 'Check out'}</b>
@@ -42,6 +44,11 @@ function PunchCard({ p }: { p: Punch }) {
 
 /** One attendance day with every punch: selfie, place, distance, face match. The list endpoint already carries the punches. */
 export function PunchDetail({ row, onClose }: { row: AttendanceRecord | null; onClose: () => void }) {
+  // Every selfie of the day, so the viewer can step from check-in to check-out.
+  const gallery: ViewerImage[] = (row?.punches ?? []).flatMap((p) => {
+    const src = mediaUrl(p.selfie);
+    return src ? [{ src, title: `${row?.employee_name ?? ''} · ${p.punch_type === 'CHECK_IN' ? 'Check in' : 'Check out'} ${fmtTime(p.punched_at)}` }] : [];
+  });
   return (
     <Modal open={!!row} title={row ? `${row.employee_name} · ${fmtDate(row.work_date)}` : ''} onClose={onClose} width={680}
       footer={<button className="btn" onClick={onClose}>Close</button>}>
@@ -57,7 +64,7 @@ export function PunchDetail({ row, onClose }: { row: AttendanceRecord | null; on
             <div><span className="muted small">Overtime</span><div>{fmtMinutes(row.overtime_minutes)}</div></div>
             <div><span className="muted small">First in / last out</span><div>{fmtDateTime(row.check_in)} / {row.check_out ? fmtDateTime(row.check_out) : '—'}</div></div>
           </div>
-          {row.punches.length === 0 ? <div className="muted">No punches on this day.</div> : row.punches.map((p) => <PunchCard key={p.id} p={p} />)}
+          {row.punches.length === 0 ? <div className="muted">No punches on this day.</div> : row.punches.map((p) => <PunchCard key={p.id} p={p} gallery={gallery} />)}
         </div>
       )}
     </Modal>

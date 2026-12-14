@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Plus, Save, Trash2 } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import { Async } from '../../components/EmptyState';
 import { SelectField, TextField, Toggle } from '../../components/Field';
 import { BackLink, Card, PageHeader } from '../../components/Page';
@@ -9,6 +9,7 @@ import { useApi } from '../../core/useApi';
 import type { ExitSettings as Settings } from '../../models/exits';
 import * as svc from '../../services/exits';
 import { leaveTypeList } from '../../services/leave';
+import { SaveBar, useUnsaved } from '../../components/SaveBar';
 
 /** Exit settings (batch 31): notice periods, gratuity, leave encashment, settlement due date, checklist template. */
 export default function ExitSettings() {
@@ -18,7 +19,8 @@ export default function ExitSettings() {
   const [f, setF] = useState<Settings | null>(null);
   const [busy, setBusy] = useState(false);
   const [errs, setErrs] = useState<Record<string, string>>({});
-  useEffect(() => { if (s.data) setF(s.data); }, [s.data]);
+  const saved = useUnsaved(f);
+  useEffect(() => { if (s.data) { setF(s.data); saved.reset(s.data); } }, [s.data]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!f) return <div className="page stack"><Async loading={s.loading} error={s.error} hasData={false} onRetry={s.retry}>{null}</Async></div>;
   const set = <K extends keyof Settings>(k: K) => (v: Settings[K]) => setF({ ...f, [k]: v });
   const num = (k: keyof Settings) => (v: string) => setF({ ...f, [k]: v === '' ? '' : Number(v) } as Settings);
@@ -29,7 +31,7 @@ export default function ExitSettings() {
     const r = await svc.exitSettings({ ...f, checklist_template: f.checklist_template.filter((x) => x.title.trim()) });
     setBusy(false); setErrs(fieldErrors(r));
     if (!r.ok) { toast.err(explain(r)); return; }
-    toast.result(r); if (r.data) setF(r.data);
+    toast.result(r); if (r.data) { setF(r.data); saved.reset(r.data); }
   }
   const tpl = f.checklist_template;
   const setTpl = (i: number, k: 'title' | 'owner', v: string) => setF({ ...f, checklist_template: tpl.map((x, j) => (j === i ? { ...x, [k]: v } : x)) });
@@ -91,6 +93,6 @@ export default function ExitSettings() {
       <div><button className="btn btn-sm" onClick={() => setF({ ...f, checklist_template: [...tpl, { title: '', owner: '' }] })}><Plus size={14} /> Add item</button></div>
       {errs.checklist_template && <div className="err">{errs.checklist_template}</div>}
     </div></Card>
-    <div><button className="btn btn-primary" disabled={busy} onClick={() => void save()}><Save size={16} /> Save settings</button></div>
+    <SaveBar dirty={saved.dirty} busy={busy} onSave={() => void save()} onDiscard={() => { setF(saved.original); setErrs({}); }} />
   </div>;
 }

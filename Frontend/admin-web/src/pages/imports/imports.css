@@ -1,0 +1,40 @@
+/* Data import (batch 51) */
+.imp-steps { display: flex; gap: 6px; margin: 0 0 4px; padding: 0; list-style: none; counter-reset: s; }
+.imp-steps li { counter-increment: s; flex: 1; display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 8px; background: var(--surface-2); color: var(--muted); font-size: 12.5px; font-weight: 600; }
+.imp-steps li::before { content: counter(s); width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; background: var(--border); color: var(--text); flex: none; }
+.imp-steps li.on { background: var(--accent-soft); color: var(--accent-ink); }
+.imp-steps li.on::before { background: var(--accent); color: var(--accent-contrast); }
+.imp-steps li.done::before { content: '✓'; background: var(--good, #16a34a); color: #fff; }
+.imp-template { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
+.imp-template > svg { color: var(--accent-ink); flex: none; }
+.imp-template > div { flex: 1; min-width: 0; }
+.imp-file { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; }
+.imp-file span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.imp-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.imp-name { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; margin-right: auto; }
+.imp-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.imp-tiles > div { padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.imp-tiles span { display: block; font-size: 12px; color: var(--muted); }
+.imp-tiles b { font-size: 20px; }
+.imp-tiles .good b { color: var(--good, #16a34a); }
+.imp-tiles .bad b { color: var(--danger, #dc2626); }
+.imp-progress { display: flex; flex-direction: column; gap: 6px; }
+.imp-bar { height: 8px; border-radius: 99px; background: var(--neutral-soft); overflow: hidden; }
+.imp-bar span { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .4s; }
+.imp-h { margin: 6px 0 6px; font-size: 13.5px; }
+.imp-table { max-height: 260px; overflow: auto; border: 1px solid var(--border); border-radius: 10px; }
+@media (max-width: 640px) { .imp-steps li { font-size: 11.5px; padding: 6px; } .imp-tiles b { font-size: 17px; } .imp-template { flex-wrap: wrap; } }
+.imp-example { border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.imp-example summary { cursor: pointer; padding: 10px 12px; font-weight: 600; font-size: 13.5px; color: var(--accent-ink); }
+.imp-example[open] summary { border-bottom: 1px solid var(--border); }
+.imp-example-body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.imp-example-body .imp-table { width: 100%; max-height: 200px; }
+.imp-example-body th, .imp-example-body td { white-space: nowrap; font-size: 12.5px; }
+.imp-tips { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); }
+/* the wide example table scrolls inside the window instead of widening it */
+.imp { min-width: 0; }
+.imp > * { min-width: 0; max-width: 100%; }
+.imp-example { overflow: hidden; }
+.imp-example-body { min-width: 0; align-items: stretch; }
+.imp-example-body .imp-table { max-width: 100%; overflow: auto; }
+.imp-example-body > .btn { align-self: flex-start; }

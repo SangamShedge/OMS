@@ -1,13 +1,14 @@
-import { Building2, DatabaseBackup, Gauge, Landmark, LifeBuoy, MapPinned, Percent, ScrollText, ShieldCheck, Users } from 'lucide-react';
+import { Building2, HardDrive, Inbox, DatabaseBackup, Gauge, Landmark, LifeBuoy, MapPinned, Percent, ScrollText, ShieldCheck, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-export interface NavItem { to: string; label: string; icon: ReactNode; badge?: 'support' }
+export interface NavItem { to: string; label: string; icon: ReactNode; badge?: 'support' | 'requests' }
 export const NAV: { group: string; items: NavItem[] }[] = [
   { group: '', items: [{ to: '/', label: 'Overview', icon: <Gauge /> }] },
   {
     group: 'Tenants',
     items: [
       { to: '/organizations', label: 'Organizations', icon: <Building2 /> },
+      { to: '/company-requests', label: 'Company Requests', icon: <Inbox />, badge: 'requests' },
       { to: '/users', label: 'Users', icon: <Users /> },
       { to: '/roles', label: 'Roles', icon: <ShieldCheck /> },
     ],
@@ -25,6 +26,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
     group: 'System',
     items: [
       { to: '/audit', label: 'Audit Log', icon: <ScrollText /> },
+      { to: '/storage', label: 'Storage', icon: <HardDrive /> },
       { to: '/backups', label: 'Backups', icon: <DatabaseBackup /> },
     ],
   },

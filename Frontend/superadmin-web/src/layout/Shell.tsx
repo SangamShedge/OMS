@@ -14,14 +14,19 @@ export default function Shell() {
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
   const [openTickets, setOpenTickets] = useState(0);
+  const [pendingRequests, setPendingRequests] = useState(0);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => { setOpen(false); setMenu(false); window.scrollTo(0, 0); }, [loc.pathname]);
   useEffect(() => {
-    const load = () => api.supportSummary().then((r) => r.ok && r.data && setOpenTickets(r.data.open));
+    const load = () => {
+      api.supportSummary().then((r) => r.ok && r.data && setOpenTickets(r.data.open));
+      api.statusRequests({ status: 'PENDING' }).then((r) => r.ok && setPendingRequests(r.data?.length ?? 0));
+    };
     load();
     const t = setInterval(load, 120000);
-    return () => clearInterval(t);
+    window.addEventListener('sa:requests', load);
+    return () => { clearInterval(t); window.removeEventListener('sa:requests', load); };
   }, []);
   useEffect(() => {
     if (!menu) return;
@@ -48,6 +53,7 @@ export default function Shell() {
                 <NavLink key={i.to} to={i.to} end={i.to === '/'}>
                   {i.icon}{i.label}
                   {i.badge === 'support' && openTickets > 0 && <span className="count">{openTickets > 99 ? '99+' : openTickets}</span>}
+                  {i.badge === 'requests' && pendingRequests > 0 && <span className="count">{pendingRequests > 99 ? '99+' : pendingRequests}</span>}
                 </NavLink>
               ))}
             </div>

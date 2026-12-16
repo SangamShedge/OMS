@@ -1,0 +1,8 @@
+@import '../performance/perf.css';
+.eng-q { border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: var(--surface-2, var(--surface)); }
+.eng-q-top { display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; align-items: start; } .eng-q-n { margin-top: 8px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 700; }
+.eng-q-head { display: flex; justify-content: space-between; align-items: center; }
+.eng-opt { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; }
+.eng-text { padding: 8px 0; border-bottom: 1px solid var(--border); }
+.eng-board { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; } .eng-board li { display: flex; justify-content: space-between; }
+@media (max-width: 600px) { .eng-q-top { grid-template-columns: 26px 1fr; } .eng-q-top .row-actions { grid-column: 2; } }

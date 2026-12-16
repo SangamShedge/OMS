@@ -54,8 +54,67 @@ export interface Organization {
   created_by: number | null;
   updated_by: number | null;
   is_active: boolean;
+  /** batch 50 */
+  status?: OrgStatus;
+  status_reason?: string | null;
+  status_changed_at?: string | null;
+  /** batch 51: only in the create response (the detail sends organization_code) */
+  code_prefix?: string | null;
   created_at: string;
   updated_at: string;
+}
+
+// ---------------------------------------------------------------- batch 50: company status
+export type OrgStatus = 'ACTIVE' | 'SUSPENDED' | 'CLOSED';
+export type StatusRequestType = 'DEACTIVATE' | 'CLOSE' | 'REACTIVATE';
+export interface StatusRequest {
+  id: number; request_type: StatusRequestType; request_type_label: string; reason: string; document: string | null; effective_date: string | null;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED'; requested_by_name: string | null; review_note: string | null; reviewed_by_name: string | null;
+  reviewed_at: string | null; applied_at: string | null; created_at: string;
+  organization?: { id: number; name: string; status: OrgStatus; owner_name: string | null; owner_email: string | null };
+}
+export interface StatusChange { id: number; from_status: OrgStatus; to_status: OrgStatus; reason: string | null; request_id: number | null; changed_by_name: string | null; created_at: string }
+export interface OrgStatusHistory {
+  id: number; name: string; status: OrgStatus; reason: string | null; changed_at: string | null; message: string | null; open_request: StatusRequest | null;
+  impact: { active_employees: number; people_with_login: number }; history: StatusChange[]; requests: StatusRequest[];
+}
+
+// ---------------------------------------------------------------- batch 51: company codes
+export interface CodeCheck { letters: string | null; available: boolean; reason: string | null; suggestion: string | null }
+export interface CodeSetPreview {
+  organization_id: number; old_letters: string | null; letters: string; old_company_code: string | null; company_code: string;
+  employees_keeping_old_codes: number; next_employee_code: string | null; warning: string | null;
+}
+export interface RenumberPreview { letters: string; employees: { id: number; name: string; old_code: string; new_code: string }[]; count?: number }
+
+// ---------------------------------------------------------------- batch 48: storage
+export interface StorageCategory { category: string; label: string; deletable: boolean; bytes: number; size: string; files: number }
+export interface StorageOrgUsage { organization_id: number | null; name: string; bytes: number; size: string; files: number; unlinked?: boolean }
+export interface StorageScan {
+  id: number; status: 'RUNNING' | 'DONE' | 'FAILED'; total_bytes: number; total_size: string; total_files: number; orphan_files: number; orphan_bytes: number;
+  orphan_size: string; started_at: string; finished_at: string | null; requested_by_name: string | null; error: string | null;
+  by_category: StorageCategory[]; by_organization: StorageOrgUsage[];
+}
+export interface StorageUsage {
+  latest: StorageScan | null; running: Partial<StorageScan> | null;
+  history: { id: number; finished_at: string; total_bytes: number; total_size: string; total_files: number }[];
+}
+export interface StoragePolicy {
+  category: string; label: string; rule: string; enabled: boolean; unit: 'days' | 'backups'; retention_days: number | null; keep_last: number | null;
+  default_enabled: boolean; default_value: number; last_run_at: string | null; last_run_files: number | null; updated_at: string | null;
+}
+export interface CleanupPreview {
+  category: string; label: string; rule: string; older_than_days: number | null; keep_last: number | null; organization_id: number | null; files: number;
+  estimated_bytes: number | null; estimated_size: string | null; by_organization: { organization_id: number | null; name: string; files: number }[]; sample: string[];
+}
+export interface StorageLog {
+  id: number; run_type: 'AUTO' | 'MANUAL' | 'ORPHAN'; run_type_label: string; category: string | null; category_label: string | null; organization: { id: number; name: string } | null;
+  older_than_days: number | null; keep_last: number | null; status: 'RUNNING' | 'DONE' | 'FAILED'; files_deleted: number; bytes_freed: number; size_freed: string;
+  bytes_estimated: boolean; files_failed: number; error: string | null; started_by_name: string | null; started_at: string; finished_at: string | null;
+}
+export interface Orphans {
+  scanned_at: string | null; files: number; bytes: number; size: string; by_folder: { folder: string; files: number; bytes: number; size: string }[];
+  sample: string[]; min_age_days: number; note: string; running: StorageLog | null;
 }
 
 export interface Backup { id: number; file_name: string; storage_key: string | null; file_size: number; file_size_mb: number; created_by: number | null; created_at: string }

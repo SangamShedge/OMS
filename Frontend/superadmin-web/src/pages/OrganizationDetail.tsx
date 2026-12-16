@@ -8,6 +8,7 @@ import { useLoad } from '../core/useLoad';
 import { useToast } from '../components/toast';
 import { Avatar, Badge, Card, Empty, Field, Loading, Modal, Spinner } from '../components/ui';
 import UserPicker from '../components/UserPicker';
+import { CodeCard, OrgStatusBadge, StatusCard } from './OrgStatus';
 import * as api from '../services/api';
 import type { User } from '../services/models';
 
@@ -37,7 +38,7 @@ export default function OrganizationDetail() {
             <div className="cell-sub">{o.legal_name || o.business_type || '–'}</div>
             <div className="tags">
               <Badge tone="grey" icon={<Hash />}>{o.organization_code}</Badge>
-              {o.is_active ? <Badge tone="green" icon={<BadgeCheck />}>Active</Badge> : <Badge tone="red">Inactive</Badge>}
+              {o.status ? <OrgStatusBadge status={o.status} /> : o.is_active ? <Badge tone="green" icon={<BadgeCheck />}>Active</Badge> : <Badge tone="red">Inactive</Badge>}
               {o.industry && <Badge tone="violet">{o.industry}</Badge>}
               {!o.owner && <Badge tone="amber">No Owner</Badge>}
             </div>
@@ -91,6 +92,8 @@ export default function OrganizationDetail() {
               <div className="alert warn"><CircleAlert />No owner yet. The organization can’t be used until one is assigned.</div>
             )}
           </Card>
+          <StatusCard orgId={o.id} onChanged={org.reload} />
+          <CodeCard orgId={o.id} code={o.organization_code} onChanged={org.reload} />
           <Card title="Record" icon={<Calendar />}>
             <dl className="dl">
               <div><dt>Created</dt><dd>{fmtDate(o.created_at)}</dd></div>

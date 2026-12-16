@@ -6,12 +6,15 @@ import { useLoad } from '../core/useLoad';
 import { Avatar, Badge, Card, Empty, Loading, PageHead, Pager, usePaged } from '../components/ui';
 import * as api from '../services/api';
 import OrgForm from './OrgForm';
+import { OrgStatusBadge } from './OrgStatus';
+import { ORG_STATUS, orgStatusOf } from '../config/labels';
 
 type Filter = 'all' | 'owner' | 'none';
 
 export default function Organizations() {
   const nav = useNavigate();
-  const orgs = useLoad(api.orgList);
+  const [status, setStatus] = useState('ACTIVE');
+  const orgs = useLoad(() => api.orgList(status), [status]);
   const users = useLoad(api.userList);
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
@@ -29,11 +32,15 @@ export default function Organizations() {
 
   return (
     <>
-      <PageHead icon={<Building2 />} title="Organizations" sub={`${all.length} active tenants`}
+      <PageHead icon={<Building2 />} title="Organizations" sub={`${all.length} ${status === 'ALL' ? '' : `${orgStatusOf(status).label.toLowerCase()} `}tenants`}
         actions={<button className="btn primary" onClick={() => setCreating(true)}><Plus />New Organization</button>} />
       <Card body={false}>
         <div className="toolbar">
           <div className="input-wrap"><Search /><input className="input" placeholder="Search Organizations" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+          <select className="select" style={{ maxWidth: 170 }} value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
+            {ORG_STATUS.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
+            <option value="ALL">All Statuses</option>
+          </select>
           <div className="chips">
             <button className={`chip ${filter === 'all' ? 'on' : ''}`} onClick={() => setFilter('all')}>All <span className="n">{all.length}</span></button>
             <button className={`chip ${filter === 'owner' ? 'on' : ''}`} onClick={() => setFilter('owner')}>With Owner <span className="n">{all.filter((o) => o.owner).length}</span></button>
@@ -55,7 +62,7 @@ export default function Organizations() {
                         <td>
                           <div className="who">
                             <Avatar name={o.organization_name} src={o.logo} square />
-                            <div><div className="cell-main">{o.organization_name}</div><div className="cell-sub mono">{o.organization_code}</div></div>
+                            <div><div className="cell-main">{o.organization_name}{o.status && o.status !== 'ACTIVE' && <> <OrgStatusBadge status={o.status} /></>}</div><div className="cell-sub mono">{o.organization_code}</div></div>
                           </div>
                         </td>
                         <td>{o.owner ? (u ? <div><div>{fullName(u)}</div><div className="cell-sub">{u.email}</div></div> : <span className="muted">User #{o.owner}</span>) : <Badge tone="amber">No Owner</Badge>}</td>

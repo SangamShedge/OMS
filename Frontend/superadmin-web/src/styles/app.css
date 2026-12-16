@@ -401,3 +401,8 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
   .toolbar .select { flex: 1; }
 }
 .po-toolbar .select { max-width: 190px; }
+
+/* storage usage: category bars with a clean action */
+.bar-row.storage-bar { grid-template-columns: 170px 1fr 70px 84px; }
+.bar-row.storage-bar > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 760px) { .bar-row.storage-bar { grid-template-columns: 110px 1fr 60px; } .bar-row.storage-bar > :last-child { grid-column: 1 / -1; justify-self: start; } }

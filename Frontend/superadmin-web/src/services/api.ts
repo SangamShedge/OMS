@@ -5,6 +5,7 @@ import type { UploadPart } from '../core/http';
 import type {
   AuditRow, Backup, District, ImportResult, Organization, PincodeLookup, PostOffice, PincodeRow, PincodeStatus, Profile, RateConfig, Role, Slab, State,
   SupportSettings, SupportSummary, Taluka, TaxRule, TicketDetail, TicketRow, User,
+  CleanupPreview, CodeCheck, CodeSetPreview, OrgStatus, OrgStatusHistory, Orphans, RenumberPreview, StatusRequest, StorageLog, StoragePolicy, StorageScan, StorageUsage,
 } from './models';
 
 const photo = (field: string, f?: File | null): UploadPart[] => (f ? [{ field, file: f }] : []);
@@ -35,7 +36,8 @@ export const roleUpdate = (id: number, f: { name?: string; is_active?: boolean }
 export const roleDelete = (id: number) => post(EP.roleDelete, { id });
 
 // ---------------------------------------------------------------- organizations
-export const orgList = () => post<Organization[]>(EP.orgList, {});
+/** Batch 50: status ACTIVE | SUSPENDED | CLOSED | ALL (the server returns only active companies when it is left out). */
+export const orgList = (status?: string) => post<Organization[]>(EP.orgList, status ? { status } : {});
 export const orgDetail = (id: number) => post<Organization>(EP.orgDetail, { id });
 /** Multipart: DRF reads a missing boolean as false, so is_active is sent explicitly. */
 export const orgCreate = (f: Record<string, unknown>, logo?: File | null) => postForm<Organization>(EP.orgCreate, { ...f, is_active: true }, photo('logo', logo));
@@ -106,3 +108,28 @@ export const supportSettings = (f: Partial<Pick<SupportSettings, 'first_response
 // ---------------------------------------------------------------- audit log
 /** Every company. organization_id: an id, or "none" for platform-level entries. Paged with page / page_size. */
 export const auditList = (f: Record<string, unknown>) => post<AuditRow[]>(EP.suAuditList, f);
+
+// ---------------------------------------------------------------- batch 50: company status
+export const statusRequests = (f: { status?: string; request_type?: string; organization_id?: number }) =>
+  post<StatusRequest[]>(EP.orgStatusRequests, Object.fromEntries(Object.entries(f).filter(([, v]) => v)));
+export const statusReview = (request_id: number, approve: boolean, review_note?: string) => post<StatusRequest>(EP.orgStatusReview, { request_id, approve, ...(review_note ? { review_note } : {}) });
+export const orgSetStatus = (organization_id: number, status: OrgStatus, reason: string) => post(EP.orgSetStatus, { organization_id, status, reason });
+export const orgStatusHistory = (organization_id: number) => post<OrgStatusHistory>(EP.orgStatusHistory, { organization_id });
+
+// ---------------------------------------------------------------- batch 51: company codes
+export const codeCheck = (f: { letters?: string; organization_id?: number; name?: string }) => post<CodeCheck>(EP.orgCodeCheck, Object.fromEntries(Object.entries(f).filter(([, v]) => v)));
+export const orgSetCode = (organization_id: number, letters: string, confirm = false) => post<CodeSetPreview>(EP.orgSetCode, { organization_id, letters, ...(confirm ? { confirm: true } : {}) });
+export const orgRenumber = (organization_id: number, confirm = false) => post<RenumberPreview>(EP.orgRenumber, { organization_id, ...(confirm ? { confirm: true } : {}) });
+
+// ---------------------------------------------------------------- batch 48: storage
+export const storageUsage = () => post<StorageUsage>(EP.storageUsage, {});
+export const storageRefresh = () => post<Partial<StorageScan>>(EP.storageRefresh, {});
+export const storagePolicies = () => post<StoragePolicy[]>(EP.storagePolicies, {});
+export const storagePoliciesSave = (policies: { category: string; enabled?: boolean; retention_days?: number; keep_last?: number }[]) => post<StoragePolicy[]>(EP.storagePolicies, { policies });
+type CleanupBody = { category: string; older_than_days?: number; keep_last?: number; organization_id?: number };
+const cleanBody = (f: CleanupBody) => Object.fromEntries(Object.entries(f).filter(([, v]) => v !== undefined && v !== null && v !== ''));
+export const storagePreview = (f: CleanupBody) => post<CleanupPreview>(EP.storagePreview, cleanBody(f));
+export const storageRun = (f: CleanupBody) => post<StorageLog>(EP.storageRun, { ...cleanBody(f), confirm: true });
+export const storageOrphans = () => post<Orphans>(EP.storageOrphans, {});
+export const storageOrphansDelete = () => post<StorageLog>(EP.storageOrphansDelete, { confirm: true });
+export const storageLogs = (f: { run_type?: string; category?: string; status?: string }) => post<StorageLog[]>(EP.storageLogs, Object.fromEntries(Object.entries(f).filter(([, v]) => v)));

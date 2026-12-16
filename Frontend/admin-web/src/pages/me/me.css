@@ -1,0 +1,14 @@
+/* Self-service pages (My attendance, My leave, My payslips) */
+.me-month { display: inline-flex; align-items: center; gap: 4px; }
+.me-month b { min-width: 128px; text-align: center; font-size: 14px; }
+.me-sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.me-sum > div { padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.me-sum span { display: block; font-size: 12px; color: var(--muted); }
+.me-sum b { font-size: 20px; font-family: var(--font-display); }
+.me-bal { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.me-bal > div { padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.me-bal .name { font-size: 13px; font-weight: 600; }
+.me-bal .avail { font-size: 24px; font-weight: 700; font-family: var(--font-display); color: var(--accent-ink); }
+.me-bal .avail small { font-size: 12px; font-weight: 500; color: var(--muted); margin-left: 4px; }
+.me-bal .meta { font-size: 12px; color: var(--muted); }
+@media (max-width: 600px) { .me-sum { grid-template-columns: repeat(2, 1fr); } .me-sum b { font-size: 17px; } }

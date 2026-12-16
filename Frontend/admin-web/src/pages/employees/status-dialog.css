@@ -1,0 +1,7 @@
+.status-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 8px; }
+.status-choice { display: flex; align-items: center; gap: 9px; min-height: 43px; padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.status-choice:hover { border-color: var(--accent); }
+.status-choice.selected { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+.status-choice:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.status-choice-dot { width: 15px; height: 15px; flex: none; border: 2px solid var(--border); border-radius: 50%; }
+.status-choice.selected .status-choice-dot { border: 5px solid var(--accent); background: var(--surface); }

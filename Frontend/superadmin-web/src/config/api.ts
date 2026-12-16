@@ -5,6 +5,7 @@
 const env = import.meta.env;
 
 /** Backend root WITH a trailing slash. Set VITE_API_BASE_URL in .env.local. */
+// export const API_BASE_URL: string = withSlash(env.VITE_API_BASE_URL || 'https://myofficehrms.com/');
 export const API_BASE_URL: string = withSlash(env.VITE_API_BASE_URL || 'https://crummy-gestation-unrigged.ngrok-free.dev/');
 
 /** Prefix for file paths such as "users/profile/abc.jpg" (S3 bucket or CDN). Full URLs are used as they are. */
@@ -44,6 +45,24 @@ export const EP = {
   orgCreate: 'accounts/organization/create/',
   orgList: 'accounts/organization/list/',
   orgDetail: 'accounts/organization/detail/',
+  // batch 50: company status
+  orgStatusRequests: 'accounts/organization/su/status-requests/',
+  orgStatusReview: 'accounts/organization/su/status-requests/review/',
+  orgSetStatus: 'accounts/organization/su/set-status/',
+  orgStatusHistory: 'accounts/organization/su/status-history/',
+  // batch 51: company codes
+  orgCodeCheck: 'accounts/organization/su/code-check/',
+  orgSetCode: 'accounts/organization/su/set-code/',
+  orgRenumber: 'accounts/organization/su/renumber-employees/',
+  // batch 48: storage
+  storageUsage: 'storage/su/usage/',
+  storageRefresh: 'storage/su/usage/refresh/',
+  storagePolicies: 'storage/su/policies/',
+  storagePreview: 'storage/su/cleanup/preview/',
+  storageRun: 'storage/su/cleanup/run/',
+  storageOrphans: 'storage/su/orphans/',
+  storageOrphansDelete: 'storage/su/orphans/delete/',
+  storageLogs: 'storage/su/logs/',
   orgAssignOwner: 'accounts/organization/assign-owner/',
   orgAssignUser: 'accounts/organization/assign-user/',
 

@@ -20,6 +20,7 @@ export const CATEGORIES: { id: string; label: string }[] = [
   { id: 'BILLING', label: 'Billing / Subscription' },
   { id: 'DATA_CORRECTION', label: 'Data Correction' },
   { id: 'FEATURE_REQUEST', label: 'Feature Request' },
+  { id: 'COMPANY_SETTINGS', label: 'Company Settings' },
   { id: 'OTHER', label: 'Other' },
 ];
 export const statusOf = (id: string) => TICKET_STATUS.find((s) => s.id === id) ?? { id, label: id, tone: 'grey' as Tone };
@@ -69,3 +70,18 @@ export const DEDUCTION_KEYS: { id: string; label: string; hint: string }[] = [
   { id: 'SEC_126_PARENTS_SENIOR', label: 'Section 126 – Parents (Senior)', hint: 'Old 80D, 60+' },
   { id: 'HOME_LOAN_INTEREST', label: 'Home Loan Interest', hint: 'Self-occupied' },
 ];
+
+/** Batch 50: company status. */
+export const ORG_STATUS: { id: string; label: string; tone: Tone }[] = [
+  { id: 'ACTIVE', label: 'Active', tone: 'green' },
+  { id: 'SUSPENDED', label: 'Suspended', tone: 'amber' },
+  { id: 'CLOSED', label: 'Closed', tone: 'red' },
+];
+export const orgStatusOf = (id?: string | null) => ORG_STATUS.find((s) => s.id === id) ?? { id: id ?? '', label: id ?? '', tone: 'grey' as Tone };
+export const REQUEST_STATUS: { id: string; label: string; tone: Tone }[] = [
+  { id: 'PENDING', label: 'Pending', tone: 'amber' },
+  { id: 'APPROVED', label: 'Approved', tone: 'green' },
+  { id: 'REJECTED', label: 'Rejected', tone: 'red' },
+  { id: 'CANCELLED', label: 'Cancelled', tone: 'grey' },
+];
+export const requestStatusOf = (id: string) => REQUEST_STATUS.find((s) => s.id === id) ?? { id, label: id, tone: 'grey' as Tone };

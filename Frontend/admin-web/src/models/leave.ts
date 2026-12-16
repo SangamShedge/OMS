@@ -2,6 +2,9 @@
 
 export interface LeaveType {
   prorate_for_joiners?: boolean;
+  /** batch 46: empty = everyone */
+  employment_types?: string[];
+  applies_to_me?: boolean | null;
   /** Batch 42: how many days back an employee may apply (0 = from today only). */
   backdate_days?: number;
   id: number;

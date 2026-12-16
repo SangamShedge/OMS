@@ -10,6 +10,7 @@ import { encodeId } from '../../core/idcode';
 import { useApi } from '../../core/useApi';
 import type { Pagination } from '../../models/gatepass';
 import * as svc from '../../services/support';
+import { useAuth } from '../../core/auth';
 import { NewTicketDialog } from './NewTicketDialog';
 import { SupportStatusChip } from './SupportStatusChip';
 import './help.css';
@@ -34,16 +35,20 @@ export default function Help() {
   const [status, setStatus] = useState<'OPEN_ANY' | 'CLOSED'>('OPEN_ANY');
   const [page, setPage] = useState(1);
   const [raise, setRaise] = useState(false);
-  const opts = useApi(() => svc.supportOptions(), []);
-  const canSupport = !!opts.data;
+  const { can: canDo, profile: me } = useAuth();
+  const mayRaise = !!me?.is_org_owner || canDo('support.raise') || canDo('support.view_all');
+  const opts = useApi(() => (mayRaise ? svc.supportOptions() : Promise.resolve({ ok: false as const, status: 403, message: '', data: null, errors: {}, raw: {} })), [mayRaise]);
+  const canSupport = mayRaise && !!opts.data;
   const list = useApi(() => (canSupport ? svc.ticketList({ status, page, page_size: 10 }) : Promise.resolve({ ok: true, status: 200, message: '', data: [], errors: {}, raw: {} })), [canSupport, status, page]);
   const pagination = list.raw.pagination as Pagination | undefined;
   const openCount = status === 'OPEN_ANY' ? (pagination?.total ?? list.data?.length ?? 0) : 0;
 
+  const { canAny, organizations, profile } = useAuth();
+  const mine = useMemo(() => FAQ.map((t) => ({ ...t, items: t.items.filter((f) => (!f.anyOf || canAny(f.anyOf)) && (!f.multiOrg || organizations.length > 1) && (!f.employee || !!profile?.employee)) })).filter((t) => t.items.length > 0), [canAny, organizations.length, profile?.employee]);
   const term = q.trim().toLowerCase();
-  const topics = useMemo(() => FAQ.map((t) => ({ ...t, items: t.items.filter((f) => !term || `${f.q} ${f.a}`.toLowerCase().includes(term)) }))
-    .filter((t) => (topic === 'all' || t.id === topic || !!term) && t.items.length > 0), [term, topic]);
-  const total = FAQ.reduce((n, t) => n + t.items.length, 0);
+  const topics = useMemo(() => mine.map((t) => ({ ...t, items: t.items.filter((f) => !term || `${f.q} ${f.a}`.toLowerCase().includes(term)) }))
+    .filter((t) => (topic === 'all' || t.id === topic || !!term) && t.items.length > 0), [mine, term, topic]);
+  const total = mine.reduce((n, t) => n + t.items.length, 0);
   const label = opts.data?.can_view_all ? 'Company tickets' : 'My tickets';
   const prioLabel = (code: string) => opts.data?.priorities.find((p) => p.code === code)?.label ?? code;
   const who = (r: unknown) => (r && typeof r === 'object' && 'name' in r ? String((r as { name: string }).name) : typeof r === 'string' ? r : '');
@@ -53,7 +58,7 @@ export default function Help() {
       <div className="help-bar-text">
         <span className="help-eyebrow"><LifeBuoy size={14} /> Support</span>
         <h1>Need help?</h1>
-        <p>Find a quick answer, or raise a ticket and our team will get back to you.</p>
+        <p>{canSupport ? 'Find a quick answer, or raise a ticket and our team will get back to you.' : 'Quick answers for the pages you use.'}</p>
       </div>
       <div className="help-bar-side">
         {view === 'faq'
@@ -63,19 +68,19 @@ export default function Help() {
       </div>
     </div>
 
-    <div className="help-tabs" role="tablist">
+    {canSupport && <div className="help-tabs" role="tablist">
       <button role="tab" aria-selected={view === 'faq'} className={view === 'faq' ? 'on' : ''} onClick={() => setView('faq')}>
         <HelpCircle size={16} /> Questions and answers <em>{total}</em>
       </button>
       <button role="tab" aria-selected={view === 'tickets'} className={view === 'tickets' ? 'on' : ''} onClick={() => setView('tickets')}>
         <Ticket size={16} /> {canSupport ? label : 'Support tickets'} {openCount > 0 && <em className="hot">{openCount} open</em>}
       </button>
-    </div>
+    </div>}
 
-    {view === 'faq' && <>
+    {(view === 'faq' || !canSupport) && <>
       <div className="help-faq-layout">
         <nav className="help-topics card" aria-label="Topics">
-          {[{ id: 'all', title: 'All topics', tone: 'slate', count: total }, ...FAQ.map((t) => ({ id: t.id, title: t.title, tone: t.tone, count: t.items.length }))].map((t) => (
+          {[{ id: 'all', title: 'All topics', tone: 'slate', count: total }, ...mine.map((t) => ({ id: t.id, title: t.title, tone: t.tone, count: t.items.length }))].map((t) => (
             <button key={t.id} type="button" aria-current={topic === t.id && !term} className={`help-topic tone-${t.tone} ${topic === t.id && !term ? 'on' : ''}`}
               onClick={() => { setTopic(t.id); setQ(''); }}>
               <span className="help-topic-dot" /><span className="help-topic-name">{t.title}</span><em>{t.count}</em>
@@ -107,7 +112,7 @@ export default function Help() {
       </div>
     </>}
 
-    {view === 'tickets' && (opts.loading ? <Card><div className="muted small">Loading…</div></Card> : !canSupport ? (
+    {view === 'tickets' && canSupport && (opts.loading ? <Card><div className="muted small">Loading…</div></Card> : !canSupport ? (
       <Card><EmptyState title="Tickets are raised by your owner or HR" hint="Ask your organization owner to give you “Raise support tickets” in Access roles, or ask them to raise it for you." /></Card>
     ) : (
       <div className="card flush help-tickets">

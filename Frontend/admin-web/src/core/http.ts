@@ -103,6 +103,15 @@ if (typeof window !== 'undefined') {
 }
 
 let onExpired: (() => void) | null = null;
+/** batch 50: any company endpoint answers 403 + data.organization_status when the company is suspended / closed */
+let onOrgStopped: ((message: string) => void) | null = null;
+export const setOnOrgStopped = (fn: ((message: string) => void) | null) => { onOrgStopped = fn; };
+function checkStopped(path: string, res: AxiosResponse) {
+  // my-profile / my-organizations are what the handler itself reads, so they never trigger it (no loop)
+  if (res.status !== 403 || isPublic(path) || path.includes('my-profile') || path.includes('my-organizations')) return;
+  const b = res.data as { message?: string; data?: { organization_status?: unknown } } | null;
+  if (b && typeof b === 'object' && b.data && typeof b.data === 'object' && b.data.organization_status) onOrgStopped?.(String(b.message ?? 'Your company account is not active. Contact your administrator.'));
+}
 export const setOnSessionExpired = (fn: (() => void) | null) => { onExpired = fn; };
 
 // ---------------------------------------------------------------- helpers
@@ -206,6 +215,7 @@ async function run<T>(path: string, send: () => Promise<AxiosResponse>): Promise
         if (res.status === 401) await expire();
       }
     }
+    checkStopped(path, res);
     return parse<T>(res);
   } catch (e) {
     const code = (e as { code?: string }).code;

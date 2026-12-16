@@ -71,7 +71,7 @@
 
 .ar-hero { display: flex; flex-direction: column; gap: 14px; }
 .ar-hero-top { display: flex; gap: 14px; align-items: flex-start; }
-.ar-hero-ico { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; flex: none; margin-top: 22px; color: #fff; background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 60%, #7c3aed)); box-shadow: var(--shadow-sm); }
+.ar-hero-ico { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; flex: none; margin-top: 22px; color: var(--accent-ink); background: var(--accent-soft); }
 .ar-hero-fields { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 12px; }
 .ar-hero-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
 .ar-stat { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
@@ -119,3 +119,18 @@
   .ar-hero-actions { margin-left: 0; }
   .ar-perm-tools { flex-direction: column; align-items: stretch; }
 }
+
+/* batch 50: company status */
+.cs-impact { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.cs-impact > div { padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
+.cs-impact span { display: block; font-size: 12px; color: var(--muted); }
+.cs-impact b { font-size: 18px; font-family: var(--font-display); }
+.cs-open { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--warn) 35%, var(--border)); border-radius: 10px; background: var(--warn-soft); }
+.cs-history summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--accent-ink); }
+.cs-history ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.stopped-page { min-height: 100vh; display: grid; place-items: start center; padding: 8vh 16px 24px; background: var(--bg); }
+.stopped-box { width: min(720px, 100%); display: flex; flex-direction: column; gap: 14px; align-items: stretch; }
+.stopped-box > img { align-self: flex-start; }
+.stopped-box h1 { font-size: 22px; margin: 0; }
+.stopped-box > p { margin: 0; }
+.stopped-box > .btn { align-self: flex-start; }

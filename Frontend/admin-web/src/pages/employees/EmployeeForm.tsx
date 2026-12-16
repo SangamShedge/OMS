@@ -17,6 +17,7 @@ import * as svc from '../../services/employees';
 import * as accounts from '../../services/accounts';
 import * as loc from '../../services/location';
 import type { FieldErrors } from '../../models/common';
+import { EMPLOYMENT_TYPES, FIXED_TERM } from '../../models/employees';
 import type { Employee } from '../../models/employees';
 import type { LocationValue } from '../../models/location';
 import { checkAccount, checkEmail, checkIfsc, checkMobile, checkName, checkPan, checkPincode, checkUan, checkUpi, compact } from '../../core/validate';
@@ -26,9 +27,9 @@ import './employees.css';
 type F = Record<string, string>;
 const TEXT = ['first_name', 'middle_name', 'last_name', 'date_of_birth', 'gender', 'mobile', 'alternate_mobile', 'personal_email', 'address', 'pincode',
   'joining_date', 'emergency_contact_name', 'emergency_contact_number', 'emergency_contact_relation',
-  'pf_uan', 'vpf_percentage', 'esi_ip_number', 'pan_number', 'tax_regime', 'bank_account_number', 'bank_ifsc', 'bank_name', 'bank_branch', 'upi_id', 'probation_end_date'] as const;
+  'pf_uan', 'vpf_percentage', 'esi_ip_number', 'pan_number', 'tax_regime', 'bank_account_number', 'bank_ifsc', 'bank_name', 'bank_branch', 'upi_id', 'probation_end_date', 'employment_end_date', 'old_staff_number'] as const;
 const TAB_OF: Record<string, string> = {
-  joining_date: 'job', probation_end_date: 'job', branch_id: 'job', department_id: 'job', designation_id: 'job', access_role_id: 'job', reports_to_id: 'job', work_state: 'job', create_user: 'job',
+  joining_date: 'job', old_staff_number: 'job', probation_end_date: 'job', employment_type: 'job', employment_end_date: 'job', branch_id: 'job', department_id: 'job', designation_id: 'job', access_role_id: 'job', reports_to_id: 'job', work_state: 'job', create_user: 'job',
   pf_uan: 'bank', vpf_percentage: 'bank', esi_ip_number: 'bank', pan_number: 'bank', tax_regime: 'bank', bank_account_number: 'bank', bank_ifsc: 'bank', bank_name: 'bank', bank_branch: 'bank', upi_id: 'bank',
   documents: 'docs',
 };
@@ -41,6 +42,7 @@ function blank(e?: Employee): F {
   f.access_role_id = e?.access_role?.id ? String(e.access_role.id) : '';
   f.reports_to_id = e?.reports_to?.id ? String(e.reports_to.id) : '';
   f.work_state = e?.work_state ? String(e.work_state) : '';
+  f.employment_type = e?.employment_type ?? 'FULL_TIME';
   return f;
 }
 
@@ -110,6 +112,10 @@ export default function EmployeeForm() {
     body.attendance_location_exempt = remote;
     if (!editing && createUser) body.create_user = true;
     if (!can('access.manage')) delete body.access_role_id;
+    // batch 51: empty on create is left out; on edit an emptied number is sent as '' to clear it
+    if (!String(body.old_staff_number ?? '').trim()) { if (editing && detail.data?.old_staff_number) body.old_staff_number = ''; else delete body.old_staff_number; } else body.old_staff_number = String(body.old_staff_number).trim();
+    // batch 46: no end date for full / part time; clear a saved one when it is no longer wanted
+    if (!FIXED_TERM.includes(String(body.employment_type)) || !body.employment_end_date) { if (editing && detail.data?.employment_end_date) body.employment_end_date = ''; else delete body.employment_end_date; }
     // batch 29: an end date puts the employee on probation; confirm / extend happen on the Probation page
     if (!body.probation_end_date || (editing && detail.data?.confirmation_status === 'CONFIRMED')) delete body.probation_end_date;
     setBusy(true); setErrs({}); setTop('');
@@ -174,6 +180,14 @@ export default function EmployeeForm() {
                   items={(people.data?.items ?? []).filter((person) => person.id !== id)} loading={people.loading}
                   failed={!!people.error} error={errs.reports_to_id} placeholder="Nobody" />
                 {S('access_role_id', 'Access role', opt(roles.data), false, !can('access.manage'))}
+              </div>
+              <div className="two-col">
+                <SelectField label="Employment type" allowEmpty={false} value={f.employment_type} onChange={set('employment_type')} error={errs.employment_type} options={EMPLOYMENT_TYPES}
+                  info="Full time and part time have no end date. Choose Intern, Contract or Consultant when the person works for a fixed period." />
+                {FIXED_TERM.includes(f.employment_type) && <DateField label="Employment ends on" value={f.employment_end_date} onChange={set('employment_end_date')} error={errs.employment_end_date} min={f.joining_date || undefined}
+                  hint="HR gets a reminder before this date. Leave empty if not known yet." />}
+                <TextField label="Old staff number (optional)" value={f.old_staff_number ?? ''} onChange={set('old_staff_number')} error={errs.old_staff_number} maxLength={30}
+                  placeholder="From your previous system" info="The number this person had in your old system or payroll. Search finds it, and imports can use it instead of the employee code. The employee code itself is given automatically." />
               </div>
               <div className="two-col">
                 {S('work_state', 'Work state', (states.data ?? []).map((s) => ({ value: String(s.id), label: s.state_name })))}

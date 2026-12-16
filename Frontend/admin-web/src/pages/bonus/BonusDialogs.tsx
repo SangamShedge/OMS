@@ -12,7 +12,7 @@ import type { BonusPlan, BonusType, PayoutRow, PreparePreview } from '../../mode
 import * as svc from '../../services/bonus';
 
 export const TYPE_HELP: Record<BonusType, string> = {
-  ACCRUAL: 'Set aside every month from payroll and paid out later, for example ₹1,000 a month paid at Diwali.',
+  ACCRUAL: 'Accrued monthly when payroll is finalised, then paid later. For example, ₹1,000 per month paid at Diwali.',
   STATUTORY: 'Payment of Bonus Act: 8.33% to 20% of basic + DA (capped) for employees earning up to the wage ceiling, worked out from finalised payroll.',
   ONE_TIME: 'Performance, spot or joining bonus: one amount for chosen people, or a different amount each.',
 };
@@ -54,7 +54,7 @@ export function PlanDialog({ plan, onClose, onSaved }: { plan: BonusPlan | null;
     <div className="stack">
       {!plan && <div className="bn-types" role="radiogroup" aria-label="Bonus type">
         {(['ACCRUAL', 'STATUTORY', 'ONE_TIME'] as BonusType[]).map((k) => <button key={k} type="button" role="radio" aria-checked={t === k} className={`bn-type tone-${k.toLowerCase()} ${t === k ? 'on' : ''}`} onClick={() => set('bonus_type')(k)}>
-          <b>{k === 'ACCRUAL' ? 'Monthly set-aside' : k === 'STATUTORY' ? 'Statutory bonus' : 'One-time bonus'}</b><span>{TYPE_HELP[k]}</span>
+          <b>{k === 'ACCRUAL' ? 'Accrued bonus' : k === 'STATUTORY' ? 'Statutory bonus' : 'One-time bonus'}</b><span>{TYPE_HELP[k]}</span>
         </button>)}
       </div>}
       {plan && <Banner kind="info">{TYPE_HELP[t]}</Banner>}
@@ -130,12 +130,15 @@ export function PayoutDialog({ plans, planId, onClose, onDone }: { plans: BonusP
         : <button className="btn btn-primary" disabled={busy || preview.count === 0} onClick={() => void run(false)}>{busy ? 'Saving…' : `Send ${fmtInr(preview.total)} for approval`}</button>}</>}>
     <div className="stack">
       <SelectField label="Plan" required value={pid} onChange={(v) => { setPid(v); changed(); }} allowEmpty={false} error={errs.plan_id}
-        options={active.map((p) => ({ value: String(p.id), label: `${p.name} (${p.bonus_type_label})` }))} />
+        options={active.map((p) => ({ value: String(p.id), label: `${p.name} (${p.bonus_type === 'ACCRUAL' ? 'Accrued bonus' : p.bonus_type_label})` }))} />
       <div className="two-col">
         <TextField label="Title" value={title} onChange={(v) => { setTitle(v); changed(); }} placeholder={plan ? `${plan.name} ${new Date().getFullYear()}` : ''} hint="Shown on the payslip." />
         <DateField label="Pay with the run of" info="The payroll month this bonus is added to as a one-time earning, after it is approved." value={due} onChange={(v) => { setDue(v); changed(); }} hint={plan?.payout_month ? `Empty = ${MONTHS[plan.payout_month - 1]}.` : 'Empty = next month.'} />
       </div>
-      {plan?.bonus_type === 'ACCRUAL' && <TextField label="Pay this % of each balance" info="How much of what has been set aside to pay now. 100 pays everything, 50 pays half and keeps the rest for later." kind="decimal" value={percent} onChange={(v) => { setPercent(v); changed(); }} hint="100 pays everything set aside so far." />}
+      {plan?.bonus_type === 'ACCRUAL' && <>
+        <Banner kind="info">This payout uses accrued balances, not the plan's monthly amount. Finalise payroll after adding employees to the plan to build balances, or add opening balances on the plan's Balances tab.</Banner>
+        <TextField label="Pay this % of each balance" info="How much of what has been accrued to pay now. 100 pays everything, 50 pays half and keeps the rest for later." kind="decimal" value={percent} onChange={(v) => { setPercent(v); changed(); }} hint="100 pays everything accrued so far." />
+      </>}
       {plan?.bonus_type === 'STATUTORY' && <SelectField label="Financial year" info="The April to March year the statutory bonus is calculated for." value={fy} onChange={(v) => { setFy(v); changed(); }} allowEmpty={false}
         options={[fy0 + 1, fy0, fy0 - 1].map((y) => ({ value: String(y), label: `April ${y} to March ${y + 1}` }))} />}
       {plan?.bonus_type === 'ONE_TIME' && <TextField label="Amount for each person" required kind="decimal" value={amount} onChange={(v) => { setAmount(v); changed(); }} error={errs.amount} />}
@@ -145,7 +148,7 @@ export function PayoutDialog({ plans, planId, onClose, onDone }: { plans: BonusP
       </div>}
       <TextField label="Note" value={note} onChange={setNote} />
       {preview && <>
-        <Banner kind={preview.count ? 'info' : 'warn'}>{preview.count ? <>{preview.count} people, <b>{fmtInr(preview.total)}</b>, paid with the run of {fmtDate(preview.due_on)} after approval.</> : 'Nobody gets a bonus from this payout.'}</Banner>
+        <Banner kind={preview.count ? 'info' : 'warn'}>{preview.count ? <>{preview.count} people, <b>{fmtInr(preview.total)}</b>, paid with the run of {fmtDate(preview.due_on)} after approval.</> : plan?.bonus_type === 'ACCRUAL' ? 'No accrued balance is available to pay. The monthly plan amount creates a balance only when a payroll run is finalised for plan members. Check the plan’s Balances tab, or add an opening balance there if this plan started after earlier payroll runs.' : 'Nobody gets a bonus from this payout.'}</Banner>
         {preview.lines.length > 0 && <div className="table-wrap bn-preview"><table className="table"><thead><tr><th>Employee</th><th className="right">Amount</th></tr></thead>
           <tbody>{preview.lines.map((x) => <tr key={x.employee_id}><td><b>{x.name}</b> <span className="small muted">{x.employee_code}</span></td><td className="right">{fmtInr(x.amount)}</td></tr>)}</tbody></table></div>}
         {preview.skipped.length > 0 && <details className="small"><summary>{preview.skipped.length} skipped</summary>

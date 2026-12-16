@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { House, KeyRound, LogOut, ShieldOff, Menu as MenuIcon, Palette, User } from 'lucide-react';
+import { Search, House, KeyRound, LogOut, ShieldOff, Menu as MenuIcon, Palette, User } from 'lucide-react';
 import { MENU } from '../config/menu';
 import { useAuth } from '../core/auth';
 import { useConfirm } from './ConfirmDialog';
@@ -8,6 +8,7 @@ import { useToast } from './Toast';
 import { Avatar } from './Avatar';
 import { NotificationBell } from './NotificationBell';
 import { ApprovalsBadge } from './ApprovalsBadge';
+import { openSearch } from './CommandPalette';
 import { OrganizationSwitcher } from './OrganizationSwitcher';
 
 export function Topbar({ onMenu }: { onMenu: () => void }) {
@@ -56,13 +57,16 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
       <NavLink to="/dashboard" end className="icon-btn home-link" title="Home" aria-label="Home"><House size={19} aria-hidden="true" /><img className="mobile-brand-mark" src="/brand/mo-mark.webp" alt="" /></NavLink>
       <div className="title">{crumb && <span className="crumb">{crumb}<i>/</i></span>}<span className="topbar-page-name">{title}</span></div>
       <div className="topbar-spacer" />
+      <button type="button" className="top-search" onClick={openSearch} aria-label="Search everything"><Search size={16} aria-hidden="true" /><span>Search</span></button>
+      <div className="top-group">
       <OrganizationSwitcher />
       <ApprovalsBadge />
       <NotificationBell />
+      </div>
       <div className="menu-anchor" ref={box}>
         <button className="user-btn" aria-label="Account menu" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
           <Avatar name={name || '?'} src={profile?.profile_photo} size={34} />
-          <span className="who"><b>{name}</b><span>{profile?.is_org_owner ? 'Owner' : profile?.access_role?.name ?? profile?.account_role ?? ''}</span></span>
+          <span className="who"><b>{name}</b><span>{profile?.is_org_owner ? 'Owner' : profile?.access_role?.name ?? (profile?.account_role ? profile.account_role.charAt(0).toUpperCase() + profile.account_role.slice(1).toLowerCase() : '')}</span></span>
         </button>
         {open && (
           <div className="menu account-menu" role="menu" aria-label="Account">

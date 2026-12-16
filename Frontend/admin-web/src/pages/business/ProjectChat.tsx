@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronRight, MessagesSquare, Search, X } from 'lucide-react';
+import { MessagesSquare, Search, X } from 'lucide-react';
 import { Avatar } from '../../components/Avatar';
 import { ChatPanel } from './ChatPanel';
 import { useProjectOptions } from './useLookups';
@@ -11,6 +11,14 @@ export function ProjectChatWorkspace({ initialProject, onClose }: {
   initialProject?: ProjectOption;
   onClose: () => void;
 }) {
+  useLayoutEffect(() => {
+    document.documentElement.dataset.projectChat = 'open';
+    window.dispatchEvent(new Event('project-chat-visibility'));
+    return () => {
+      delete document.documentElement.dataset.projectChat;
+      window.dispatchEvent(new Event('project-chat-visibility'));
+    };
+  }, []);
   const projects = useProjectOptions();
   const [selected, setSelected] = useState(initialProject);
   const [showProjects, setShowProjects] = useState(!initialProject);
@@ -44,7 +52,6 @@ export function ProjectChatWorkspace({ initialProject, onClose }: {
                 onClick={() => { setSelected(project); setShowProjects(false); }}>
                 <Avatar name={project.label} size={38} />
                 <span>{project.label}</span>
-                <ChevronRight size={15} aria-hidden="true" />
               </button>
             ))}
             {visible.length === 0 && <p className="small muted">{query.trim() ? 'No matching projects.' : 'No projects to show.'}</p>}

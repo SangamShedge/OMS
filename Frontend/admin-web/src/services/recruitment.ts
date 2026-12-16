@@ -42,3 +42,18 @@ export const applicantOnboarding = (applicant_id: number, body: Record<string, u
 export const applicantConvert = (applicant_id: number, create_user?: boolean) =>
   post<ApplicantDetail>(EP.applicantConvert, clean({ applicant_id, create_user }));
 export const offerLetter = (applicant_id: number, offer_id?: number) => postBlob(EP.offerLetterDownload, clean({ applicant_id, offer_id }));
+
+// ---------------------------------------------------------------- batch 46: joining link, scorecards, referral rewards
+import type { Criterion, Reward, ReferralSettings } from '../models/recruitment';
+import type { Pager } from '../models/employees';
+export const preboardingSend = (applicant_id: number) => post<{ applicant_id: number; link: string; sent_at: string | null; submitted_at: string | null }>(EP.preboardingSend, { applicant_id });
+export const criteriaList = (include_inactive = false) => post<Criterion[]>(EP.criteriaList, include_inactive ? { include_inactive: true } : {});
+export const criteriaSave = (f: { criterion_id?: number; name: string; description?: string; sort?: number; is_active?: boolean }) => post<Criterion>(EP.criteriaSave, f);
+export const scorecardSubmit = (f: { interview_id: number; scores: { criterion: string; rating: number; comment?: string }[]; recommendation: string; result?: string; feedback?: string }) => post<unknown>(EP.scorecardSubmit, f);
+export const referralSettings = () => post<ReferralSettings>(EP.referralSettings, {});
+export const referralSettingsSave = (f: { enabled: boolean; reward_amount: number | string; eligible_after_days: number }) => post<ReferralSettings>(EP.referralSettings, f);
+export async function referralList(f: { status?: string; page?: number }) {
+  const r = await post<Reward[]>(EP.referralList, f.status || f.page ? Object.fromEntries(Object.entries(f).filter(([, v]) => v)) : {});
+  return { ...r, data: r.ok ? { items: r.data ?? [], pagination: r.raw.pagination as Pager | undefined } : null };
+}
+export const referralReview = (reward_id: number, approve: boolean, amount?: string, note?: string) => post<Reward>(EP.referralReview, { reward_id, approve, ...(amount ? { amount } : {}), ...(note ? { note } : {}) });

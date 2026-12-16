@@ -33,6 +33,7 @@ import { GenerateSummary } from './GenerateSummary';
 import { ReasonDialog } from './ReasonDialog';
 import { APPROVAL_HELP } from '../../config/approvalHelp';
 import { StatutoryReturns } from './StatutoryReturns';
+import { JournalCard, VarianceCard } from './RunReports';
 import './payroll.css';
 
 const FAIL = { ok: false as const, status: 0, message: 'This pay run link is not valid.', data: null, errors: {}, raw: {} };
@@ -249,6 +250,8 @@ export default function RunDetail() {
               ]} />
           </Card>
           {(status === 'GENERATED' || status === 'FINALIZED') && (can('payroll.view_all') || can('payroll.finalize')) && <StatutoryReturns runId={run.id} />}
+          {(status === 'GENERATED' || status === 'FINALIZED') && (can('payroll.view_all') || can('payroll.generate') || can('payroll.finalize')) && <VarianceCard runId={run.id} />}
+          {(status === 'GENERATED' || status === 'FINALIZED') && (can('payroll.view_all') || can('payroll.finalize')) && <JournalCard runId={run.id} />}
         </div>}
       </Async>
 

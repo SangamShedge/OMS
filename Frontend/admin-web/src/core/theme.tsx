@@ -10,7 +10,7 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { DEFAULT_THEME_ID, THEMES } from '../config/themes';
+import { DEFAULT_THEME_ID, PALETTES, RENAMED_THEMES, THEMES } from '../config/themes';
 import type { ThemeDef } from '../config/themes';
 
 /**
@@ -76,7 +76,8 @@ function inkOn(c: string, bg: string): string {
 export type SidebarStyle = 'match' | 'light' | 'dark';
 
 export function sidebarColor(theme: ThemeDef, style: SidebarStyle): string {
-  return style === 'light' || (style === 'match' && !theme.dark) ? '#ffffff' : theme.sidebar;
+  if (theme.dark) return theme.sidebar; // a dark theme never gets a white sidebar
+  return style === 'dark' ? theme.sidebar : '#ffffff';
 }
 
 export function themeVars(t: ThemeDef, style: SidebarStyle = 'match'): Record<string, string> {
@@ -85,7 +86,7 @@ export function themeVars(t: ThemeDef, style: SidebarStyle = 'match'): Record<st
   const sidebarText = readable(sidebar);
   const dark = !!t.dark;
   const bg = t.background ?? (dark ? '#0f141c' : '#f4f5f7');
-  const surface = dark ? mix(bg, '#ffffff', 0.065) : mix(bg, '#ffffff', 0.71);
+  const surface = dark ? mix(bg, '#ffffff', 0.065) : mix(mix('#ffffff', t.accent, 0.025), bg, 0.11);
   const flat = (c: string) => c; // the look is flat: "gradient" variables hold one solid colour
   const vars: Record<string, string> = {
     '--sidebar': sidebar,
@@ -97,7 +98,9 @@ export function themeVars(t: ThemeDef, style: SidebarStyle = 'match'): Record<st
     '--sidebar-deep': sidebar,
     '--surface': surface,
     '--surface-2': mix(surface, bg, .45),
-    '--border': mix(surface, sidebarText === '#ffffff' ? '#687894' : t.sidebar, dark ? .29 : .18),
+    '--border': mix(surface, sidebarText === '#ffffff' ? '#687894' : t.sidebar, dark ? .29 : .16),
+    '--border-strong': dark ? mix(bg, '#ffffff', 0.24) : mix(surface, t.sidebar, .28),
+    '--neutral-soft': dark ? mix(bg, '#ffffff', 0.1) : mix(surface, bg, .7),
     '--secondary': t.secondary,
     '--tertiary': t.tertiary,
     '--secondary-soft': mix(surface, t.secondary, dark ? .17 : .09),
@@ -111,7 +114,7 @@ export function themeVars(t: ThemeDef, style: SidebarStyle = 'match'): Record<st
     '--highlight': t.highlight,
     '--highlight-soft': dark ? mix(surface, t.highlight, 0.16) : mix(t.highlight, '#ffffff', 0.86),
     '--highlight-ink': dark ? inkOn(t.highlight, surface) : ink(t.highlight),
-    '--accent-gradient': flat(t.accent),
+    '--accent-gradient': t.gradient ? `linear-gradient(120deg, ${t.gradient[0]}, ${t.gradient[1]})` : flat(t.accent),
     '--highlight-gradient': flat(t.highlight),
     '--sidebar-gradient': flat(sidebar),
     '--scene-gradient': flat(mix(t.accent, '#000000', 0.3)),
@@ -147,31 +150,18 @@ interface ThemeValue {
   themes: ThemeDef[];
   chart: string[];
   setTheme: (id: string) => void;
-  sidebarStyle: SidebarStyle;
-  setSidebarStyle: (style: SidebarStyle) => void;
-  /** the brand colour line at the top of the sidebar */
-  sidebarLine: SidebarLine;
-  setSidebarLine: (line: SidebarLine) => void;
-}
-export type SidebarLine = 'animated' | 'still' | 'off';
-const LINE_KEY = 'om_sidebar_line';
-function readLine(): SidebarLine {
-  try {
-    const v = window.localStorage.getItem(LINE_KEY);
-    if (v === 'animated' || v === 'still' || v === 'off') return v;
-  } catch { /* Storage is optional. */ }
-  return 'off';
+  /** light, dark, or follow the device */
+  mode: ThemeMode;
+  setMode: (m: ThemeMode) => void;
+  /** the palette used in light mode and the one used in dark mode */
+  lightId: string;
+  darkId: string;
+  /** the palette in use (its light and dark versions) */
+  palette: string;
+  setPalette: (id: string) => void;
 }
 const Ctx = createContext<ThemeValue | null>(null);
 const KEY = 'om_theme_v2'; // v2: new default look (Midnight theme, dark sidebar)
-const SIDEBAR_KEY = 'om_sidebar_v2';
-function readSidebar(): SidebarStyle {
-  try {
-    const value = window.localStorage.getItem(SIDEBAR_KEY);
-    if (value === 'light' || value === 'dark' || value === 'match') return value;
-  } catch { /* Storage is optional. */ }
-  return 'light';
-}
 function readSaved(): string {
   try {
     const v = window.localStorage.getItem(KEY);
@@ -188,34 +178,59 @@ function apply(t: ThemeDef, sidebarStyle: SidebarStyle) {
   Object.entries(themeVars(t, sidebarStyle)).forEach(([k, v]) => { root.style.setProperty(k, v); APPLIED.push(k); });
   root.dataset.theme = t.id;
   root.dataset.mode = t.dark ? 'dark' : 'light';
+  if (t.gradient) root.dataset.multi = 'true'; else delete root.dataset.multi;
   root.dataset.sidebar = isLight(sidebarColor(t, sidebarStyle)) ? 'light' : 'dark';
   root.style.colorScheme = t.dark ? 'dark' : 'light';
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t.dark ? t.sidebar : t.accent);
 }
 
-export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [id, setId] = useState<string>(readSaved);
-  const [sidebarStyle, setSidebar] = useState<SidebarStyle>(readSidebar);
-  const [sidebarLine, setLine] = useState<SidebarLine>(readLine);
-  useEffect(() => { document.documentElement.dataset.sideline = sidebarLine; }, [sidebarLine]);
-  const setSidebarLine = useCallback((next: SidebarLine) => {
-    setLine(next);
-    try { window.localStorage.setItem(LINE_KEY, next); } catch { /* Storage is optional. */ }
-  }, []);
-  const theme = THEMES.find((t) => t.id === id) ?? THEMES[0];
+export type ThemeMode = 'light' | 'dark' | 'auto';
+const LIGHT_KEY = 'om_theme_light', DARK_KEY = 'om_theme_dark', MODE_KEY = 'om_theme_mode';
+const read = (k: string) => { try { const v = window.localStorage.getItem(k); return v && RENAMED_THEMES[v] ? RENAMED_THEMES[v] : v; } catch { return null; } };
+const write = (k: string, v: string) => { try { window.localStorage.setItem(k, v); } catch { /* Storage is optional. */ } };
+const isTheme = (id: string | null, dark: boolean) => !!id && THEMES.some((t) => t.id === id && !!t.dark === dark);
+/** First load after this change: carry over the single theme saved before (om_theme_v2). */
+function initial(): { light: string; dark: string; mode: ThemeMode } {
+  const old = readSaved(); const oldDark = !!THEMES.find((t) => t.id === old)?.dark;
+  const m = read(MODE_KEY);
+  const light = isTheme(read(LIGHT_KEY), false) ? read(LIGHT_KEY)! : !oldDark ? old : (PALETTES.find((p) => p.dark === old)?.light ?? DEFAULT_THEME_ID);
+  return {
+    light,
+    dark: isTheme(read(DARK_KEY), true) ? read(DARK_KEY)! : oldDark ? old : (PALETTES.find((p) => p.light === light)?.dark ?? 'obsidian'),
+    mode: m === 'light' || m === 'dark' || m === 'auto' ? m : oldDark ? 'dark' : 'light',
+  };
+}
+const systemDark = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches;
 
-  useEffect(() => { apply(theme, sidebarStyle); }, [theme, sidebarStyle]);
-  const setSidebarStyle = useCallback((next: SidebarStyle) => {
-    setSidebar(next);
-    try { window.localStorage.setItem(SIDEBAR_KEY, next); } catch { /* Storage is optional. */ }
+export function ThemeProvider({ children }: { children: ReactNode }) {
+  const [init] = useState(initial);
+  const [lightId, setLightId] = useState(init.light);
+  const [darkId, setDarkId] = useState(init.dark);
+  const [mode, setModeState] = useState<ThemeMode>(init.mode);
+  const [sysDark, setSysDark] = useState(systemDark);
+  useEffect(() => {
+    const mq = window.matchMedia?.('(prefers-color-scheme: dark)'); if (!mq) return undefined;
+    const h = () => setSysDark(mq.matches); mq.addEventListener('change', h); return () => mq.removeEventListener('change', h);
   }, []);
+  const useDark = mode === 'dark' || (mode === 'auto' && sysDark);
+  const theme = THEMES.find((t) => t.id === (useDark ? darkId : lightId)) ?? THEMES[0];
+  // The sidebar follows the theme: white panel in light themes, the theme's own dark colour in dark ones.
+  useEffect(() => { apply(theme, 'light'); }, [theme]);
 
   const setTheme = useCallback((next: string) => {
-    setId(next);
-    try { window.localStorage.setItem(KEY, next); } catch { /* ignore */ }
+    const t = THEMES.find((x) => x.id === next); if (!t) return;
+    if (t.dark) { setDarkId(next); write(DARK_KEY, next); setModeState((m) => { const n = m === 'auto' ? m : 'dark'; write(MODE_KEY, n); return n; }); }
+    else { setLightId(next); write(LIGHT_KEY, next); setModeState((m) => { const n = m === 'auto' ? m : 'light'; write(MODE_KEY, n); return n; }); }
   }, []);
+  const setMode = useCallback((m: ThemeMode) => { setModeState(m); write(MODE_KEY, m); }, []);
+  /** choose a palette: its light and dark versions are both remembered; the mode stays as it is */
+  const setPalette = useCallback((pid: string) => {
+    const p = PALETTES.find((x) => x.id === pid); if (!p) return;
+    setLightId(p.light); write(LIGHT_KEY, p.light); setDarkId(p.dark); write(DARK_KEY, p.dark);
+  }, []);
+  const palette = PALETTES.find((p) => p.light === lightId || p.dark === darkId);
 
-  const value = useMemo(() => ({ theme, themes: THEMES, chart: chartPalette(theme), setTheme, sidebarStyle, setSidebarStyle, sidebarLine, setSidebarLine }), [theme, setTheme, sidebarStyle, setSidebarStyle, sidebarLine, setSidebarLine]);
+  const value = useMemo(() => ({ theme, themes: THEMES, chart: chartPalette(theme), setTheme, mode, setMode, lightId, darkId, palette: palette?.id ?? '', setPalette }), [theme, setTheme, mode, setMode, lightId, darkId, palette?.id, setPalette]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

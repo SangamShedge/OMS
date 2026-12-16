@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Briefcase, Check, Pencil, Plus, Sparkles, Trash2, User, UserCheck } from 'lucide-react';
+import { Briefcase, Check, ClipboardCheck, Pencil, Plus, Sparkles, Trash2, User, UserCheck } from 'lucide-react';
 import { Card, Banner, BackLink } from '../../components/Page';
 import { DetailHero, InfoSection } from '../../components/Detail';
 import { Avatar } from '../../components/Avatar';
@@ -21,7 +21,9 @@ import { explain } from '../../core/helpers';
 import { fmtDate, fmtDateTime, fmtInr } from '../../core/format';
 import * as svc from '../../services/recruitment';
 import type { ApiResult } from '../../models/common';
+import { RECOMMENDATIONS } from '../../models/recruitment';
 import type { ApplicantDetail as Detail, Interview, InterviewResult } from '../../models/recruitment';
+import { ScorecardDialog } from './ScorecardDialog';
 import { ChoiceButtons } from './ChoiceButtons';
 import { StatusDialog } from './StatusDialog';
 import { VerificationTab } from './VerificationTab';
@@ -121,6 +123,7 @@ export default function ApplicantDetail() {
 function ApplicantTab({ d, apply, canUpdate, myEmpId }: { d: Detail; apply: (r: ApiResult<Detail>, quiet?: boolean) => Detail | null; canUpdate: boolean; canView: boolean; myEmpId: number | null }) {
   const a = d.applicant; const confirm = useConfirm();
   const [iv, setIv] = useState<Interview | 'new' | null>(null);
+  const [sc, setSc] = useState<Interview | null>(null);
   const locked = a.stage === 'COMPLETED';
   async function removeIv(i: Interview) {
     if (!(await confirm({ title: 'Remove interview', message: `Remove “${i.round_name}”?`, confirmText: 'Remove', danger: true }))) return;
@@ -154,14 +157,15 @@ function ApplicantTab({ d, apply, canUpdate, myEmpId }: { d: Detail; apply: (r: 
             <tbody>{d.interviews.map((i) => {
               const mine = myEmpId != null && i.interviewer?.id === myEmpId;
               return (<tr key={i.id}><td><b>{i.round_name}</b><div className="small muted">{i.mode ? pretty(i.mode) : ''}</div>{i.feedback && <div className="small">{i.feedback}</div>}</td><td>{i.scheduled_at ? fmtDateTime(i.scheduled_at) : '—'}</td><td>{i.interviewer?.full_name ?? '—'}</td>
-                <td><StatusBadge status={i.result} /></td><td>{i.rating ? `${i.rating}/5` : '—'}</td>
-                <td style={{ whiteSpace: 'nowrap' }}>{!locked && (canUpdate || mine) && <button className="icon-btn" aria-label={canUpdate ? 'Edit interview' : 'Record feedback'} title={canUpdate ? 'Edit' : 'Record feedback'} onClick={() => setIv(i)}><Pencil size={15} /></button>}
+                <td><StatusBadge status={i.result} /></td><td>{i.rating ? `${i.rating}/5` : '—'}{i.recommendation && <div className="small muted">{RECOMMENDATIONS.find((r) => r.value === i.recommendation)?.label}</div>}</td>
+                <td style={{ whiteSpace: 'nowrap' }}>{(canUpdate || mine) && i.result !== 'CANCELLED' && <button className="icon-btn" aria-label={i.scorecard_submitted_at ? 'View or change scorecard' : 'Fill scorecard'} title={i.scorecard_submitted_at ? 'Scorecard' : 'Fill scorecard'} onClick={() => setSc(i)}><ClipboardCheck size={15} /></button>}{!locked && (canUpdate || mine) && <button className="icon-btn" aria-label={canUpdate ? 'Edit interview' : 'Record feedback'} title={canUpdate ? 'Edit' : 'Record feedback'} onClick={() => setIv(i)}><Pencil size={15} /></button>}
                   {canUpdate && !locked && <button className="icon-btn" aria-label="Remove interview" onClick={() => removeIv(i)}><Trash2 size={15} /></button>}</td></tr>);
             })}</tbody></table>)}
       </Card>
       <Card><h3>History</h3>{d.history.length === 0 ? <p className="muted">Nothing yet.</p> : (
         <ul className="timeline">{d.history.map((h) => <li key={h.id}><b>{pretty(h.action)}</b>{h.to_status || h.to_stage ? <span className="muted"> → {pretty(h.to_status ?? h.to_stage ?? '')}</span> : null}
           <div className="small muted">{fmtDateTime(h.created_at)}{h.changed_by ? ` · ${h.changed_by.name}` : ''}</div>{h.note && <div className="small">{h.note}</div>}</li>)}</ul>)}</Card>
+      <ScorecardDialog interview={sc} onClose={() => setSc(null)} onDone={() => { setSc(null); void svc.applicantDetail(a.id).then((r) => apply(r, true)); }} />
       <InterviewDialog target={iv} applicantId={a.id} fullEdit={canUpdate} onClose={() => setIv(null)} onDone={apply} />
     </div>
   );

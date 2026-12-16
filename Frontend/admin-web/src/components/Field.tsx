@@ -18,6 +18,27 @@ function Wrap({ id, label, error, required, hint, info, children }: Base & { id:
   );
 }
 
+/** A helpful example when the page gave none: the expected format, never a guess at the content. */
+function autoPlaceholder(label: string, kind?: InputKind, type?: string, multiline?: boolean): string | undefined {
+  const l = label.toLowerCase();
+  if (type === 'email' || /e-?mail/.test(l)) return 'name@company.com';
+  if (type === 'password') return undefined;
+  if (kind === 'phone' || /mobile|phone|contact number|whatsapp/.test(l)) return '10-digit mobile number';
+  if (/\bpan\b/.test(l)) return 'ABCDE1234F';
+  if (/ifsc/.test(l)) return 'HDFC0001234';
+  if (/gstin|\bgst\b/.test(l)) return '22AAAAA0000A1Z5';
+  if (/upi/.test(l)) return 'name@bank';
+  if (/pin ?code|postal/.test(l)) return '6-digit PIN code';
+  if (/\buan\b/.test(l)) return '12-digit UAN';
+  if (/account number/.test(l)) return 'Bank account number';
+  if (/website|url|link/.test(l)) return 'https://';
+  if (kind === 'percent' || /%/.test(l)) return '0 to 100';
+  if (kind === 'decimal' || kind === 'signed-decimal') return /₹|amount|salary|ctc|fee|price|cost|pay|bonus|limit|gross|net|value/.test(l) ? '0.00' : '0';
+  if (kind === 'digits') return /day/.test(l) ? 'Number of days' : /minute/.test(l) ? 'Minutes' : /hour/.test(l) ? 'Hours' : undefined;
+  if (multiline) return /reason/.test(l) ? 'Write a short reason' : /note|comment|remark|feedback/.test(l) ? 'Add a short note (optional)' : /description|details|about/.test(l) ? 'A few words about it' : undefined;
+  return undefined;
+}
+
 export function TextField(p: Base & {
   value: string; onChange: (v: string) => void; type?: string; placeholder?: string;
   maxLength?: number; kind?: InputKind; digitsOnly?: boolean; multiline?: boolean; rows?: number; autoComplete?: string;
@@ -27,7 +48,7 @@ export function TextField(p: Base & {
   const [reveal, setReveal] = useState(false);
   const isPassword = p.type === 'password';
   const common = {
-    id, value: p.value, disabled: p.disabled, placeholder: p.placeholder, maxLength: p.maxLength,
+    id, value: p.value, disabled: p.disabled, placeholder: p.placeholder ?? autoPlaceholder(p.label, p.kind, p.type, p.multiline), maxLength: p.maxLength,
     autoComplete: p.autoComplete, autoFocus: p.autoFocus, onBlur: p.onBlur,
     'aria-invalid': !!p.error,
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -74,7 +95,7 @@ export function SelectField(p: Base & {
     <Wrap id={id} {...p}>
       <select id={id} className={`select ${p.error ? 'invalid' : ''}`} value={p.value} disabled={p.disabled}
         onChange={(e) => p.onChange(e.target.value)} aria-invalid={!!p.error}>
-        {(p.allowEmpty ?? true) && <option value="">{p.placeholder ?? 'Select…'}</option>}
+        {(p.allowEmpty ?? true) && <option value="">{p.placeholder ?? (p.label && p.label.length <= 28 && !/\b(to|by|for|of|in|on|at|is|from|when|if)\b|\?/i.test(p.label) ? `Choose ${p.label.replace(/\s*\(.*\)$/, '').toLowerCase()}` : 'Choose…')}</option>}
         {p.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
     </Wrap>

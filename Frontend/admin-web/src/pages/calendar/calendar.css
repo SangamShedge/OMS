@@ -14,7 +14,7 @@
 .mcal-stats .present, .mcal-mark.present { background: var(--success-soft); color: var(--success); }
 .mcal-stats .half, .mcal-stats .warn, .mcal-mark.half, .mcal-mark.warn { background: var(--warn-soft); color: var(--warn); }
 .mcal-stats .absent, .mcal-mark.absent { background: var(--danger-soft); color: var(--danger); }
-.mcal-stats .leave, .mcal-mark.leave { background: #efe9fb; color: #6b3fc4; }
+.mcal-stats .leave, .mcal-mark.leave { background: var(--tone-violet-bg); color: var(--tone-violet-fg); }
 .mcal-stats .holiday, .mcal-mark.holiday { background: var(--highlight-soft); color: var(--highlight-ink); }
 .mcal-stats .off, .mcal-mark.off { background: var(--neutral-soft); color: #475467; }
 .mcal-mark.leave-pending { background: transparent; color: #6b3fc4; border: 1.5px dashed #b79cf0; }

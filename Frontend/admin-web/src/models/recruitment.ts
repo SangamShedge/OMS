@@ -34,6 +34,8 @@ export type InterviewResult = 'SCHEDULED' | 'PASSED' | 'FAILED' | 'ON_HOLD' | 'N
 export interface Interview {
   id: number; round_name: string; scheduled_at: string | null; mode: 'IN_PERSON' | 'PHONE' | 'VIDEO' | null;
   interviewer: EmpRef | null; result: InterviewResult; rating: number | null; feedback: string | null; updated_at: string;
+  /** batch 46 scorecard */
+  scores?: { criterion: string; rating: number; comment?: string }[] | null; recommendation?: Recommendation | null; scorecard_submitted_at?: string | null;
 }
 export type OfferStatus = 'DRAFT' | 'SENT' | 'ACCEPTED' | 'DECLINED' | 'REVOKED' | 'SUPERSEDED';
 export interface Offer {
@@ -56,3 +58,16 @@ export interface ApplicantDetail {
   salary_assignment?: { id: number; effective_from: string; annual_ctc: string | null; monthly_gross: string | null; salary_structure_id: number };
   user_account?: { user_id: number; username: string; email: string } | null;
 }
+
+export type Recommendation = 'STRONG_YES' | 'YES' | 'MAYBE' | 'NO' | 'STRONG_NO';
+export const RECOMMENDATIONS: { value: Recommendation; label: string }[] = [
+  { value: 'STRONG_YES', label: 'Strong yes' }, { value: 'YES', label: 'Yes' }, { value: 'MAYBE', label: 'Maybe' }, { value: 'NO', label: 'No' }, { value: 'STRONG_NO', label: 'Strong no' },
+];
+export interface Criterion { id: number; name: string; description: string; sort: number; is_active: boolean }
+export type RewardStatus = 'WAITING' | 'DUE' | 'APPROVED' | 'PAID' | 'REJECTED' | 'CANCELLED';
+export interface Reward {
+  id: number; status: RewardStatus; status_label: string; amount: string; eligible_on: string | null;
+  referrer: { id: number; employee_code: string; name: string } | null; referred_employee: { id: number; employee_code: string; name: string } | null;
+  applicant: { id: number; applicant_code: string; name: string }; adjustment_id: number | null; note: string | null; reviewed_by_name: string | null; reviewed_at: string | null; created_at: string;
+}
+export interface ReferralSettings { enabled: boolean; reward_amount: string; eligible_after_days: number }

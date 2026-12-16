@@ -106,8 +106,10 @@ function StructureDialog({ value, comps, onClose, onDone }: { value: SalaryStruc
   const [errs, setErrs] = useState<FieldErrors>({}); const [rowErr, setRowErr] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState(false);
   const [seen, setSeen] = useState<unknown>(null);
+  const [apply, setApply] = useState({ apply_pf: true, apply_esi: true, apply_pt: true, apply_lwf: true });
   if (value !== seen) {
     setSeen(value);
+    setApply({ apply_pf: edit?.apply_pf ?? true, apply_esi: edit?.apply_esi ?? true, apply_pt: edit?.apply_pt ?? true, apply_lwf: edit?.apply_lwf ?? true });
     setErrs({}); setRowErr({});
     setName(edit?.name ?? ''); setCustomCode(edit?.code ?? null); setDesc(edit?.description ?? ''); setActive(edit?.is_active ?? true);
     setRows(edit ? edit.components.map((c) => ({ key: ++rowSeq, component: String(c.salary_component), amount: c.amount ?? '', percentage: c.percentage ?? '', balancing: c.is_balancing })) : [blankRow()]);
@@ -135,7 +137,7 @@ function StructureDialog({ value, comps, onClose, onDone }: { value: SalaryStruc
     setErrs(e); setRowErr(re);
     if (Object.keys(e).length || Object.keys(re).length) { toast.err('Please correct the highlighted fields.'); return; }
     const body: Record<string, unknown> = {
-      name: name.trim(), code: code.trim(), description: desc.trim() || null,
+      name: name.trim(), code: code.trim(), description: desc.trim() || null, ...apply,
       components: rows.map((r) => {
         const c = byId(r.component)!;
         return {
@@ -187,6 +189,15 @@ function StructureDialog({ value, comps, onClose, onDone }: { value: SalaryStruc
                 </div>
               );
             })}
+          </div>
+        </div>
+        <div className="edit-box">
+          <b>Deductions for people on this structure <InfoTip>Switch a deduction off, for example for an intern stipend. It is then not calculated (nor the employer share), and the UAN, ESI number or work state is not required. Confirm the treatment with your CA.</InfoTip></b>
+          <div className="two-col">
+            <Toggle label="Apply PF" checked={apply.apply_pf} onChange={(v) => setApply((p) => ({ ...p, apply_pf: v }))} />
+            <Toggle label="Apply ESI" checked={apply.apply_esi} onChange={(v) => setApply((p) => ({ ...p, apply_esi: v }))} />
+            <Toggle label="Apply professional tax" checked={apply.apply_pt} onChange={(v) => setApply((p) => ({ ...p, apply_pt: v }))} />
+            <Toggle label="Apply labour welfare fund" checked={apply.apply_lwf} onChange={(v) => setApply((p) => ({ ...p, apply_lwf: v }))} />
           </div>
         </div>
         {edit && <Toggle label="Structure is active" checked={active} onChange={setActive} />}

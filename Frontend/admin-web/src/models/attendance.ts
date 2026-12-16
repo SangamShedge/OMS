@@ -35,6 +35,12 @@ export interface AttendanceSettings {
   /** batch 29 */
   deduct_unpaid_breaks?: boolean;
   comp_off_enabled?: boolean;
+  /** batch 44: 0 = off */
+  absent_threshold_minutes?: number;
+  /** batch 44, read-only */
+  payroll_off_day_options?: { weekly_off_work_adjustment_enabled: boolean; off_day_extra_pay_enabled: boolean };
+  /** batch 48 */
+  punch_reminders_enabled?: boolean;
   comp_off_expiry_days?: number;
   comp_off_request_window_days?: number;
   max_optional_holidays_per_year?: number;

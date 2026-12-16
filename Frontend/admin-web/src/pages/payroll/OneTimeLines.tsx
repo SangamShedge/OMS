@@ -20,9 +20,9 @@ import type { Pagination } from '../../models/gatepass';
 import * as svc from '../../services/loans';
 
 const STATUSES = [{ value: 'PENDING', label: 'Waiting for the next run' }, { value: 'APPLIED', label: 'Applied' }, { value: 'CANCELLED', label: 'Cancelled' }];
-const SOURCES = [{ value: 'MANUAL', label: 'Added by hand' }, { value: 'LOAN', label: 'Loan recovery' }, { value: 'BONUS', label: 'Bonus' }];
+const SOURCES = [{ value: 'MANUAL', label: 'Added by hand' }, { value: 'LOAN', label: 'Loan recovery' }, { value: 'BONUS', label: 'Bonus' }, { value: 'REFERRAL', label: 'Referral reward' }];
 const KINDS = [{ value: 'EARNING', label: 'Earnings' }, { value: 'DEDUCTION', label: 'Deductions' }];
-const SOURCE_LABEL: Record<string, string> = { MANUAL: 'By hand', LOAN: 'Loan', BONUS: 'Bonus' };
+const SOURCE_LABEL: Record<string, string> = { MANUAL: 'By hand', LOAN: 'Loan', BONUS: 'Bonus', REFERRAL: 'Referral reward' };
 
 /** One-time payroll lines (batch 39): an incentive or recovery for one employee in one month. */
 export default function OneTimeLines() {

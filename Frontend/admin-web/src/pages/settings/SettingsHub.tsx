@@ -24,6 +24,7 @@ export default function SettingsHub() {
         {q && <button type="button" aria-label="Clear search" onClick={() => setSearch('')}><X size={15} /></button>}
       </div>
       {!shown.length && <p className="muted sh-empty">No settings match “{search.trim()}”.</p>}
+      <div className="sh-areas">
       {shown.map((a) => (
         <section key={a.title} className="sh-area" data-tone={a.tone} aria-label={a.title}>
           <h2 className="sh-area-title">{a.title}</h2>
@@ -38,6 +39,7 @@ export default function SettingsHub() {
           </div>
         </section>
       ))}
+      </div>
     </div>
   );
 }

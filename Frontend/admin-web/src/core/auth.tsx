@@ -15,7 +15,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
-  clearTokens, endDeviceSession, getSavedOrg, hasTokens, loadTokens, saveOrg, setActiveOrg, setOnRemoteLogout, setOnSessionExpired, setTokens,
+  clearTokens, endDeviceSession, getSavedOrg, hasTokens, loadTokens, saveOrg, setActiveOrg, setOnOrgStopped, setOnRemoteLogout, setOnSessionExpired, setTokens,
 } from './http';
 import * as accounts from '../services/accounts';
 import { clearLocationCache } from '../services/location';
@@ -23,7 +23,7 @@ import type { Organization, Profile } from '../models/accounts';
 import type { ApiResult } from '../models/common';
 import { clearWebPushToken } from './webPush';
 
-export type AuthStatus = 'booting' | 'out' | 'needOrg' | 'noAccess' | 'ready';
+export type AuthStatus = 'booting' | 'out' | 'needOrg' | 'noAccess' | 'ready' | 'stopped';
 
 interface AuthValue {
   status: AuthStatus;
@@ -68,6 +68,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const p = await accounts.myProfile();
     if (!p.ok || !p.data) return p.status === 401 ? null : p.message;
     setProfile(p.data);
+    const st = p.data.organization_status;
+    // batch 50: a suspended / closed company. Its owner sees only the status page; everyone else is signed out.
+    if (st && st.status !== 'ACTIVE') {
+      if (st.is_owner) { setStatus('stopped'); return null; }
+      return st.message || 'Your company account is not active. Contact your administrator.';
+    }
     setStatus(p.data.organization ? 'ready' : 'noAccess');
     return null;
   }, []);
@@ -100,10 +106,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     started.current = true;
     setOnSessionExpired(() => reset('Your session has expired. Please log in again.'));
     setOnRemoteLogout(() => reset(null));
+    // a company endpoint said the company is stopped: owners go to the status page, others are signed out with the message
+    let checking = false;
+    setOnOrgStopped((message) => { if (checking) return; checking = true; void loadProfile().finally(() => { checking = false; }).then((err) => { if (err) { clearTokens(); reset(err || message); } }); });
     loadTokens();
     if (!hasTokens()) { setStatus('out'); return; }
     void bootstrap().then((err) => { if (err) reset(err); });
-  }, [bootstrap, reset]);
+  }, [bootstrap, reset, loadProfile]);
 
   const login = useCallback(async (username: string, password: string, remember: boolean) => {
     const r = await accounts.login(username, password);

@@ -1,3 +1,6 @@
+import { useSettingsHub } from '../core/useSettingsHub';
+import { PAGE_INFO } from '../config/pageInfo';
+import { InfoTip } from './InfoTip';
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { HUB_PATHS } from '../config/settingsHub';
@@ -10,14 +13,15 @@ export function Card({ children, className = '', hover = false, flush = false }:
   return <div className={`card ${hover ? 'hover' : ''} ${flush ? 'flush' : ''} ${className}`}>{children}</div>;
 }
 
-export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
+export function PageHeader({ title, subtitle, actions, info }: { title: string; subtitle?: ReactNode; actions?: ReactNode; /** what the page is for; defaults to config/pageInfo.ts */ info?: ReactNode }) {
   // Pages that live in the settings hub get a small way back to it.
   const { pathname } = useLocation();
+  const hasHub = useSettingsHub().hasAdmin;
   return (
     <div className="page-header">
       <div>
-        {HUB_PATHS.has(pathname) && <Link to="/settings" className="page-crumb"><ChevronLeft size={14} aria-hidden="true" />All settings</Link>}
-        <h1>{title}</h1>
+        {HUB_PATHS.has(pathname) && hasHub && <Link to="/settings" className="page-crumb"><ChevronLeft size={14} aria-hidden="true" />All settings</Link>}
+        <h1>{title}{(info ?? PAGE_INFO[pathname]) && <InfoTip label={`About ${title}`}>{info ?? PAGE_INFO[pathname]}</InfoTip>}</h1>
         {subtitle && <div className="sub">{subtitle}</div>}
       </div>
       <div className="actions">{actions}<ReportShortcut /></div>

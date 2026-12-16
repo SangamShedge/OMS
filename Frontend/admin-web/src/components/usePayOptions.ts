@@ -22,6 +22,6 @@ export function usePayOptions() {
     void cache.then((o) => { if (alive) setOpts(o); });
     return () => { alive = false; };
   }, [allowed]);
-  const source = (s: PaymentSource): PaySourceOption | undefined => opts?.sources.find((x) => x.source_type === s);
+  const source = (s: PaymentSource): PaySourceOption | undefined => opts?.sources?.find((x) => x.source_type === s);
   return { opts, source, direct: (s: PaymentSource) => !!source(s)?.direct_pay };
 }

@@ -1,6 +1,7 @@
+import { ImportDialog } from '../imports/ImportDialog';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CalendarClock, CalendarX, Pencil, Plus, Power, RotateCcw, UserPlus } from 'lucide-react';
+import { CalendarClock, CalendarX, Pencil, Plus, Power, RotateCcw, UserPlus, Upload } from 'lucide-react';
 import { PageHeader, Card } from '../../components/Page';
 import { Async } from '../../components/EmptyState';
 import { DataTable } from '../../components/DataTable';
@@ -16,7 +17,9 @@ import { allowedScopes } from '../../core/helpers';
 import { encodeId } from '../../core/idcode';
 import * as svc from '../../services/employees';
 import * as accounts from '../../services/accounts';
+import { EMPLOYMENT_TYPES, employmentLabel } from '../../models/employees';
 import type { Employee } from '../../models/employees';
+import { fmtDate } from '../../core/format';
 import { ExitDialog } from './ExitDialog';
 import { ReactivateDialog } from './ReactivateDialog';
 import { AssignShiftDialog } from '../attendance/AssignShiftDialog';
@@ -25,7 +28,34 @@ import './employees.css';
 
 const PAGE_SIZE = 25;
 
+/** Someone who may add employees but not see the list (only employee.update): give them the job they can do. */
 export default function EmployeeList() {
+  const { canAny, can } = useAuth();
+  const nav = useNavigate();
+  const [addImport, setAddImport] = useState(false);
+  if (!canAny(['employee.view_all', 'employee.view_team']) && can('employee.update')) {
+    return (
+      <div>
+        <PageHeader title="Employees" subtitle="Add new people to your organization." />
+        <Card>
+          <div className="addonly">
+            <div className="addonly-ico"><UserPlus size={22} /></div>
+            <div>
+              <h3>Add an employee</h3>
+              <p className="muted">Create the employee record: personal details, job, salary bank account and, if allowed, their login. After saving you can open and edit the person you added.</p>
+              <div className="row-actions"><button className="btn btn-primary" onClick={() => nav('/employees/new')}><Plus size={16} /> Add employee</button><button className="btn" onClick={() => setAddImport(true)}><Upload size={16} /> Import from Excel</button></div>
+            </div>
+          </div>
+        </Card>
+        {addImport && <ImportDialog kind="EMPLOYEES" onClose={() => setAddImport(false)} />}
+        <p className="small muted" style={{ marginTop: 10 }}>Your role lets you add and update employees, but not browse the employee list. Ask an admin for “View all employees” or “View own team” if you need it.</p>
+      </div>
+    );
+  }
+  return <EmployeeListFull />;
+}
+
+function EmployeeListFull() {
   const nav = useNavigate();
   const toast = useToast();
   const confirm = useConfirm();
@@ -37,6 +67,7 @@ export default function EmployeeList() {
   const [dept, setDept] = useState('');
   const [desig, setDesig] = useState('');
   const [status, setStatus] = useState('');
+  const [etype, setEtype] = useState('');
   const [exit, setExit] = useState<Employee | null>(null);
   const [shiftFor, setShiftFor] = useState<Employee | null>(null);
   const [endFor, setEndFor] = useState<Employee | null>(null);
@@ -44,21 +75,22 @@ export default function EmployeeList() {
   const former = status === '0'; // the backend lists only active people unless inactive_only is sent
 
   const [page, setPage] = useState(1);
-  const filterKey = JSON.stringify([scope, search, branch, dept, desig, former]);
+  const filterKey = JSON.stringify([scope, search, branch, dept, desig, former, etype]);
   const [lastKey, setLastKey] = useState(filterKey);
   if (lastKey !== filterKey) { setLastKey(filterKey); setPage(1); }
   const list = useApi(() => svc.employeeList({
     page, page_size: PAGE_SIZE,
     scope, search: search || undefined,
     branch_id: branch ? Number(branch) : undefined, department_id: dept ? Number(dept) : undefined, designation_id: desig ? Number(desig) : undefined,
-    inactive_only: former || undefined,
-  }), [scope, search, branch, dept, desig, former, page]);
+    inactive_only: former || undefined, employment_type: etype || undefined,
+  }), [scope, search, branch, dept, desig, former, etype, page]);
   const branches = useApi(() => accounts.branchList({ is_active: true }), []);
   const depts = useApi(() => svc.departmentList({ is_active: true }), []);
   const desigs = useApi(() => svc.designationList({ is_active: true }), []);
 
   const rows = list.data?.items ?? [];
   const canEdit = can('employee.update');
+  const [importing, setImporting] = useState(false);
 
   async function createLogin(e: Employee) {
     if (!(await confirm({ title: 'Create login', message: `Create a login for ${e.full_name}?`, confirmText: 'Create login' }))) return;
@@ -69,14 +101,15 @@ export default function EmployeeList() {
   return (
     <div className="emp-page">
       <PageHeader title="Employees" subtitle={list.data ? `${list.data.pagination?.total ?? rows.length} ${former ? 'former' : 'in total'}` : undefined}
-        actions={can('employee.create') || canEdit ? <button className="btn btn-primary" onClick={() => nav('/employees/new')}><Plus size={16} /> Add employee</button> : undefined} />
+        actions={can('employee.create') || canEdit ? <div className="row-actions">{canEdit && <button className="btn" onClick={() => setImporting(true)}><Upload size={16} /> Import employees</button>}<button className="btn btn-primary" onClick={() => nav('/employees/new')}><Plus size={16} /> Add employee</button></div> : undefined} />
       <Card flush>
         <FilterBar>
-          <SearchBox onSearch={setSearch} placeholder="Search name, code or mobile" />
+          <SearchBox onSearch={setSearch} placeholder="Search name, code, old staff no. or mobile" />
           <ScopeSwitch options={scopes} value={scope} onChange={setScope} />
           {(branches.data?.length ?? 0) > 0 && <FilterSelect value={branch} onChange={setBranch} placeholder="All branches" options={(branches.data ?? []).map((b) => ({ value: String(b.id), label: b.name }))} />}
           <FilterSelect value={dept} onChange={setDept} placeholder="All departments" options={(depts.data ?? []).map((d) => ({ value: String(d.id), label: d.name }))} />
           <FilterSelect value={desig} onChange={setDesig} placeholder="All designations" options={(desigs.data ?? []).map((d) => ({ value: String(d.id), label: d.name }))} />
+          <FilterSelect value={etype} onChange={setEtype} placeholder="All employment types" options={EMPLOYMENT_TYPES} />
           <FilterSelect value={status} onChange={setStatus} placeholder="Current employees" options={[{ value: '0', label: 'Former employees' }]} />
         </FilterBar>
         <Async loading={list.loading} error={list.error} hasData={!!list.data} onRetry={list.retry}>
@@ -86,9 +119,11 @@ export default function EmployeeList() {
               { header: 'Employee', render: (e) => (
                 <div className="emp-cell"><Avatar name={e.full_name} src={e.profile_photo} size={36} />
                   <div><b>{e.full_name}</b><div className="small muted">{e.employee_code}</div></div></div>) },
+              ...(rows.some((e) => e.old_staff_number) ? [{ header: 'Old staff no.', render: (e: Employee) => e.old_staff_number || '—', hideOnMobile: true }] : []),
               { header: 'Branch', render: (e) => e.branch?.name ?? '—', hideOnMobile: true },
               { header: 'Department', render: (e) => e.department_ref?.name ?? e.department ?? '—', hideOnMobile: true },
               { header: 'Designation', render: (e) => e.designation_ref?.name ?? e.designation ?? '—', hideOnMobile: true },
+              { header: 'Type', render: (e) => <>{employmentLabel(e.employment_type)}{e.employment_end_date && <div className="small muted">ends {fmtDate(e.employment_end_date)}</div>}</>, hideOnMobile: true },
               { header: 'Login', render: (e) => (e.has_user_account ? <ToneBadge tone="info">Has login</ToneBadge> : <span className="muted small">No login</span>), hideOnMobile: true },
               { header: 'Status', render: (e) => <ActiveBadge active={e.is_active} /> },
             ]}
@@ -107,6 +142,7 @@ export default function EmployeeList() {
       <EndShiftDialog employee={endFor} onClose={() => setEndFor(null)} />
       <ReactivateDialog employee={backFor} onClose={() => setBackFor(null)} onDone={() => list.reload()} />
       <ExitDialog employee={exit} onClose={() => setExit(null)} onDone={() => list.reload()} />
+      {importing && <ImportDialog kind="EMPLOYEES" onClose={() => setImporting(false)} onFinished={() => list.reload()} />}
     </div>
   );
 }

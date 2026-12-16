@@ -63,6 +63,7 @@ export const taskList = (f: Record<string, unknown> = {}) => post<Task[]>(EP.tas
 export const taskDetail = (task_id: number) => post<Task>(EP.taskDetail, { task_id });
 export const taskCreate = (f: Record<string, unknown>) => post<Task>(EP.taskCreate, clean(f));
 export const taskUpdate = (task_id: number, f: Record<string, unknown>) => post<Task>(EP.taskUpdate, { task_id, ...f });
+export const taskRate = (task_id: number, rating: number, comment?: string) => post<Task>(EP.taskRate, clean({ task_id, rating, comment }));
 export const taskStatus = (task_id: number, status: string, actual_hours?: string) => post<Task>(EP.taskStatus, clean({ task_id, status, actual_hours }));
 export const taskDeactivate = (task_id: number) => post(EP.taskDeactivate, { task_id });
 

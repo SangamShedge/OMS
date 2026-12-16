@@ -14,6 +14,8 @@ import './styles/pro.css';
 import './styles/console.css';
 import './styles/viewer.css';
 import './styles/savebar.css';
+import './styles/nav.css';
+import './styles/density.css';
 import { ThemeProvider } from './core/theme';
 import { AuthProvider } from './core/auth';
 import { ToastProvider } from './components/Toast';

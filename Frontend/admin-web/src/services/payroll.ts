@@ -84,3 +84,42 @@ const RETURN_EP: Record<StatutoryReturn, keyof typeof EP> = { 'pf-ecr': 'pfEcr',
 export const statutoryReturn = (kind: StatutoryReturn, run_id: number) => post<StatutoryReport>(EP[RETURN_EP[kind]], { run_id, format: 'json' });
 export const statutoryReturnFile = (kind: StatutoryReturn, run_id: number, format: 'xlsx' | 'txt') =>
   postBlob(EP[RETURN_EP[kind]], { run_id, format }, `${kind}_${run_id}.${format}`);
+
+// ---------------------------------------------------------------- batch 49: variance report + accounting journal
+export interface VarianceChange { previous: string; current: string; change: string; change_percent: string | null }
+export interface VarianceRow {
+  employee_id: number; employee_code: string; name: string; department: string | null; status: 'NEW' | 'LEFT' | 'CHANGED' | 'MINOR' | 'SAME';
+  previous_gross: string; current_gross: string; previous_net: string; current_net: string; net_change: string; net_change_percent: string | null;
+  previous_unpaid_days?: string; current_unpaid_days?: string; reasons: string[]; reasons_text: string;
+}
+export interface VarianceReport {
+  run: { id: number; period_start: string; period_end: string; status: string } & Record<string, unknown>;
+  compared_run: ({ id: number; period_start: string; period_end: string; status: string } & Record<string, unknown>) | null;
+  threshold_percent: string | number;
+  summary: null | {
+    previous: Record<string, string>; current: Record<string, string>; change: Record<string, string>;
+    change_percent: Record<'employees' | 'gross' | 'deductions' | 'net' | 'employer_cost', string | null>;
+    counts: Record<'NEW' | 'LEFT' | 'CHANGED' | 'MINOR' | 'SAME', number>;
+  };
+  components: { component_code: string; component_name: string; component_type: string; previous: string; current: string; change: string; change_percent: string | null }[];
+  rows: VarianceRow[]; warnings: string[];
+}
+export type VarianceInput = { run_id: number; compare_run_id?: number; threshold_percent?: number; only_changes?: boolean };
+export const varianceReport = (f: VarianceInput) => post<VarianceReport>(EP.payrollVariance, { ...clean(f), format: 'json' });
+export const varianceFile = (f: VarianceInput) => postBlob(EP.payrollVariance, { ...clean(f), format: 'xlsx' }, `payroll_variance_${f.run_id}.xlsx`);
+
+export type JournalGroup = 'none' | 'department' | 'branch';
+export interface Journal {
+  run: Record<string, unknown>; voucher_no: string; voucher_date: string; narration: string; group_by: JournalGroup; employees: number;
+  entries: { ledger: string; cost_centre: string | null; debit: string; credit: string }[];
+  total_debit: string; total_credit: string; balanced: boolean; warnings: string[];
+}
+export const journalGet = (f: { run_id: number; group_by: JournalGroup }) => post<Journal>(EP.accountingJournal, { ...f, format: 'json' });
+export const journalFile = (f: { run_id: number; group_by: JournalGroup; tally_company?: string }, format: 'xlsx' | 'csv' | 'tally') =>
+  postBlob(EP.accountingJournal, { ...clean(f), format }, `payroll_journal_${f.run_id}.${format === 'tally' ? 'xml' : format}`);
+export interface AccountingSettings {
+  voucher_prefix: string; ledgers: { head: string; label: string; ledger: string; default: string }[];
+  component_ledgers: Record<string, string>; known_component_codes: string[]; updated_at?: string;
+}
+export const accountingSettingsGet = () => post<AccountingSettings>(EP.accountingSettings, {});
+export const accountingSettingsSave = (f: { voucher_prefix?: string; ledgers?: Record<string, string>; component_ledgers?: Record<string, string> }) => post<AccountingSettings>(EP.accountingSettings, f);

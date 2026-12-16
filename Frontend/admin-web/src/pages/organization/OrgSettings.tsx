@@ -1,3 +1,4 @@
+import { CompanyStatusCard } from './CompanyStatus';
 import { useEffect, useState } from 'react';
 import { FileBadge, Info, MapPin, Pencil, Phone, Save, X } from 'lucide-react';
 import { PageHeader, Card } from '../../components/Page';
@@ -133,7 +134,7 @@ export default function OrgSettings() {
 
   return (
     <div className="org-page">
-      <PageHeader title="Organization" subtitle="Company details"
+      <PageHeader title="Company details" subtitle={owner ? 'Your company’s details. Only you, the owner, can change them.' : 'Your company’s details, for reference.'}
         actions={owner ? (editing ? <>
           <button className="btn" onClick={cancel} disabled={busy}><X size={16} /> Cancel</button>
           <button className="btn btn-primary" disabled={busy} onClick={save}><Save size={16} /> {busy ? 'Saving…' : 'Save changes'}</button>
@@ -141,6 +142,7 @@ export default function OrgSettings() {
       <Async loading={false} error={org ? null : 'Organization details are unavailable.'} hasData={!!org}>
         {editing ? edit : view}
       </Async>
+      {owner && !editing && <div id="status" style={{ marginTop: 12 }}><CompanyStatusCard /></div>}
     </div>
   );
 }

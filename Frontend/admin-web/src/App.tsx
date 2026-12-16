@@ -1,8 +1,9 @@
-import { lazy, Suspense } from 'react';
+import { lazy } from 'react';
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from './core/auth';
-import { MENU, ROUTE_PERMISSIONS, itemAllowed } from './config/menu';
+import { useCanOpen } from './core/canOpen';
+import { CompanyStopped } from './pages/organization/CompanyStatus';
 import { AppShell } from './components/AppShell';
 import { ReportCatalogProvider } from './core/reportCatalog';
 import { Banner } from './components/Page';
@@ -39,6 +40,24 @@ const PayoutProviders = lazy(() => import('./pages/settings/PayoutProviders'));
 const Appearance = lazy(() => import('./pages/settings/Appearance'));
 const SettingsHub = lazy(() => import('./pages/settings/SettingsHub'));
 const MyCalendar = lazy(() => import('./pages/calendar/MyCalendar'));
+const EndingSoon = lazy(() => import('./pages/employees/EndingSoon'));
+const ExpiringDocuments = lazy(() => import('./pages/employees/ExpiringDocuments'));
+const ChangeRequests = lazy(() => import('./pages/employees/ChangeRequests'));
+const PerfReviews = lazy(() => import('./pages/performance/Reviews'));
+const PerfReviewDetail = lazy(() => import('./pages/performance/ReviewDetail'));
+const PerfCycles = lazy(() => import('./pages/performance/Cycles'));
+const PerfReport = lazy(() => import('./pages/performance/PerfReport'));
+const PerfSettings = lazy(() => import('./pages/performance/PerfSettings'));
+const EngSurveys = lazy(() => import('./pages/engagement/Surveys'));
+const EngResults = lazy(() => import('./pages/engagement/SurveyResults'));
+const EngRecognition = lazy(() => import('./pages/engagement/Recognition'));
+const EngSettings = lazy(() => import('./pages/engagement/EngSettings'));
+const ImportHistory = lazy(() => import('./pages/imports/ImportHistory'));
+const MyAttendance = lazy(() => import('./pages/me/MyAttendance'));
+const MyLeave = lazy(() => import('./pages/me/MyLeave'));
+const MyPayslips = lazy(() => import('./pages/me/MyPayslips'));
+const RecReferrals = lazy(() => import('./pages/recruitment/Referrals'));
+const RecCriteria = lazy(() => import('./pages/recruitment/Criteria'));
 const PayrollOverview = lazy(() => import('./pages/payroll/PayrollOverview'));
 const PayrollRuns = lazy(() => import('./pages/payroll/PayrollRuns'));
 const NewRun = lazy(() => import('./pages/payroll/NewRun'));
@@ -119,12 +138,8 @@ function Forbidden() {
 
 /** Wraps a page with the permission its menu entry (or ROUTE_PERMISSIONS) asks for. */
 function Guard({ path, children }: { path: string; children: JSX.Element }) {
-  const { canAny, profile } = useAuth();
-  const extra = ROUTE_PERMISSIONS.find((r) => path.startsWith(r.prefix));
-  const item = MENU.flatMap((g) => g.items).find((i) => i.path === path);
-  if (extra) return canAny(extra.anyOf) ? children : <Forbidden />;
-  if (!item) return children;
-  return itemAllowed(item, { canAny, isManager: !!profile?.reporting_manager?.is_reporting_manager, hasEmployee: !!profile?.employee }) ? children : <Forbidden />;
+  const canOpen = useCanOpen();
+  return canOpen(path) ? children : <Forbidden />;
 }
 
 export default function App() {
@@ -144,18 +159,38 @@ export default function App() {
   }
   if (status === 'needOrg') return <OrgPicker />;
   if (status === 'noAccess') return <NoAccess />;
+  if (status === 'stopped') return <CompanyStopped />;
 
   const g = (path: string, el: JSX.Element) => <Route path={path} element={<Guard path={path}>{el}</Guard>} />;
   void logout;
   return (
     <ReportCatalogProvider key={profile?.organization?.id}><AppShell>
-      <Suspense fallback={<Splash />}>
+      <>
         <Routes>
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/login" element={<Navigate to="/dashboard" replace />} />
           {g('/dashboard', <Dashboard />)}
           {g('/employees', <EmployeeList />)}
+          {g('/performance', <PerfReviews />)}
+          {g('/performance/team', <PerfReviews team />)}
+          {g('/performance/cycles', <PerfCycles />)}
+          {g('/performance/report', <PerfReport />)}
+          {g('/performance/settings', <PerfSettings />)}
+          <Route path="/performance/reviews/:id" element={<Guard path="/performance/team"><PerfReviewDetail /></Guard>} />
+          {g('/engagement', <EngSurveys />)}
+          {g('/engagement/recognition', <EngRecognition />)}
+          {g('/engagement/settings', <EngSettings />)}
+          <Route path="/engagement/surveys/:id" element={<Guard path="/engagement"><EngResults /></Guard>} />
+          {g('/imports', <ImportHistory />)}
+          {g('/me/attendance', <MyAttendance />)}
+          {g('/me/leave', <MyLeave />)}
+          {g('/me/payslips', <MyPayslips />)}
+          {g('/recruitment/referrals', <RecReferrals />)}
+          {g('/recruitment/criteria', <RecCriteria />)}
           {g('/employees/probation', <Probation />)}
+          {g('/employees/ending-soon', <EndingSoon />)}
+          {g('/employees/documents', <ExpiringDocuments />)}
+          {g('/employees/change-requests', <ChangeRequests />)}
           {g('/employees/new', <EmployeeForm />)}
           <Route path="/employees/:id/edit" element={<Guard path="/employees/new"><EmployeeForm /></Guard>} />
           <Route path="/employees/:id" element={<Guard path="/employees"><EmployeeDetail /></Guard>} />
@@ -258,7 +293,7 @@ export default function App() {
           {import.meta.env.DEV && g('/patterns', <Patterns />)}
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
-      </Suspense>
+      </>
     </AppShell></ReportCatalogProvider>
   );
 }

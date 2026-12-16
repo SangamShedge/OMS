@@ -15,6 +15,12 @@ export interface PayrollSettings {
   overtime_enabled: boolean;
   adjust_late_with_overtime?: boolean;
   weekly_off_work_adjustment_enabled?: boolean;
+  /** batch 44 */
+  off_day_extra_pay_enabled?: boolean;
+  off_day_weekly_off_multiplier?: string;
+  off_day_holiday_multiplier?: string;
+  /** read-only here: set in attendance settings */
+  comp_off_enabled?: boolean;
   /** batch 30: MANUAL (typed per payslip) | AUTO (tax app) */
   tds_mode?: 'MANUAL' | 'AUTO';
   overtime_rate_multiplier: string;
@@ -92,6 +98,8 @@ export interface SalaryStructure {
   is_active: boolean;
   components: StructureComponent[];
   total_gross: string;
+  /** batch 46: off = that deduction is not calculated for people on this structure (default on) */
+  apply_pf?: boolean; apply_esi?: boolean; apply_pt?: boolean; apply_lwf?: boolean;
 }
 
 export interface SalaryAssignment {

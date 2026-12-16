@@ -60,3 +60,23 @@
   --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --sidebar-width: 264px;
 }
+
+/* soft tone pairs (badges, chips) for light and dark */
+:root {
+  --tone-blue-fg: #345697; --tone-blue-bg: #e8efff;
+  --tone-teal-fg: #167868; --tone-teal-bg: #dcf5ef;
+  --tone-green-fg: #1d7a46; --tone-green-bg: #e1f5e8;
+  --tone-violet-fg: #7153a1; --tone-violet-bg: #eee8fa;
+  --tone-amber-fg: #875211; --tone-amber-bg: #f9eed9;
+  --tone-rose-fg: #a23b55; --tone-rose-bg: #fbe7ec;
+  --tone-slate-fg: #475569; --tone-slate-bg: #eef1f5;
+}
+[data-mode='dark'] {
+  --tone-blue-fg: #a9c1ff; --tone-blue-bg: #1c2c4f;
+  --tone-teal-fg: #8fe3d2; --tone-teal-bg: #143d36;
+  --tone-green-fg: #9be7b9; --tone-green-bg: #16382a;
+  --tone-violet-fg: #cdb6ff; --tone-violet-bg: #2f2547;
+  --tone-amber-fg: #f6cf8f; --tone-amber-bg: #3b2c16;
+  --tone-rose-fg: #ffb3c6; --tone-rose-bg: #45202b;
+  --tone-slate-fg: #c3ccd9; --tone-slate-bg: #262d38;
+}

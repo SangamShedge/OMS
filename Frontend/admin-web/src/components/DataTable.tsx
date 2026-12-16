@@ -106,7 +106,7 @@ export function DataTable<T>({
   return (
     <>
       <div className="table-wrap">
-        <table className="table">
+        <table className="table dt">
           <thead>
             <tr>
               {columns.map((c) => <th key={c.header} className={c.hideOnMobile ? 'hide-mobile' : ''}>{c.header}</th>)}
@@ -120,7 +120,7 @@ export function DataTable<T>({
                 <tr key={rowKey(row)} className={onRowClick ? 'clickable' : ''}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}>
                   {columns.map((c) => (
-                    <td key={c.header} className={`${c.className ?? ''} ${c.hideOnMobile ? 'hide-mobile' : ''}`}>{c.render(row)}</td>
+                    <td key={c.header} data-label={c.header} className={`${c.className ?? ''} ${c.hideOnMobile ? 'hide-mobile' : ''}`}>{c.render(row)}</td>
                   ))}
                   {hasActions && (
                     <td className="actions-cell" onClick={(e) => e.stopPropagation()}>

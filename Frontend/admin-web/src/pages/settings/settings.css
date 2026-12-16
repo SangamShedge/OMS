@@ -1,17 +1,3 @@
-.appearance-page .theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; margin-bottom: 16px; }
-.appearance-page .theme-card { text-align: left; padding: 12px; border: 2px solid var(--border); border-radius: var(--radius); background: var(--surface); transition: transform var(--dur) var(--ease), box-shadow var(--dur), border-color var(--dur); }
-.appearance-page .theme-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
-.appearance-page .theme-card.active { border-color: var(--accent); }
-.appearance-page .preview { display: flex; height: 92px; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
-.appearance-page .pv-side { width: 34%; padding: 10px 8px; display: flex; flex-direction: column; gap: 6px; }
-.appearance-page .pv-side i { display: block; height: 8px; border-radius: 4px; background: rgba(255,255,255,0.35); }
-.appearance-page .pv-side i:first-child { width: 70%; }
-.appearance-page .pv-main { flex: 1; padding: 10px; display: flex; flex-direction: column; gap: 7px; }
-.appearance-page .pv-main b { display: block; width: 46%; height: 12px; border-radius: 6px; }
-.appearance-page .pv-main span { display: block; height: 8px; border-radius: 4px; background: var(--border); }
-.appearance-page .foot { display: flex; align-items: center; justify-content: space-between; margin: 10px 2px 6px; }
-.appearance-page .swatches { display: flex; gap: 6px; }
-.appearance-page .swatches i { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.1); }
 
 /* ---------- Account settings ---------- */
 .pw-page .split { display: grid; grid-template-columns: minmax(280px, 340px) 1fr; gap: 18px; align-items: start; }
@@ -24,8 +10,6 @@
 .pw-page li.ok { color: var(--success); font-weight: 600; }
 .pw-page li.ok svg { background: var(--success); color: #fff; transform: scale(1.15); }
 @media (max-width: 900px) { .pw-page .split { grid-template-columns: 1fr; } }
-.appearance-page .pv-side.light { border-right: 1px solid var(--border); }
-.appearance-page .pv-side.light i { background: rgba(16, 24, 40, 0.14); }
 .profile-page { max-width: 1040px; margin-inline: auto; }
 .profile-views { margin-bottom: 16px; }
 .profile-views button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; }
@@ -92,23 +76,35 @@
   .profile-account-actions .btn { width: 100%; }
 }
 
-.appearance-page .theme-card { border-radius: 22px; padding: 14px; }
-.appearance-page .preview { height: 120px; padding: 8px; gap: 8px; border-radius: 16px; }
-.appearance-page .pv-side { width: 30%; border-radius: 12px; }
-.appearance-page .pv-side i.on { height: 10px; box-shadow: 0 0 10px rgba(255,255,255,.35); }
-.appearance-page .pv-main { padding: 0; }
-.appearance-page .pv-hero { height: 44px; border-radius: 12px 12px 22px 12px; }
-.appearance-page .pv-main span { background: rgba(0,0,0,.08); }
 
-.appearance-page .theme-grid { grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); }
 
-.appearance-page .theme-group { display: flex; align-items: baseline; gap: 10px; margin: 6px 0 10px; font-size: 15px; }
-.appearance-page .pv-hero { height: 40px; border-radius: 8px; }
-.appearance-page .pv-side i { background: rgba(120, 130, 150, .35); }
-.appearance-page .pv-side i.on { box-shadow: none; }
-.appearance-page .pv-main span { background: rgba(120, 130, 150, .22); }
-.appearance-page .theme-card, .appearance-page .preview { border-radius: 14px; }
 .appearance-page section { margin-bottom: 8px; }
 
 .appearance-page .nav-grid .theme-card:disabled { opacity: .5; cursor: not-allowed; }
 .appearance-page .nav-grid { grid-template-columns: repeat(auto-fill, minmax(185px, 220px)); }
+
+/* Appearance: mode + palette cards with a miniature of the real layout */
+.appearance-page { display: flex; flex-direction: column; gap: 14px; }
+.appearance-page .mode-seg button { display: inline-flex; align-items: center; gap: 6px; }
+.appearance-page .theme-group { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 6px 0 10px; }
+.appearance-page .theme-group h3 { font-size: 14.5px; margin: 0; }
+.appearance-page .theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.appearance-page .theme-card { text-align: left; padding: 10px; border: 2px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); cursor: pointer; font: inherit; transition: border-color .12s, box-shadow .12s; }
+.appearance-page .theme-card:hover { box-shadow: var(--shadow-md); }
+.appearance-page .theme-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.appearance-page .theme-card.active { border-color: var(--accent); }
+.appearance-page .foot { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; font-size: 13.5px; color: var(--text); }
+.appearance-page .foot svg { color: var(--accent-ink); }
+.appearance-page .preview { height: 104px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); display: flex; flex-direction: column; }
+.appearance-page .pv-head { height: 18px; display: flex; align-items: center; gap: 6px; padding: 0 8px; flex: none; }
+.appearance-page .pv-head i { width: 10px; height: 10px; border-radius: 3px; }
+.appearance-page .pv-head span { width: 34%; height: 5px; border-radius: 3px; margin-left: auto; }
+.appearance-page .pv-body { flex: 1; display: flex; min-height: 0; }
+.appearance-page .pv-side { width: 30%; padding: 8px 6px; display: flex; flex-direction: column; gap: 5px; }
+.appearance-page .pv-side i { display: block; height: 6px; border-radius: 3px; }
+.appearance-page .pv-side i.on { height: 8px; }
+.appearance-page .pv-main { flex: 1; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.appearance-page .pv-card { flex: 1; border: 1px solid; border-radius: 5px; padding: 6px; display: flex; flex-direction: column; gap: 5px; }
+.appearance-page .pv-card b { width: 40%; height: 6px; border-radius: 3px; }
+.appearance-page .pv-card span { width: 75%; height: 5px; border-radius: 3px; }
+.appearance-page .theme-grid { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }

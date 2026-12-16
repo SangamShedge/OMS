@@ -67,4 +67,10 @@ export const logoutAllSessions = () => post<{ sessions_ended: number; devices_si
 export const organizationList = () => post<(Organization & { owner?: number | null; is_active?: boolean })[]>(EP.orgList, {});
 export const organizationDetailById = (id: number) => post<Organization>(EP.orgDetail, { id });
 /** Owner only. Everyone loses access to that organization. */
-export const organizationDeactivate = (id: number) => post(EP.orgDeactivate, { id });
+// batch 50: the owner cannot switch the company off; he sends a request the platform team reviews.
+export const orgStatus = (organization_id?: number) => post<import('../models/accounts').OrgStatusInfo>(EP.orgStatus, organization_id ? { organization_id } : {});
+export function orgStatusRequest(f: { organization_id?: number; request_type: string; reason: string; effective_date?: string }, document?: File | null) {
+  const body = Object.fromEntries(Object.entries(f).filter(([, v]) => v !== undefined && v !== ''));
+  return document ? postForm<import('../models/accounts').OrgStatusRequest>(EP.orgStatusRequest, body, [{ field: 'document', file: document }]) : post<import('../models/accounts').OrgStatusRequest>(EP.orgStatusRequest, body);
+}
+export const orgStatusRequestCancel = (request_id: number) => post(EP.orgStatusRequestCancel, { request_id });

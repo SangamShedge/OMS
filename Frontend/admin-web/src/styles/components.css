@@ -149,7 +149,7 @@
 .empty { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; padding: 44px 20px; color: var(--muted); }
 .empty .icon { width: 56px; height: 56px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink); display: flex; align-items: center; justify-content: center; margin-bottom: 4px; }
 .empty h3 { color: var(--text); font-size: 16px; }
-.skeleton { background: linear-gradient(90deg, var(--neutral-soft) 25%, #f6f7fa 50%, var(--neutral-soft) 75%); background-size: 200% 100%; animation: shimmer 1.3s linear infinite; border-radius: 6px; height: 14px; }
+.skeleton { background: linear-gradient(90deg, var(--neutral-soft) 25%, var(--surface-2) 50%, var(--neutral-soft) 75%); background-size: 200% 100%; animation: shimmer 1.3s linear infinite; border-radius: 6px; height: 14px; }
 @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 .skeleton-block { display: flex; flex-direction: column; gap: 12px; }
 
@@ -177,7 +177,7 @@
 .legend-item .sw { width: 10px; height: 10px; border-radius: 3px; flex: none; }
 .legend-item .n { margin-left: auto; font-weight: 700; }
 .donut-row { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
-.chart-tip { background: #1b2333; color: #fff; border-radius: 8px; padding: 8px 10px; font-size: 12.5px; box-shadow: var(--shadow-md); }
+.chart-tip { background: var(--text); color: var(--bg); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; box-shadow: var(--shadow-md); }
 
 /* ------------------------------------------------------------- key/value */
 .kv { display: grid; grid-template-columns: 160px 1fr; gap: 8px 16px; }
@@ -249,7 +249,7 @@ button.org-chip:hover { background: var(--accent-soft-2); }
 /* "i" help icon + its pop-up (rendered in a portal, so global) */
 .info-tip { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-left: 6px; padding: 0; vertical-align: -3px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: help; }
 .info-tip:hover, .info-tip:focus-visible, .info-tip[aria-expanded='true'] { color: var(--accent-ink); background: var(--accent-soft); }
-.info-pop { position: fixed; z-index: 400; max-width: min(300px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; padding: 10px 12px; border-radius: 10px; background: var(--text); color: #fff; font-size: 13px; font-weight: 400; line-height: 1.45; text-transform: none; letter-spacing: 0; box-shadow: 0 8px 24px rgba(16, 24, 40, 0.25); pointer-events: none; }
+.info-pop { position: fixed; z-index: 400; max-width: min(300px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; padding: 10px 12px; border-radius: 10px; background: var(--text); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.45; text-transform: none; letter-spacing: 0; box-shadow: 0 8px 24px rgba(16, 24, 40, 0.25); pointer-events: none; }
 
 /* Guide box + Stepper (payroll and other guided pages) */
 .guide { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
@@ -261,7 +261,7 @@ button.org-chip:hover { background: var(--accent-soft-2); }
 .guide-body li { margin: 4px 0; }
 .stepper { display: flex; flex-wrap: wrap; gap: 8px 4px; list-style: none; margin: 0; padding: 0; }
 .stepper li { display: flex; align-items: center; gap: 10px; flex: 1 1 160px; min-width: 150px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); }
-.stepper .bubble { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; border-radius: 50%; font-size: 13px; font-weight: 800; background: var(--neutral-soft); color: #475467; }
+.stepper .bubble { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; border-radius: 50%; font-size: 13px; font-weight: 800; background: var(--neutral-soft); color: var(--muted); --x: #475467; }
 .stepper .txt { display: grid; gap: 1px; line-height: 1.25; }
 .stepper small { color: var(--muted); font-size: 12px; }
 .stepper li.current { background: var(--accent-soft); border-color: var(--accent); }
@@ -287,7 +287,7 @@ button.org-chip:hover { background: var(--accent-soft-2); }
 .pkg-box { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 14px; background: linear-gradient(180deg, var(--accent-soft), var(--surface) 70%); }
 .pkg-head { display: flex; align-items: center; gap: 4px; }
 .seg { display: inline-flex; padding: 3px; gap: 3px; border-radius: 10px; background: var(--neutral-soft); width: fit-content; }
-.seg button { border: 0; background: transparent; padding: 6px 14px; border-radius: 8px; font: inherit; font-size: 13px; font-weight: 600; color: #475467; cursor: pointer; }
+.seg button { border: 0; background: transparent; padding: 6px 14px; border-radius: 8px; font: inherit; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; }
 .seg button.active { background: var(--surface); color: var(--accent-ink); box-shadow: var(--shadow-sm); }
 .pkg-break { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .pkg-total { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); }
@@ -445,3 +445,6 @@ button.org-chip:hover { background: var(--accent-soft-2); }
 .check-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 99px; font-size: 13px; cursor: pointer; }
 .warn-list { margin: 4px 0 0; padding-left: 18px; }
 .info-pop p { margin: 0 0 6px; } .info-pop p:last-child { margin-bottom: 0; }
+/* employee picker list floating above the page (portal): never clipped by a card or table */
+.emp-picker-popup.floating { position: fixed; inset-inline: auto; z-index: 1200; min-width: 0; margin: 0; box-shadow: var(--shadow-lg); }
+.emp-picker-popup.floating ul { max-height: var(--emp-list-h, 255px); }

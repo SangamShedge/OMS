@@ -18,6 +18,8 @@ export function targetOf(n: Pick<Notification, 'reference_type' | 'reference_id'
     case 'attendance_correction': return { path: `/attendance/corrections${f}`, anyOf: ['attendance.view_all', 'attendance.view_team', 'attendance.approve_correction'] };
     case 'leave_application': return { path: `/leave/applications${f}`, anyOf: ['leave.view_all', 'leave.view_team', 'leave.approve'] };
     case 'reimbursement': return { path: `/expenses/reimbursements${f}`, anyOf: ['reimbursement.review', 'reimbursement.pay'] };
+    case 'organization': case 'organization_status_request': return { path: '/organization#status', anyOf: [] }; // batch 50: owner's company status
+    case 'import_job': return { path: `/imports?job=${id}`, anyOf: [] }; // batch 51
     case 'task': return { path: `/projects/tasks${f}`, anyOf: [] };
     case 'project': return { path: `/projects/${encodeId(id)}`, anyOf: ['project.manage', 'payment.manage'] };
     case 'applicant': return { path: `/recruitment/applicants/${encodeId(id)}`, anyOf: ['applicant.view'] };

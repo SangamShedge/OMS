@@ -47,7 +47,7 @@ export interface EmployeeExitSummary {
 
 export const EXIT_TYPES: { value: ExitType; label: string }[] = [
   { value: 'RESIGNATION', label: 'Resignation' }, { value: 'TERMINATION', label: 'Termination' }, { value: 'RETIREMENT', label: 'Retirement' },
-  { value: 'END_OF_CONTRACT', label: 'End of contract' }, { value: 'ABSCONDING', label: 'Absconding' }, { value: 'DEATH', label: 'Death' },
+  { value: 'END_OF_CONTRACT', label: 'End of contract' }, { value: 'ABSCONDING', label: 'Absconding' }, { value: 'DEATH', label: 'Deceased' },
 ];
 export const EXIT_REASONS = [
   { value: 'BETTER_OPPORTUNITY', label: 'Better opportunity' }, { value: 'HIGHER_STUDIES', label: 'Higher studies' },

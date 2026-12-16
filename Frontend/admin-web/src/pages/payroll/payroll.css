@@ -83,3 +83,9 @@
 .payroll-bulk-direct .payroll-bulk-icon { background: var(--accent-soft); color: var(--accent-ink); }
 .payroll-bulk-option:hover { border-color: var(--accent); }
 .payroll-bulk-option:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.off-detail { margin-top: 4px; font-weight: 400; } .off-detail ul { margin: 4px 0 0; padding-left: 18px; }
+.var-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.var-tile { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2, var(--surface)); }
+.var-tile b { font-size: 18px; }
+.var-up { color: var(--success, #15803d); } .var-down { color: var(--danger, #b91c1c); }
+@media (max-width: 800px) { .var-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

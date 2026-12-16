@@ -44,7 +44,7 @@ export default function Bonus() {
   const fy = s?.financial_year;
 
   return <div className="page stack">
-    <PageHeader title="Bonus" subtitle="Set money aside every month, pay the statutory bonus, or give a one-time bonus. Every payout is approved, then paid in payroll and counted for TDS."
+    <PageHeader title="Bonus" subtitle="Accrue a bonus through payroll, pay the statutory bonus, or give a one-time bonus. Every payout is approved, then paid in payroll and counted for TDS."
       actions={manage && <div className="row-actions">
         <button className="btn" onClick={() => setNewPlan(true)}><Plus size={16} /> New plan</button>
         <button className="btn btn-primary" onClick={() => setNewPayout(true)} disabled={!(plans.data ?? []).some((p) => p.is_active)}><Send size={16} /> New payout</button>
@@ -58,13 +58,13 @@ export default function Bonus() {
     <Tabs tabs={[{ id: 'plans', label: 'Plans' }, { id: 'payouts', label: 'Payouts' }]} active={tab} onChange={(v) => setParams(v === 'payouts' ? { tab: 'payouts' } : {}, { replace: true })} />
 
     {tab === 'plans' && <Async loading={plans.loading} error={plans.error} hasData={!!plans.data} onRetry={plans.retry}>
-      {(plans.data ?? []).length === 0 ? <Card><EmptyState title="No bonus plans yet" hint="Create a plan first: a monthly set-aside (e.g. Diwali bonus), the statutory bonus, or a one-time bonus."
+      {(plans.data ?? []).length === 0 ? <Card><EmptyState title="No bonus plans yet" hint="Create a plan first: an accrued bonus (e.g. Diwali bonus), the statutory bonus, or a one-time bonus."
         action={manage ? { label: 'New plan', onClick: () => setNewPlan(true) } : undefined} /></Card>
         : <div className="bn-grid">{(plans.data ?? []).map((p) => (
           <button key={p.id} className={`card bn-card tone-${p.bonus_type.toLowerCase()} ${p.is_active ? '' : 'inactive'}`} onClick={() => nav(`/payroll/bonus/plans/${encodeId(p.id)}`)}>
             <span className="bn-card-top">
               <span className="bn-ico">{p.bonus_type === 'ACCRUAL' ? <PiggyBank size={18} /> : p.bonus_type === 'STATUTORY' ? <Sparkles size={18} /> : <Gift size={18} />}</span>
-              <span className="bn-card-title"><b>{p.name}</b><span className="small muted">{p.bonus_type_label}</span></span>
+              <span className="bn-card-title"><b>{p.name}</b><span className="small muted">{p.bonus_type === 'ACCRUAL' ? 'Accrued bonus' : p.bonus_type_label}</span></span>
               {!p.is_active && <StatusBadge status="CANCELLED" label="Inactive" />}
             </span>
             <span className="bn-fact">{planFact(p)}</span>

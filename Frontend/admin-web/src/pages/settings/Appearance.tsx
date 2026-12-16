@@ -1,51 +1,69 @@
-import { Check } from 'lucide-react';
+import { Check, Monitor, Moon, Sun } from 'lucide-react';
 import { PageHeader, Card } from '../../components/Page';
 import { sidebarColor, useTheme } from '../../core/theme';
+import type { ThemeMode } from '../../core/theme';
+import { PALETTES, THEMES } from '../../config/themes';
+import type { ThemeDef } from '../../config/themes';
 import './settings.css';
 
-/** Theme manager. A theme is a matched combination, so every card previews the combination. */
+const MODES: { value: ThemeMode; label: string; icon: typeof Sun }[] = [
+  { value: 'light', label: 'Light', icon: Sun }, { value: 'dark', label: 'Dark', icon: Moon }, { value: 'auto', label: 'Match my device', icon: Monitor },
+];
+const byId = (id: string) => THEMES.find((t) => t.id === id)!;
+
+/** Appearance: a mode (light, dark or follow the device) and a palette. Every palette has a light and a dark version. Saved in this browser. */
 export default function Appearance() {
-  const { theme, themes, setTheme, sidebarStyle, setSidebarStyle, sidebarLine, setSidebarLine } = useTheme();
-  const groups = ['Light', 'Dark'] as const;
+  const { theme, mode, setMode, palette, setPalette } = useTheme();
   return (
     <div className="appearance-page">
-      <PageHeader title="Appearance" subtitle="Choose the palette for this browser." />
+      <PageHeader title="Appearance" subtitle="How the panel looks in this browser. Other people are not affected." />
       <Card>
-        <h3>Sidebar</h3>
-        <p className="small muted">White is the default. Dark gives a deep sidebar in the palette's own colour. Match follows the palette: white for light palettes, dark for dark ones.</p>
-        <div className="segmented sidebar-appearance-options" role="group" aria-label="Sidebar appearance">
-          {([['light', 'White'], ['dark', 'Dark'], ['match', 'Match theme']] as const).map(([value, label]) => (
-            <button type="button" key={value} className={sidebarStyle === value ? 'active' : undefined}
-              aria-pressed={sidebarStyle === value} onClick={() => setSidebarStyle(value)}>{label}</button>
+        <h3>Mode</h3>
+        <div className="segmented mode-seg" role="radiogroup" aria-label="Mode">
+          {MODES.map((m) => (
+            <button type="button" key={m.value} role="radio" aria-checked={mode === m.value} className={mode === m.value ? 'active' : undefined} onClick={() => setMode(m.value)}>
+              <m.icon size={15} aria-hidden="true" />{m.label}
+            </button>
           ))}
         </div>
-        <h3 style={{ marginTop: 18 }}>Colour line</h3>
-        <p className="small muted">The thin brand-colour line at the top of the sidebar.</p>
-        <div className="segmented sidebar-appearance-options" role="group" aria-label="Sidebar colour line">
-          {([['off', 'Off'], ['still', 'Still'], ['animated', 'Animated']] as const).map(([value, label]) => (
-            <button type="button" key={value} className={sidebarLine === value ? 'active' : undefined}
-              aria-pressed={sidebarLine === value} onClick={() => setSidebarLine(value)}>{label}</button>
-          ))}
-        </div>
+        <p className="small muted" style={{ marginTop: 8 }}>{mode === 'auto' ? `Following your device: now ${theme.dark ? 'dark' : 'light'}.` : 'Each palette below has a light and a dark version; the mode decides which one you see.'}</p>
       </Card>
-      {groups.map((g) => (
-        <section key={g}>
-          <h3 className="theme-group">{g} palettes</h3>
+      <section>
+          <div className="theme-group"><h3>Colour palette</h3><span className="small muted">Previewing {theme.dark ? 'dark' : 'light'} mode.</span></div>
           <div className="theme-grid">
-            {themes.filter((t) => t.group === g).map((t) => (
-              <button key={t.id} className={`theme-card ${theme.id === t.id ? 'active' : ''}`} onClick={() => setTheme(t.id)} aria-pressed={theme.id === t.id}>
-                <div className="preview" style={{ background: t.background ?? '#f4f5f7' }}>
-                  <div className={sidebarColor(t, sidebarStyle) === '#ffffff' ? 'pv-side light' : 'pv-side'} style={{ background: sidebarColor(t, sidebarStyle), borderRight: `1px solid ${t.dark ? 'rgba(255,255,255,.12)' : '#e4e7ec'}` }}><i className="on" style={{ background: t.accent }} /><i /><i /></div>
-                  <div className="pv-main"><div className="pv-hero" style={{ background: t.accent }} /><span style={{ background: t.secondary }} /><span style={{ background: t.tertiary }} /></div>
-                </div>
-                <div className="foot"><b>{t.name}</b>{theme.id === t.id && <Check size={16} />}</div>
-                <div className="swatches"><i style={{ background: t.accent }} /><i style={{ background: t.highlight }} /><i style={{ background: t.secondary }} /><i style={{ background: t.tertiary }} /></div>
+            {PALETTES.map((p) => (
+              <button key={p.id} className={`theme-card ${palette === p.id ? 'active' : ''}`} onClick={() => setPalette(p.id)} aria-pressed={palette === p.id}>
+                <Preview t={byId(theme.dark ? p.dark : p.light)} />
+                <div className="foot"><b>{p.name}</b>{palette === p.id && <Check size={16} />}</div>
               </button>
             ))}
           </div>
-        </section>
-      ))}
-      <Card><p className="muted small">Status colours (green, amber, red) keep their meaning in every theme.</p></Card>
+      </section>
+      <p className="muted small">Status colours (green, amber, red) keep their meaning in every palette.</p>
+    </div>
+  );
+}
+
+/** A miniature of the real layout: header, sidebar with the active item, and two cards. */
+function Preview({ t }: { t: ThemeDef }) {
+  const bg = t.background ?? '#f4f5f7';
+  const side = sidebarColor(t, 'light');
+  const surface = t.dark ? 'color-mix(in srgb, #ffffff 7%, ' + bg + ')' : `color-mix(in srgb, #ffffff 90%, ${bg})`;
+  const line = t.dark ? 'rgba(255,255,255,.13)' : `color-mix(in srgb, ${t.sidebar} 16%, ${surface})`;
+  const secondarySurface = t.dark ? 'rgba(255,255,255,.08)' : `color-mix(in srgb, ${bg} 45%, ${surface})`;
+  const mark = t.gradient ? `linear-gradient(120deg, ${t.gradient[0]}, ${t.gradient[1]})` : t.accent;
+  return (
+    <div className="preview" style={{ background: bg }} aria-hidden="true">
+      <div className="pv-head" style={{ background: side, borderBottom: `1px solid ${line}` }}><i style={{ background: mark }} /><span style={{ background: line }} /></div>
+      <div className="pv-body">
+        <div className="pv-side" style={{ background: side, borderRight: `1px solid ${line}` }}>
+          <i className="on" style={{ background: mark }} /><i style={{ background: line }} /><i style={{ background: line }} /><i style={{ background: line }} />
+        </div>
+        <div className="pv-main">
+          <div className="pv-card" style={{ background: surface, borderColor: line }}><b style={{ background: mark }} /><span style={{ background: secondarySurface }} /></div>
+          <div className="pv-card" style={{ background: surface, borderColor: line }}><b style={{ background: t.highlight }} /><span style={{ background: secondarySurface }} /></div>
+        </div>
+      </div>
     </div>
   );
 }

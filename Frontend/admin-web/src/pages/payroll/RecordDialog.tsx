@@ -102,7 +102,7 @@ export function RecordDialog({ record, runStatus, canEdit, onClose, onChanged }:
           <table className="mini-table full">
             <thead><tr><th>Line</th><th>Amount</th></tr></thead>
             <tbody>
-              {lines('EARNING').map((l, i) => <tr key={`e${i}`}><td>{l.component_name}{l.component_code === 'ARREARS' && <span className="muted small"> (backdated salary change)</span>}</td><td>{fmtInr(l.amount)}</td></tr>)}
+              {lines('EARNING').map((l, i) => <tr key={`e${i}`}><td>{l.component_name}{l.component_code === 'ARREARS' && <span className="muted small"> (backdated salary change)</span>}{l.component_code === 'OFF_DAY_PAY' && <OffDayDetail d={l.calculation_details} />}</td><td>{fmtInr(l.amount)}</td></tr>)}
               {lines('LOP').map((l, i) => <tr key={`l${i}`} className="neg"><td>{l.component_name} <InfoTip>Pay cut for absent, half and unpaid days.</InfoTip></td><td>− {fmtInr(l.amount)}</td></tr>)}
               {lines('DEDUCTION').map((l, i) => <tr key={`d${i}`} className="neg"><td>{l.component_name}{(l.calculation_details as { source?: string } | undefined)?.source === 'manual' ? <span className="muted small"> (entered by you)</span> : ''}{l.calculation_details?.explanation && <div className="muted small">{l.calculation_details.explanation}</div>}</td><td>− {fmtInr(l.amount)}</td></tr>)}
             </tbody>
@@ -141,5 +141,22 @@ export function RecordDialog({ record, runStatus, canEdit, onClose, onChanged }:
         )}
       </div>
     </Modal>
+  );
+}
+
+interface OffDay { days?: { date: string; day_type: string; days: string | number; multiplier: string | number; amount: string | number }[]; skipped_for_comp_off?: { date: string; comp_off?: string }[]; per_day_rate?: string | number; explanation?: string }
+/** Extra pay for work on a weekly off / paid holiday (payslip line OFF_DAY_PAY): which days, at what rate. */
+function OffDayDetail({ d }: { d?: Record<string, unknown> }) {
+  const x = (d ?? {}) as OffDay;
+  const days = x.days ?? [];
+  const skipped = x.skipped_for_comp_off ?? [];
+  if (!days.length && !skipped.length && !x.explanation) return null;
+  const type = (t: string) => (t === 'HOLIDAY' ? 'Paid holiday' : 'Weekly off');
+  return (
+    <div className="off-detail small muted">
+      {x.explanation && <div>{x.explanation}</div>}
+      {days.length > 0 && <ul>{days.map((r) => <li key={r.date}>{fmtDate(r.date)} · {type(r.day_type)} · {num(String(r.days))} day × {num(String(r.multiplier))} = {fmtInr(String(r.amount))}</li>)}</ul>}
+      {skipped.length > 0 && <div>Not paid, taken as comp-off: {skipped.map((r) => fmtDate(r.date)).join(', ')}</div>}
+    </div>
   );
 }

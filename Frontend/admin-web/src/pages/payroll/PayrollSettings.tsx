@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { PageHeader, Card, Banner } from '../../components/Page';
 import { Async } from '../../components/EmptyState';
 import { Tabs } from '../../components/Tabs';
+import { InfoTip } from '../../components/InfoTip';
 import { Guide } from '../../components/Guide';
 import { SelectField, TextField, Toggle } from '../../components/Field';
 import { useToast } from '../../components/Toast';
 import { useApi } from '../../core/useApi';
+import { useAuth } from '../../core/auth';
+import { Plus, Trash2 } from 'lucide-react';
 import { fieldErrors } from '../../core/helpers';
 import type { FieldErrors } from '../../models/common';
 import * as svc from '../../services/payroll';
@@ -24,12 +28,17 @@ function rulesErrors(f: F): FieldErrors {
   ['absent_deduction_multiplier', 'half_day_deduction_multiplier', 'unpaid_leave_multiplier', 'overtime_rate_multiplier', 'late_deduction_multiplier'].forEach((k) => {
     if (String(f[k]).trim() === '' || !(n(k) >= 0)) e[k] = 'Enter 0 or more.';
   });
+  if (f.off_day_extra_pay_enabled === true) ['off_day_weekly_off_multiplier', 'off_day_holiday_multiplier'].forEach((k) => {
+    if (!(n(k) >= 0.5 && n(k) <= 5)) e[k] = 'Enter a number from 0.5 to 5.';
+  });
   if (!(n('standard_work_hours_per_day') > 0)) e.standard_work_hours_per_day = 'Enter more than 0 hours.';
   return e;
 }
 
 /** Payroll → Settings. Two tabs: Pay rules (settings/) and Statutory (statutory-settings/). */
 export default function PayrollSettings() {
+  const { canAny } = useAuth();
+  const acct = canAny(['payroll.finalize', 'settings.manage']);
   const [tab, setTab] = useState('rules');
   // Both tabs stay mounted once opened, so switching tabs never throws away unsaved changes.
   const [seen, setSeen] = useState<string[]>(['rules']);
@@ -40,9 +49,10 @@ export default function PayrollSettings() {
   return (
     <div className="page payroll-page">
       <PageHeader title="Payroll settings" subtitle="Set these once. They decide how every payslip is calculated." />
-      <Tabs tabs={[{ id: 'rules', label: label('rules', 'Pay rules') }, { id: 'statutory', label: label('statutory', 'PF, ESI, PT & other deductions') }]} active={tab} onChange={open} />
+      <Tabs tabs={[{ id: 'rules', label: label('rules', 'Pay rules') }, { id: 'statutory', label: label('statutory', 'PF, ESI, PT & other deductions') }, ...(acct ? [{ id: 'accounting', label: label('accounting', 'Accounting ledgers') }] : [])]} active={tab} onChange={open} />
       <div style={{ marginTop: 16 }}>
         <div hidden={tab !== 'rules'}><Rules onDirty={mark('rules')} /></div>
+        {acct && seen.includes('accounting') && <div hidden={tab !== 'accounting'}><Accounting onDirty={mark('accounting')} /></div>}
         {seen.includes('statutory') && <div hidden={tab !== 'statutory'}><Statutory onDirty={mark('statutory')} /></div>}
       </div>
     </div>
@@ -70,7 +80,7 @@ function Rules({ onDirty }: { onDirty: (dirty: boolean) => void }) {
     if (Object.keys(e).length) { toast.err('Please correct the highlighted fields.'); return; }
     setBusy(true);
     const body: Record<string, unknown> = {};
-    Object.entries(f).forEach(([k, v]) => { if (['currency'].includes(k)) return; body[k] = NUM.includes(k) && k.endsWith('_day') ? Number(v) : v; });
+    Object.entries(f).forEach(([k, v]) => { if (['currency', 'comp_off_enabled', 'updated_at'].includes(k)) return; body[k] = NUM.includes(k) && k.endsWith('_day') ? Number(v) : v; });
     const r = await svc.settingsSave(body);
     setBusy(false); toast.result(r);
     if (r.ok) d.reload(); else setErrs(fieldErrors(r));
@@ -156,10 +166,27 @@ function Rules({ onDirty }: { onDirty: (dirty: boolean) => void }) {
               onChange={set('adjust_late_with_overtime')}
               hint="Net recorded minutes across the pay period before applying the late deduction and overtime pay switches." />
             {errs.adjust_late_with_overtime && <span className="err" role="alert">{errs.adjust_late_with_overtime}</span>}
-            <Toggle label="Weekly-off work offsets absent days" checked={f.weekly_off_work_adjustment_enabled === true}
+            <Toggle label="Offset absent days with weekly-off work" checked={f.weekly_off_work_adjustment_enabled === true}
               onChange={set('weekly_off_work_adjustment_enabled')}
-              hint="A weekly off worked as Present credits one day. A Half Day credits 0.5. The credit applies only to days marked Absent." />
+              disabled={f.off_day_extra_pay_enabled === true || f.comp_off_enabled === true}
+              hint={f.off_day_extra_pay_enabled === true || f.comp_off_enabled === true ? 'Turn off extra pay / comp-off first.' : 'A weekly off worked as Present credits one day. A Half Day credits 0.5. The credit applies only to days marked Absent.'}
+              info="This and the two options below are three ways to treat work on an off day. Offset can only be used on its own: it cannot be on together with extra pay or comp-off." />
             {errs.weekly_off_work_adjustment_enabled && <span className="err" role="alert">{errs.weekly_off_work_adjustment_enabled}</span>}
+            <Toggle label="Extra pay for work on weekly offs and holidays" checked={f.off_day_extra_pay_enabled === true}
+              onChange={set('off_day_extra_pay_enabled')}
+              disabled={f.weekly_off_work_adjustment_enabled === true}
+              hint={f.weekly_off_work_adjustment_enabled === true ? 'Turn off "Offset absent days" first.' : 'Pays every day worked on a weekly off or paid holiday, worked out from attendance. No request or approval needed.'}
+              info="Appears on the payslip as the line OFF_DAY_PAY (taxable, not part of the PF / ESI wage base). A day with a pending or approved comp-off request is not paid. Can be on together with comp-off." />
+            {errs.off_day_extra_pay_enabled && <span className="err" role="alert">{errs.off_day_extra_pay_enabled}</span>}
+            {f.off_day_extra_pay_enabled === true && (
+              <div className="form-2">
+                <TextField label="Weekly off rate" kind="decimal" value={s('off_day_weekly_off_multiplier')} onChange={set('off_day_weekly_off_multiplier')} error={errs.off_day_weekly_off_multiplier} hint="× one day's pay (0.5 to 5)"
+                  info="1 = one extra day's pay on top of the salary. 2 = double." />
+                <TextField label="Paid holiday rate" kind="decimal" value={s('off_day_holiday_multiplier')} onChange={set('off_day_holiday_multiplier')} error={errs.off_day_holiday_multiplier} hint="× one day's pay (0.5 to 5)"
+                  info="Applies to days worked on a paid holiday. An unpaid holiday counts as a normal working day." />
+              </div>
+            )}
+            <div className="small muted">Comp-off (a day off in return) is {f.comp_off_enabled === true ? 'on' : 'off'}. Change it in <Link to="/attendance-settings" className="link">Attendance settings</Link>.</div>
             <p className="small muted">Finalized runs keep their saved calculation. Reopen and regenerate a run to apply the current settings.</p>
           </div>
         </Card>
@@ -279,6 +306,86 @@ function Statutory({ onDirty }: { onDirty: (dirty: boolean) => void }) {
           )}
         </Card>
         <SaveBar dirty={saved.dirty} busy={busy} onSave={() => void save()} onDiscard={() => { if (saved.original) setF(saved.original); setErrs({}); }} />
+      </div>
+    </Async>
+  );
+}
+
+/** Batch 49: ledger names used by the accounting export (Payroll -> a run -> Accounting export). */
+function Accounting({ onDirty }: { onDirty: (dirty: boolean) => void }) {
+  const toast = useToast();
+  const d = useApi(() => svc.accountingSettingsGet(), []);
+  const [prefix, setPrefix] = useState('');
+  const [ledgers, setLedgers] = useState<Record<string, string>>({});
+  const [comps, setComps] = useState<{ code: string; ledger: string }[]>([]);
+  const [errs, setErrs] = useState<FieldErrors>({});
+  const [busy, setBusy] = useState(false);
+  const form = { prefix, ledgers, comps };
+  const saved = useUnsaved(d.data ? form : null);
+  useEffect(() => { onDirty(saved.dirty); }, [saved.dirty, onDirty]);
+  useEffect(() => {
+    if (!d.data) return;
+    const l = Object.fromEntries(d.data.ledgers.map((x) => [x.head, x.ledger === x.default ? '' : x.ledger]));
+    const c = Object.entries(d.data.component_ledgers ?? {}).map(([code, ledger]) => ({ code, ledger }));
+    setPrefix(d.data.voucher_prefix ?? ''); setLedgers(l); setComps(c); saved.reset({ prefix: d.data.voucher_prefix ?? '', ledgers: l, comps: c });
+  }, [d.data]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function save() {
+    if (!d.data) return;
+    const e: FieldErrors = {};
+    const codes = comps.map((c) => c.code.trim()).filter(Boolean);
+    if (new Set(codes).size !== codes.length) e.component_ledgers = 'Each component can be listed once.';
+    comps.forEach((c, i) => { if (c.code.trim() && !c.ledger.trim()) e[`c${i}`] = 'Enter a ledger name, or remove the row.'; });
+    setErrs(e); if (Object.keys(e).length) return;
+    // empty name = back to default / remove; so send every head, and every code that was there before as empty when removed
+    const compBody: Record<string, string> = {};
+    Object.keys(d.data.component_ledgers ?? {}).forEach((k) => { compBody[k] = ''; });
+    comps.forEach((c) => { if (c.code.trim()) compBody[c.code.trim()] = c.ledger.trim(); });
+    setBusy(true);
+    const r = await svc.accountingSettingsSave({ voucher_prefix: prefix.trim(), ledgers: Object.fromEntries(Object.entries(ledgers).map(([k, v]) => [k, v.trim()])), component_ledgers: compBody });
+    setBusy(false); toast.result(r);
+    if (r.ok) d.reload(); else setErrs(fieldErrors(r));
+  }
+  const known = (d.data?.known_component_codes ?? []).filter((k) => !comps.some((c) => c.code === k));
+
+  return (
+    <Async loading={d.loading} error={d.error} hasData={!!d.data} onRetry={d.retry}>
+      <div className="stack">
+        <Guide title="What these names do">
+          <ul>
+            <li>They are the ledger names written into the accounting journal of each pay run (Excel, CSV and Tally file).</li>
+            <li>Leave a name empty to use the default shown in grey. For Tally, the ledgers must exist there with exactly these names.</li>
+          </ul>
+        </Guide>
+        <Card>
+          <h3>Voucher</h3>
+          <div className="form-3"><TextField label="Voucher number prefix" value={prefix} onChange={setPrefix} error={errs.voucher_prefix} maxLength={12} hint="Vouchers look like PREFIX/2026-01/12." /></div>
+        </Card>
+        <Card>
+          <h3>Ledgers</h3>
+          <div className="form-2" style={{ marginTop: 12 }}>
+            {d.data?.ledgers.map((x) => <TextField key={x.head} label={x.label} placeholder={x.default} value={ledgers[x.head] ?? ''} onChange={(v) => setLedgers((p) => ({ ...p, [x.head]: v }))} error={errs[`ledgers.${x.head}`] ?? errs[x.head]} />)}
+          </div>
+        </Card>
+        <Card>
+          <h3>Component ledgers <InfoTip>Give a salary component its own ledger, for example Overtime or Staff Loans. Components not listed here go to the general ledger above.</InfoTip></h3>
+          {errs.component_ledgers && <span className="err" role="alert">{errs.component_ledgers}</span>}
+          <div className="stack-sm" style={{ marginTop: 12 }}>
+            {comps.length === 0 && <div className="muted small">No component has its own ledger.</div>}
+            {comps.map((c, i) => (
+              <div key={i} className="form-2" style={{ alignItems: 'end', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1.4fr) auto' }}>
+                <TextField label="Component code" value={c.code} onChange={(v) => setComps((p) => p.map((x, j) => (j === i ? { ...x, code: v.toUpperCase() } : x)))} />
+                <TextField label="Ledger name" value={c.ledger} onChange={(v) => setComps((p) => p.map((x, j) => (j === i ? { ...x, ledger: v } : x)))} error={errs[`c${i}`]} />
+                <button type="button" className="btn btn-sm" aria-label="Remove row" onClick={() => setComps((p) => p.filter((_, j) => j !== i))}><Trash2 size={14} /></button>
+              </div>
+            ))}
+            <div className="row-actions">
+              <button type="button" className="btn btn-sm" onClick={() => setComps((p) => [...p, { code: '', ledger: '' }])}><Plus size={14} /> Add component</button>
+              {known.slice(0, 8).map((k) => <button key={k} type="button" className="btn btn-sm" onClick={() => setComps((p) => [...p, { code: k, ledger: '' }])}>+ {k}</button>)}
+            </div>
+          </div>
+        </Card>
+        <SaveBar dirty={saved.dirty} busy={busy} onSave={() => void save()} onDiscard={() => { if (saved.original) { setPrefix(saved.original.prefix); setLedgers(saved.original.ledgers); setComps(saved.original.comps); } setErrs({}); }} />
       </div>
     </Async>
   );

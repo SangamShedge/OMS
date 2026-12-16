@@ -24,10 +24,10 @@ body { background: var(--workspace-bg, var(--bg)); }
 .sidebar-search button:hover { background: var(--sidebar-active); }
 .sidebar-search-mini { margin: 8px auto; width: 36px; height: 36px; color: var(--sidebar-text); }
 .sidebar-search-empty { padding: 12px; color: var(--sidebar-text); }
-.nav-block[data-group='People']:not(.current) .gi { color: #167868; background: #dcf5ef; }
-.nav-block[data-group='Attendance']:not(.current) .gi { color: #345697; background: #e8efff; }
-.nav-block[data-section='Business']:not(.current) .gi { color: #7153a1; background: #eee8fa; }
-.nav-block[data-section='Admin']:not(.current) .gi { color: #875211; background: #f9eed9; }
+.nav-block[data-group='People']:not(.current) .gi { color: var(--tone-teal-fg); background: var(--tone-teal-bg); }
+.nav-block[data-group='Attendance']:not(.current) .gi { color: var(--tone-blue-fg); background: var(--tone-blue-bg); }
+.nav-block[data-section='Business']:not(.current) .gi { color: var(--tone-violet-fg); background: var(--tone-violet-bg); }
+.nav-block[data-section='Admin']:not(.current) .gi { color: var(--tone-amber-fg); background: var(--tone-amber-bg); }
 .account-menu { width: min(255px, calc(100vw - 24px)); }
 .account-menu-heading { display: flex; align-items: center; gap: 9px; padding: 9px; overflow-wrap: anywhere; }
 .account-menu-separator { height: 1px; margin: 5px 4px; background: var(--border); }

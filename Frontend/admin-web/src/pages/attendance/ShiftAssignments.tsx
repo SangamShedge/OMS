@@ -41,6 +41,12 @@ export default function ShiftAssignments() {
   const [shiftId, setShiftId] = useState('');
   const [from, setFrom] = useState(today);
   const [to, setTo] = useState('');
+  const employeeAssignments = useApi(() => mode === 'one' && !editing && empId
+    ? svc.assignList({ employee_id: Number(empId) })
+    : Promise.resolve({ ok: true, message: '', data: [] as ShiftAssignment[] } as ApiResult<ShiftAssignment[]>), [mode, editing?.id, empId]);
+  const overlapping = !editing && mode === 'one' ? (employeeAssignments.data ?? []).find((a) => from && a.effective_from <= (to || '9999-12-31') && (!a.effective_to || a.effective_to >= from)) : undefined;
+  const priorDay = from ? apiDate(new Date(new Date(`${from}T12:00:00`).getTime() - 86400000)) : '';
+  const nextStart = overlapping ? apiDate(new Date(new Date(`${overlapping.effective_from}T12:00:00`).getTime() + 86400000)) : '';
   // pattern form
   const [steps, setSteps] = useState<{ shift: string; days: string }[]>([{ shift: '', days: '7' }, { shift: '', days: '7' }]);
   const [reps, setReps] = useState('1');
@@ -63,13 +69,23 @@ export default function ShiftAssignments() {
     if (!editing && !empId) e.employee = 'Choose an employee.';
     if (!shiftId) e.shift = 'Choose a shift.';
     if (!from) e.effective_from = 'Choose a start date.';
+    if (!editing && from && nextStart && from < nextStart) e.effective_from = `Choose ${fmtDate(nextStart)} or a later start date.`;
     if (from && to && to < from) e.effective_to = 'End date cannot be before the start date.';
+    if (overlapping) e.effective_from = `End the existing ${overlapping.shift_name} assignment first.`;
     setErrs(e); if (Object.keys(e).length) return;
     setBusy(true);
     const r = editing
       ? await svc.assignUpdate(editing.id, { shift: Number(shiftId), effective_from: from, effective_to: to || null })
       : await svc.assignCreate({ employee: Number(empId), shift: Number(shiftId), effective_from: from, effective_to: to || null });
     await finish(r);
+  }
+  async function endExisting() {
+    if (!overlapping || !priorDay || priorDay < overlapping.effective_from) return;
+    setBusy(true);
+    const r = await svc.assignUpdate(overlapping.id, { effective_to: priorDay });
+    setBusy(false);
+    toast.result(r);
+    if (r.ok) { setErrs({}); await employeeAssignments.reload(); void list.reload(); }
   }
   async function saveBulk() {
     const e: FieldErrors = {};
@@ -135,16 +151,29 @@ export default function ShiftAssignments() {
       </Card>
 
       <Modal open={mode === 'one'} title={editing ? 'Edit assignment' : 'Assign shift'} onClose={() => setMode(null)} width={520}
-        footer={<>{cancel}<button className="btn btn-primary" disabled={busy} onClick={saveOne}>{busy ? 'Saving…' : 'Save'}</button></>}>
+        footer={editing ? <>{cancel}<button className="btn btn-primary" disabled={busy} onClick={saveOne}>{busy ? 'Saving…' : 'Save'}</button></> : cancel}>
         <div className="stack">
           {editing ? <TextField label="Employee" value={`${editing.employee_name} (${editing.employee_code})`} onChange={() => undefined} disabled />
             : <EmployeeSelect value={empId} onChange={setEmpId} required error={errs.employee} />}
           <SelectField label="Shift" value={shiftId} onChange={setShiftId} options={shiftOptions} required error={errs.shift} />
           <div className="two-col">
-            <DateField label="From" value={from} onChange={setFrom} required error={errs.effective_from} />
+            <DateField label="From" value={from} onChange={setFrom} min={!editing ? nextStart || undefined : undefined} required error={errs.effective_from} />
             <DateField label="To" value={to} onChange={setTo} min={from} error={errs.effective_to} hint="Empty = open-ended." />
           </div>
-          <div className="muted small">An employee cannot have two overlapping assignments. To change a shift from a date, end the old assignment first, then add the new one.</div>
+          {overlapping && priorDay < overlapping.effective_from && <Banner kind="error">
+            <b>Cannot end this shift for {fmtDate(from)}.</b> The existing assignment starts {fmtDate(overlapping.effective_from)}, so it has no earlier day to end on. Select {fmtDate(nextStart)} or a later start date for the new shift, or edit the existing assignment. Different shift hours on the same day still overlap.
+          </Banner>}
+          {!editing && <div className="as-steps" aria-label="Shift change steps">
+            <div className={overlapping ? 'active' : 'done'}>
+              <span>1. {overlapping ? `End ${overlapping.shift_name} on ${fmtDate(priorDay)}` : 'No overlapping shift to end'}</span>
+              {overlapping && <button className="btn btn-sm" type="button" disabled={busy || !from || priorDay < overlapping.effective_from} onClick={() => void endExisting()}>{busy ? 'Ending…' : 'End existing shift'}</button>}
+            </div>
+            <div className={!overlapping ? 'active' : ''}>
+              <span>2. Assign new shift from {from ? fmtDate(from) : 'selected date'}</span>
+              <button className="btn btn-primary btn-sm" type="button" disabled={busy || employeeAssignments.loading || !!overlapping || !empId || !shiftId || !from} onClick={() => void saveOne()}>{busy && !overlapping ? 'Assigning…' : 'Assign new shift'}</button>
+            </div>
+          </div>}
+          {overlapping && priorDay >= overlapping.effective_from && <div className="muted small">Existing attendance after the proposed end date may prevent closing this assignment.</div>}
         </div>
       </Modal>
 

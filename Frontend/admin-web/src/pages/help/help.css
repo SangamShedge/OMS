@@ -73,28 +73,28 @@
 .help-overdue { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 99px; background: var(--danger-soft); color: var(--danger); }
 /* status chips */
 .sp-chip { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 1px 8px; border-radius: 99px; }
-.sp-open { background: #eef1f5; color: #475569; }
-.sp-in_progress { background: #e8efff; color: #345697; }
-.sp-waiting_on_customer { background: #f9eed9; color: #875211; }
-.sp-resolved { background: #e1f5e8; color: #1d7a46; }
+.sp-open { background: var(--tone-slate-bg); color: var(--tone-slate-fg); }
+.sp-in_progress { background: var(--tone-blue-bg); color: var(--tone-blue-fg); }
+.sp-waiting_on_customer { background: var(--tone-amber-bg); color: var(--tone-amber-fg); }
+.sp-resolved { background: var(--tone-green-bg); color: var(--tone-green-fg); }
 .sp-closed { background: #334155; color: #fff; }
 /* new ticket */
 .sp-prio { display: flex; gap: 8px; flex-wrap: wrap; }
-.sp-prio-opt { padding: 7px 14px; border-radius: 9px; border: 1px solid var(--border); background: #fff; font: inherit; font-weight: 600; font-size: 13px; cursor: pointer; }
+.sp-prio-opt { padding: 7px 14px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface); font: inherit; font-weight: 600; font-size: 13px; cursor: pointer; }
 .sp-prio-opt.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
 .sp-prio-opt.sp-p-urgent.on { border-color: #b42318; background: #fde8e8; color: #b42318; }
 .sp-file { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; margin-top: 6px; }
 .sp-file .ellipsis { flex: 1; }
 /* ticket conversation */
 .sp-thread { display: flex; flex-direction: column; gap: 12px; }
-.sp-msg { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: #fff; max-width: 92%; }
-.sp-msg.mine { align-self: flex-end; background: #f8fafc; }
+.sp-msg { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); max-width: 92%; }
+.sp-msg.mine { align-self: flex-end; background: var(--surface-2); }
 .sp-msg.support { align-self: flex-start; background: color-mix(in srgb, var(--accent) 6%, #fff); border-color: color-mix(in srgb, var(--accent) 25%, var(--border)); }
 .sp-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
 .sp-badge { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff; }
 .sp-body { white-space: pre-wrap; font-size: 13.5px; line-height: 1.55; }
 .sp-files { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.sp-file-link { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 7px; border: 1px solid var(--border); background: #fff; font-size: 12.5px; }
+.sp-file-link { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface); font-size: 12.5px; }
 .sp-stars { display: flex; gap: 4px; }
 .sp-stars button { border: 0; background: transparent; padding: 2px; cursor: pointer; }
 .sp-stars svg { color: #cbd5e1; }

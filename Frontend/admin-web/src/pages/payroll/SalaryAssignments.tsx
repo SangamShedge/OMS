@@ -1,5 +1,6 @@
+import { ImportDialog } from '../imports/ImportDialog';
 import { useMemo, useState } from 'react';
-import { Layers, Pencil, Plus, Repeat, XCircle } from 'lucide-react';
+import { Layers, Pencil, Plus, Repeat, XCircle, Upload } from 'lucide-react';
 import { PageHeader, Card, Banner } from '../../components/Page';
 import { Async } from '../../components/EmptyState';
 import { DataTable } from '../../components/DataTable';
@@ -27,6 +28,7 @@ export default function SalaryAssignments() {
   const toast = useToast();
   const { can } = useAuth();
   const canEdit = can('salary.assign');
+  const [importing, setImporting] = useState(false);
   const [emp, setEmp] = useState('');
   const [view, setView] = useState('current');
   const list = useApi(() => svc.assignmentList({ employee_id: emp ? Number(emp) : undefined, as_of_date: view === 'current' ? today : undefined }), [emp, view]);
@@ -57,6 +59,7 @@ export default function SalaryAssignments() {
       <PageHeader title="Salary assignments" subtitle="Who is paid on which salary structure."
         actions={canEdit ? <>
           {picked.length > 0 && <button className="btn" onClick={() => { setCloseOn(''); setCloseErr({}); setClosing(true); }}><XCircle size={16} /> End {picked.length} selected</button>}
+          <button className="btn" onClick={() => setImporting(true)} disabled={noStructures}><Upload size={16} /> Import salaries</button>
           <button className="btn" onClick={() => setDialog('bulk')} disabled={noStructures}><Layers size={16} /> Assign to many</button>
           <button className="btn btn-primary" onClick={() => setDialog('one')} disabled={noStructures}><Plus size={16} /> Assign salary</button>
         </> : undefined} />
@@ -104,6 +107,7 @@ export default function SalaryAssignments() {
           <DateField label="Last day on this salary" value={closeOn} onChange={setCloseOn} required error={closeErr.effective_to} />
         </div>
       </Modal>
+      {importing && <ImportDialog kind="SALARY" onClose={() => setImporting(false)} onFinished={() => list.reload()} />}
     </div>
   );
 }

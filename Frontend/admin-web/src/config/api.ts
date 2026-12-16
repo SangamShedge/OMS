@@ -52,7 +52,7 @@ export const EP = {
   myProfileUpdate: 'accounts/my-profile/update/',
   // accounts: organization
   myOrganizations: 'accounts/organization/my-organizations/',
-  orgList: 'accounts/organization/list/', orgDetail: 'accounts/organization/detail/', orgDeactivate: 'accounts/organization/deactivate/',
+  orgList: 'accounts/organization/list/', orgDetail: 'accounts/organization/detail/', orgDeactivate: 'accounts/organization/deactivate/', orgStatus: 'accounts/organization/status/', orgStatusRequest: 'accounts/organization/status-request/', orgStatusRequestCancel: 'accounts/organization/status-request/cancel/',
   organizationUpdate: 'accounts/organization/update/',
   // accounts: branches
   branchList: 'accounts/branch/list/',
@@ -76,6 +76,13 @@ export const EP = {
   employeeReactivate: 'employees/reactivate/',
   employeeDocUpload: 'employees/document/upload/',
   employeeDocDelete: 'employees/document/delete/',
+  employeeDocUpdate: 'employees/document/update/', employeeDocTypes: 'employees/document/types/', employeeDocExpiring: 'employees/document/expiring/',
+  employeePhotoReset: 'employees/photo/reset/', changeReqList: 'employees/change-requests/list/', changeReqReview: 'employees/change-requests/review/',
+  employeeJobChange: 'employees/job-change/', employeeHistory: 'employees/history/', employeeEndingSoon: 'employees/ending-soon/', employeeCertificate: 'employees/certificate/',
+  employeeResendLogin: 'employees/resend-login/',
+  // batch 51: data import
+  importTemplate: 'imports/templates/', importPreview: 'imports/preview/', importConfirm: 'imports/confirm/', importCancel: 'imports/cancel/',
+  importList: 'imports/list/', importDetail: 'imports/detail/', importResultFile: 'imports/result-file/',
   departmentList: 'employees/department/list/',
   departmentCreate: 'employees/department/create/',
   departmentUpdate: 'employees/department/update/',
@@ -124,6 +131,8 @@ export const EP = {
   leaveAppList: 'leave/applications/list/',
   leaveAppReview: 'leave/applications/review/',
   leaveAppCreateFor: 'leave/applications/create-for/',
+  myAttendance: 'attendance/my-attendance/', myLeaveBalances: 'leave/balances/my/', myLeaveApps: 'leave/applications/my/', myLeaveCreate: 'leave/applications/create/', myLeaveCancel: 'leave/applications/cancel/my/',
+  myPayslips: 'payroll/my/payslips/', myPayslipDownload: 'payroll/my/payslips/download/',
   leaveAppCancel: 'leave/applications/cancel/organization/',
   leaveTxnList: 'leave/transactions/list/',
   // calendar
@@ -188,7 +197,7 @@ export const EP = {
   myProjects: 'projects/my-projects/', myProjectsHead: 'projects/my-projects-as-head/', myProjectDetail: 'projects/my-project-detail/',
   myTasks: 'projects/task/my-tasks/',
   taskCreate: 'projects/task/create/', taskList: 'projects/task/list/', taskDetail: 'projects/task/detail/', taskUpdate: 'projects/task/update/',
-  taskStatus: 'projects/task/status-update/', taskDeactivate: 'projects/task/deactivate/',
+  taskStatus: 'projects/task/status-update/', taskRate: 'projects/task/rate/', taskDeactivate: 'projects/task/deactivate/',
   // expenses
   expenseCreate: 'expenses/create/', expenseList: 'expenses/list/', expenseDetail: 'expenses/detail/', expenseUpdate: 'expenses/update/', expenseDeactivate: 'expenses/deactivate/',
   recurringCreate: 'expenses/recurring/create/', recurringList: 'expenses/recurring/list/', recurringDetail: 'expenses/recurring/detail/',
@@ -250,6 +259,14 @@ export const EP = {
   taxProofReview: 'tax/proofs/review/', taxRegimeSet: 'tax/regime/set/', taxWorksheet: 'tax/worksheet/',
   taxStatement: 'tax/statement/', taxForm138: 'tax/form138/',
   // batch 31: statutory returns from a pay run
+  payrollVariance: 'payroll/reports/variance/', accountingJournal: 'payroll/accounting/journal/', accountingSettings: 'payroll/accounting/settings/',
+  perfSettings: 'performance/settings/', perfCycleList: 'performance/cycles/list/', perfCycleSave: 'performance/cycles/save/', perfCycleActivate: 'performance/cycles/activate/', perfCycleClose: 'performance/cycles/close/',
+  perfReviewList: 'performance/reviews/list/', perfReviewDetail: 'performance/reviews/detail/', perfReviewTeam: 'performance/reviews/team/', perfReviewManager: 'performance/reviews/manager/',
+  perfFinalize: 'performance/reviews/finalize/', perfSendBack: 'performance/reviews/send-back/', perfGoalSave: 'performance/goals/save/', perfGoalDelete: 'performance/goals/delete/', perfReport: 'performance/report/',
+  engSettings: 'engagement/settings/', engSurveyList: 'engagement/surveys/list/', engSurveySave: 'engagement/surveys/save/', engSurveyPublish: 'engagement/surveys/publish/', engSurveyClose: 'engagement/surveys/close/',
+  engSurveyDelete: 'engagement/surveys/delete/', engSurveyResults: 'engagement/surveys/results/', engRecList: 'engagement/recognition/list/', engRecHide: 'engagement/recognition/hide/', engRecReport: 'engagement/recognition/report/',
+  preboardingSend: 'recruitment/applicant/preboarding/send/', criteriaList: 'recruitment/interview-criteria/list/', criteriaSave: 'recruitment/interview-criteria/save/', scorecardSubmit: 'recruitment/interviews/scorecard/',
+  referralSettings: 'recruitment/referrals/settings/', referralList: 'recruitment/referrals/list/', referralReview: 'recruitment/referrals/review/',
   pfEcr: 'payroll/statutory/reports/pf-ecr/', esiReturn: 'payroll/statutory/reports/esi/',
   ptReturn: 'payroll/statutory/reports/pt/', lwfReturn: 'payroll/statutory/reports/lwf/',
   // batch 31: exits and full & final settlement (exits app)

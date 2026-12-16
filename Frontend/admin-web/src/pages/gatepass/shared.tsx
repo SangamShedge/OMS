@@ -15,7 +15,7 @@ import * as svc from '../../services/gatepass';
 export function PassStatus({ pass }: { pass: Pick<GatePass, 'status' | 'status_display' | 'overdue'> }) {
   if (pass.status === 'OUT' && pass.overdue) return <ToneBadge tone="bad">Out · overdue</ToneBadge>;
   const tone = ({ PENDING: 'pending', APPROVED: 'info', OUT: 'info', CLOSED: 'good', REJECTED: 'bad' } as const)[pass.status as 'PENDING'] ?? 'neutral';
-  return <span className={`badge ${tone}`} style={pass.status === 'OUT' ? { background: 'rgba(124,58,237,.12)', color: '#7c3aed' } : undefined}>{pass.status_display}</span>;
+  return <span className={`badge ${tone}`} style={pass.status === 'OUT' ? { background: 'var(--tone-violet-bg)', color: 'var(--tone-violet-fg)' } : undefined}>{pass.status_display}</span>;
 }
 
 export const passTimes = (p: GatePass) =>

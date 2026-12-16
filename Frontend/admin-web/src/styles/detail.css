@@ -14,33 +14,33 @@
 
 /* ---- at a glance tiles ---- */
 .glance-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
-.glance { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: #fff; border: 1px solid var(--border); border-radius: 10px; position: relative; overflow: hidden; }
+.glance { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; position: relative; overflow: hidden; }
 .glance::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--tone-c); }
 .glance-ico { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--tone-bg); color: var(--tone-c); flex: none; }
 .glance > div { display: flex; flex-direction: column; min-width: 0; }
 .glance-label { font-size: 12px; color: var(--muted); }
 .glance-value { font-family: var(--font-display); font-size: 18px; font-weight: 700; line-height: 1.25; }
 .glance-hint { font-size: 12px; color: var(--muted); }
-.tone-blue { --tone-c: #345697; --tone-bg: #e8efff; }
-.tone-rose { --tone-c: #a23b55; --tone-bg: #fbe7ec; }
-.tone-amber { --tone-c: #875211; --tone-bg: #f9eed9; }
-.tone-green { --tone-c: #1d7a46; --tone-bg: #e1f5e8; }
+.tone-blue { --tone-c: var(--tone-blue-fg); --tone-bg: var(--tone-blue-bg); }
+.tone-rose { --tone-c: var(--tone-rose-fg); --tone-bg: var(--tone-rose-bg); }
+.tone-amber { --tone-c: var(--tone-amber-fg); --tone-bg: var(--tone-amber-bg); }
+.tone-green { --tone-c: var(--tone-green-fg); --tone-bg: var(--tone-green-bg); }
 
 
-.tone-teal { --tone-c: #17746f; --tone-bg: #dcf3f1; }
-.tone-violet { --tone-c: #6243a8; --tone-bg: #eee8fb; }
-.tone-slate { --tone-c: #475569; --tone-bg: #eef1f5; }
+.tone-teal { --tone-c: var(--tone-teal-fg); --tone-bg: var(--tone-teal-bg); }
+.tone-violet { --tone-c: var(--tone-violet-fg); --tone-bg: var(--tone-violet-bg); }
+.tone-slate { --tone-c: var(--tone-slate-fg); --tone-bg: var(--tone-slate-bg); }
 .info-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .info-grid.cols-1 { grid-template-columns: 1fr; }
 .info-section p { margin: 0; }
 
 /* ---- detail page hero ---- */
 .detail-hero { padding: 0 !important; overflow: hidden; }
-.detail-hero-main { display: flex; align-items: center; gap: 16px; padding: 20px 22px; background: linear-gradient(180deg, color-mix(in srgb, var(--tone-c) 6%, #fff) 0%, #fff 100%); }
+.detail-hero-main { display: flex; align-items: center; gap: 16px; padding: 20px 22px; background: linear-gradient(180deg, color-mix(in srgb, var(--tone-c) 6%, var(--surface)) 0%, var(--surface) 100%); }
 .detail-hero-ico { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; background: var(--tone-bg); color: var(--tone-c); flex: none; }
 .detail-hero-id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .detail-hero-id h1 { font-size: 22px; line-height: 1.25; margin: 0; overflow-wrap: anywhere; }
-.detail-hero-sub { color: #475569; font-size: 14px; }
+.detail-hero-sub { color: var(--muted); font-size: 14px; }
 .detail-hero-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 2px; }
 .detail-hero-actions { display: flex; gap: 8px; align-self: flex-start; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
 .detail-hero-actions:empty { display: none; }
@@ -69,4 +69,4 @@
 .holder-card > div { display: flex; flex-direction: column; gap: 2px; }
 .card.flush > .card-head { padding: 14px 16px 10px; border-bottom: 1px solid var(--border); }
 .card.flush > .card-head h3 { margin: 0; }
-.tag-code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 12px; padding: 1px 7px; border-radius: 5px; background: #f1f5f9; color: #334155; border: 1px solid var(--border); }
+.tag-code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 12px; padding: 1px 7px; border-radius: 5px; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }

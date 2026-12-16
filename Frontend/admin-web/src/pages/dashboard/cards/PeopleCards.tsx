@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom';
+import { useCanOpen } from '../../../core/canOpen';
 import { ArrowRight, LogIn, LogOut } from 'lucide-react';
 import { ToneBadge } from '../../../components/Badge';
 import { fmtDate } from '../../../core/format';
@@ -33,7 +34,8 @@ export function TrendCard({ chart, failed }: { chart?: ApiChartData; failed?: bo
 
 /** Leave requests and attendance corrections that wait for this user, each with a shortcut. */
 export function ApprovalsCard({ a, failed }: { a?: Approvals; failed?: boolean }) {
-  const nav = useNavigate();
+  const nav = useNavigate(); const canOpen = useCanOpen();
+  const dest = (to: string) => (canOpen(to) ? to : '/approvals');
   const sections = a ? ([
     a.leave && { key: 'leave', label: 'Leave requests', count: a.leave.count, to: '/leave/applications', rows: a.leave.latest.map((x) => ({ id: x.id, main: x.employee, sub: `${x.leave_type} · ${fmtDate(x.from)}${x.to !== x.from ? ` – ${fmtDate(x.to)}` : ''} · ${x.days}d` })) },
     a.attendance_corrections && { key: 'corr', label: 'Attendance corrections', count: a.attendance_corrections.count, to: '/attendance/corrections', rows: a.attendance_corrections.latest.map((x) => ({ id: x.id, main: x.employee, sub: `${fmtDate(x.work_date)} · ${nice(x.field)}` })) },
@@ -43,7 +45,7 @@ export function ApprovalsCard({ a, failed }: { a?: Approvals; failed?: boolean }
     <Panel title="Waiting for your approval" failed={failed}>
       {a && (nothing ? <div className="muted small">All clear. Nothing is waiting for you.</div> : sections.map((s) => (
         <div key={s.key} className="appr-sec">
-          <button type="button" className="appr-head" onClick={() => nav(s.to)}><span>{s.label}</span><ToneBadge tone={s.count ? 'pending' : 'neutral'}>{s.count}</ToneBadge></button>
+          <button type="button" className="appr-head" onClick={() => nav(dest(s.to))}><span>{s.label}</span><ToneBadge tone={s.count ? 'pending' : 'neutral'}>{s.count}</ToneBadge></button>
           <div className="mini-list">{s.rows.map((r) => <div className="mini-row static" key={r.id}><span className="mini-main"><b>{r.main}</b><small>{r.sub}</small></span></div>)}</div>
         </div>
       )))}
@@ -52,12 +54,12 @@ export function ApprovalsCard({ a, failed }: { a?: Approvals; failed?: boolean }
 }
 
 export function RecentLeaveCard({ d, failed }: { d?: RecentLeaveRequests; failed?: boolean }) {
-  const nav = useNavigate();
+  const nav = useNavigate(); const canOpen = useCanOpen(); const open = canOpen('/leave/applications');
   return (
     <Panel title="Leave requests" failed={failed} right={d ? <ToneBadge tone={d.pending ? 'pending' : 'neutral'}>{d.pending} pending</ToneBadge> : undefined}>
       {d && (d.latest.length === 0 ? <div className="muted small">No leave requests yet.</div> : (
         <div className="mini-list">{d.latest.map((x) => (
-          <button type="button" className="mini-row" key={x.id} onClick={() => nav('/leave/applications')}>
+          <button type="button" className="mini-row" key={x.id} disabled={!open} onClick={() => nav('/leave/applications')}>
             <span className="mini-main"><b>{x.employee}</b><small>{x.leave_type} · {fmtDate(x.from)} · {x.days}d</small></span>
             <ToneBadge tone={x.status === 'APPROVED' ? 'good' : x.status === 'PENDING' ? 'pending' : x.status === 'REJECTED' ? 'bad' : 'neutral'}>{nice(x.status)}</ToneBadge>
           </button>

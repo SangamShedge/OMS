@@ -23,6 +23,10 @@ export interface Profile {
   } | null;
   access_role: Ref | null;
   permissions: string[];
+  /** batch 51: still signing in with the emailed temporary password */
+  password_is_temporary?: boolean;
+  /** batch 50 */
+  organization_status?: OrgStatusBrief | null;
   /** batch 32: people report to this user and reporting-manager rights are on */
   reporting_manager?: ReportingManagerInfo;
 }
@@ -91,4 +95,21 @@ export interface AccessRole {
   is_active: boolean;
   permission_codes: string[];
   employee_count: number;
+}
+
+// ---------------------------------------------------------------- batch 50: company status
+export type OrgStatusCode = 'ACTIVE' | 'SUSPENDED' | 'CLOSED';
+export type OrgRequestType = 'DEACTIVATE' | 'CLOSE' | 'REACTIVATE';
+export interface OrgStatusRequest {
+  id: number; request_type: OrgRequestType; request_type_label: string; reason: string; document: string | null; effective_date: string | null;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED'; requested_by_name: string | null; review_note: string | null; reviewed_by_name: string | null;
+  reviewed_at: string | null; applied_at: string | null; created_at: string;
+}
+export interface OrgStatusChange { id: number; from_status: OrgStatusCode; to_status: OrgStatusCode; reason: string | null; request_id: number | null; changed_by_name: string | null; created_at: string }
+/** my-profile organization_status (also present while ACTIVE) */
+export interface OrgStatusBrief { id: number; name: string; status: OrgStatusCode; reason: string | null; changed_at: string | null; is_owner: boolean; message: string | null; open_request: OrgStatusRequest | null }
+/** organization/status/ (owner only) */
+export interface OrgStatusInfo extends OrgStatusBrief {
+  impact: { active_employees: number; people_with_login: number };
+  requests: OrgStatusRequest[]; history: OrgStatusChange[]; can_request: OrgRequestType[];
 }

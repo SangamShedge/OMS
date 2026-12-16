@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom';
+import { useCanOpen } from '../../core/canOpen';
 import { AlertTriangle, Banknote, Briefcase, Headphones, IndianRupee, LifeBuoy, ListChecks, Palmtree, UserCheck, UserPlus, Users, Wallet, DoorOpen, ClipboardCheck, Laptop } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { StatCard } from '../../components/Charts';
@@ -27,15 +28,15 @@ export function buildKpis(w: Widgets): K[] {
   if (w.assets && w.assets.total) k.push({ icon: Laptop, label: 'Assets', value: w.assets.total, to: '/assets' });
   // a person with only their own cards still gets a few numbers of their own
   if (!k.length) {
-    if (w.my_leave_balance?.length) k.push({ icon: Palmtree, label: 'Leave left', value: w.my_leave_balance.reduce((a, b) => a + b.available, 0), tone: 'ok' });
+    if (w.my_leave_balance?.length) k.push({ icon: Palmtree, label: 'Leave left', value: w.my_leave_balance.reduce((a, b) => a + b.available, 0), tone: 'ok', to: '/me/leave' });
     if (w.my_work) { k.push({ icon: ListChecks, label: 'Tasks due soon', value: w.my_work.tasks_due.length, tone: w.my_work.tasks_due.some((t) => t.overdue) ? 'danger' : 'info', to: '/projects/tasks' }); k.push({ icon: LifeBuoy, label: 'My open tickets', value: w.my_work.open_tickets, to: '/helpdesk/my' }); }
-    if (w.my_month) k.push({ icon: UserCheck, label: 'Days present', value: w.my_month.present, tone: 'ok' });
+    if (w.my_month) k.push({ icon: UserCheck, label: 'Days present', value: w.my_month.present, tone: 'ok', to: '/me/attendance' });
   }
   return k.slice(0, 10);
 }
 
 export function KpiStrip({ w }: { w: Widgets }) {
-  const nav = useNavigate(); const k = buildKpis(w);
+  const nav = useNavigate(); const canOpen = useCanOpen(); const k = buildKpis(w).map((x) => (x.to && !canOpen(x.to) ? { ...x, to: undefined } : x));
   if (!k.length) return null;
   return <div className="kpi-grid">{k.map((x) => <StatCard key={x.label} icon={x.icon} label={x.label} value={x.value} tone={x.tone} onClick={x.to ? () => nav(x.to!) : undefined} />)}</div>;
 }

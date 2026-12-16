@@ -4,7 +4,7 @@ import {
   UserCircle, KeyRound, Palette, Shapes, CalendarCheck, FileClock, Clock, CalendarRange, Settings2,
   Palmtree, CalendarDays, Wallet, ScrollText, CalendarOff, PartyPopper,
   IndianRupee, Play, Banknote, UserCog, Layers, Calculator, SlidersHorizontal,
-  UserPlus, Contact, Hourglass, Gift, Sparkles, LogOut, ClipboardCheck, Workflow, History, Landmark, DoorClosed, Briefcase, ListChecks, UsersRound, MessagesSquare, Building, Truck, Receipt, Repeat, HandCoins, FileText, Megaphone, Bell, LifeBuoy, Inbox, Tags, Laptop, Boxes, DoorOpen, UserCheck, UserMinus, FileSpreadsheet, Percent, PiggyBank, ListPlus, ShieldEllipsis,
+  UserPlus, Contact, Hourglass, Gift, Sparkles, LogOut, ClipboardCheck, Workflow, History, Landmark, DoorClosed, Briefcase, ListChecks, UsersRound, MessagesSquare, Building, Truck, Receipt, Repeat, HandCoins, FileText, Megaphone, Bell, LifeBuoy, Inbox, Tags, Laptop, Boxes, DoorOpen, UserCheck, UserMinus, FileSpreadsheet, Percent, PiggyBank, ListPlus, ShieldEllipsis, Target, Smile, ClipboardList, Heart, CalendarClock, FileWarning, UserPen,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -27,6 +27,10 @@ export interface MenuItem {
   manager?: boolean;
   /** batch 32: shown only to reporting managers */
   managerOnly?: boolean;
+  /** the server lists only people in the caller's scope: without one of these the page would show just the caller, so hide it */
+  scope?: string[];
+  /** open to everyone, but listed in the sidebar / search only for people with one of these */
+  navAnyOf?: string[];
 }
 
 /** One rule for the sidebar and the route guard. */
@@ -34,6 +38,7 @@ export function itemAllowed(i: MenuItem, ctx: { canAny: (codes?: string[]) => bo
   if (i.employeeOnly && !ctx.hasEmployee) return false;
   if (i.managerOnly) return ctx.isManager;
   if (i.manager && ctx.isManager) return true;
+  if (i.scope && !ctx.canAny(i.scope)) return false;
   return ctx.canAny(i.anyOf);
 }
 export interface MenuGroup {
@@ -50,6 +55,13 @@ export interface MenuGroup {
   items: MenuItem[];
 }
 
+/** Codes that make someone an approver somewhere (backend permission_catalog). */
+export const APPROVER_CODES = [
+  'leave.approve', 'leave.approve_final', 'attendance.approve_correction', 'attendance.approve_final', 'reimbursement.review', 'reimbursement.approve_final',
+  'worklog.approve', 'worklog.approve_final', 'gatepass.approve', 'gatepass.approve_final', 'exit.approve', 'exit.approve_final', 'fnf.approve',
+  'loan.approve', 'loan.approve_final', 'bonus.approve', 'bonus.approve_final', 'disbursement.approve', 'payroll.finalize',
+  'employee.approve_change', 'employee.approve_change_final', 'tax.review_proofs',
+];
 const APPLICANT = ['applicant.view', 'applicant.create', 'applicant.update', 'applicant.status_update', 'verification.update', 'onboarding.complete'];
 const PAYROLL_VIEW = ['payroll.view_all', 'payroll.generate', 'payroll.finalize', 'salary.assign'];
 
@@ -57,8 +69,15 @@ export const MENU: MenuGroup[] = [
   // ---- MAIN: what people open every day, one click each
   { title: 'Dashboard', icon: LayoutDashboard, section: 'Main', direct: true, tone: 'blue',
     items: [{ label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard }] },
+  { title: 'Me', icon: UserCircle, section: 'Main', tone: 'teal',
+    items: [
+      { label: 'My attendance', path: '/me/attendance', icon: CalendarCheck, employeeOnly: true },
+      { label: 'My leave', path: '/me/leave', icon: Palmtree, employeeOnly: true },
+      { label: 'My payslips', path: '/me/payslips', icon: Wallet, employeeOnly: true },
+    ] },
   { title: 'Approvals', icon: ClipboardCheck, section: 'Main', direct: true, tone: 'amber',
-    items: [{ label: 'Approvals', path: '/approvals', icon: ClipboardCheck }] }, // anyone: the server lists only what waits for this person
+    // reporting managers (my-profile reporting_manager.is_reporting_manager) and anyone who can approve something
+    items: [{ label: 'Approvals', path: '/approvals', icon: ClipboardCheck, manager: true, anyOf: APPROVER_CODES }] },
   { title: 'Team approvals', icon: ListChecks, section: 'Main', direct: true, tone: 'green',
     items: [{ label: 'Team approvals', path: '/team-approvals', icon: ListChecks, manager: true,
       anyOf: ['leave.approve', 'attendance.approve_correction', 'gatepass.approve', 'worklog.approve', 'exit.approve'] }] },
@@ -75,6 +94,9 @@ export const MENU: MenuGroup[] = [
     items: [
       { label: 'All employees', path: '/employees', icon: Users, anyOf: ['employee.view_all', 'employee.view_team', 'employee.update'] },
       { label: 'Probation', path: '/employees/probation', icon: Hourglass, anyOf: ['employee.view_all', 'employee.view_team'] },
+      { label: 'Ending soon', path: '/employees/ending-soon', icon: CalendarClock, scope: ['employee.view_all', 'employee.view_team'], anyOf: ['employee.update', 'employee.view_all', 'employee.view_team'] },
+      { label: 'Expiring documents', path: '/employees/documents', icon: FileWarning, scope: ['employee.view_all', 'employee.view_team'], anyOf: ['employee.update', 'employee.view_all', 'employee.view_team'] },
+      { label: 'Profile corrections', path: '/employees/change-requests', icon: UserPen, scope: ['employee.view_all', 'employee.view_team'], anyOf: ['employee.update', 'employee.approve_change', 'employee.approve_change_final'] },
       { label: 'Exits', path: '/exits', icon: UserMinus, anyOf: ['exit.approve', 'exit.approve_final', 'exit.manage', 'fnf.manage', 'fnf.approve'] },
       { divider: 'Settings', label: 'Exit settings', path: '/exits/settings', icon: UserMinus, anyOf: ['exit.manage'] },
     ],
@@ -84,13 +106,33 @@ export const MENU: MenuGroup[] = [
     items: [
       { label: 'Overview', path: '/recruitment', icon: UserPlus, anyOf: APPLICANT },
       { label: 'Applicants', path: '/recruitment/applicants', icon: Contact, anyOf: APPLICANT },
+      { label: 'Referral rewards', path: '/recruitment/referrals', icon: Gift, anyOf: ['applicant.view', 'applicant.update'] },
+      { divider: 'Settings', label: 'Interview criteria', path: '/recruitment/criteria', icon: ListChecks, anyOf: ['applicant.update'] },
+    ],
+  },
+  {
+    title: 'Performance', icon: Target, section: 'People', tone: 'violet',
+    items: [
+      { label: 'Reviews', path: '/performance', icon: Target, anyOf: ['performance.manage', 'performance.view_all', 'performance.review_team'] },
+      { label: 'Team reviews', path: '/performance/team', icon: UsersRound, manager: true, anyOf: ['performance.review_team', 'performance.manage'] },
+      { label: 'Cycles', path: '/performance/cycles', icon: CalendarRange, anyOf: ['performance.manage', 'performance.view_all', 'performance.review_team'] },
+      { label: 'Report', path: '/performance/report', icon: BarChart3, anyOf: ['performance.manage', 'performance.view_all', 'performance.review_team'] },
+      { divider: 'Settings', label: 'Performance settings', path: '/performance/settings', icon: Settings2, anyOf: ['performance.manage'] },
+    ],
+  },
+  {
+    title: 'Engagement', icon: Smile, section: 'People', tone: 'rose',
+    items: [
+      { label: 'Surveys and polls', path: '/engagement', icon: ClipboardList, anyOf: ['engagement.manage'] },
+      { label: 'Recognition', path: '/engagement/recognition', icon: Heart, anyOf: ['engagement.manage'] },
+      { divider: 'Settings', label: 'Engagement settings', path: '/engagement/settings', icon: Settings2, anyOf: ['engagement.manage'] },
     ],
   },
   {
     title: 'Attendance', icon: CalendarCheck, section: 'People', tone: 'green',
     items: [
       { label: 'Daily attendance', path: '/attendance', icon: CalendarCheck, anyOf: ['attendance.view_all', 'attendance.view_team'] },
-      { label: 'Corrections', path: '/attendance/corrections', icon: FileClock, anyOf: ['attendance.view_all', 'attendance.view_team', 'attendance.approve_correction'] },
+      { label: 'Corrections', path: '/attendance/corrections', icon: FileClock, scope: ['attendance.view_all', 'attendance.view_team'], anyOf: ['attendance.view_all', 'attendance.view_team', 'attendance.approve_correction'] },
       { label: 'Shift swaps', path: '/attendance/shift-swaps', icon: Repeat, anyOf: ['attendance.view_self', 'attendance.view_team', 'attendance.view_all'] },
       { label: 'Shift assignments', path: '/shift-assignments', icon: CalendarRange, anyOf: ['settings.manage'] },
       { label: 'Weekly offs', path: '/weekly-offs', icon: CalendarOff, anyOf: ['calendar.manage', 'settings.manage', 'attendance.view_all', 'attendance.view_team'] },
@@ -102,11 +144,11 @@ export const MENU: MenuGroup[] = [
   {
     title: 'Leave', icon: Palmtree, section: 'People', tone: 'teal',
     items: [
-      { label: 'Leave applications', path: '/leave/applications', icon: Palmtree, anyOf: ['leave.view_all', 'leave.view_team', 'leave.approve'] },
+      { label: 'Leave applications', path: '/leave/applications', icon: Palmtree, scope: ['leave.view_all', 'leave.view_team'], anyOf: ['leave.view_all', 'leave.view_team', 'leave.approve'] },
       { label: 'Leave balances', path: '/leave/balances', icon: Wallet, anyOf: ['leave.view_all', 'leave.view_team', 'settings.manage'] },
       { label: 'Leave history', path: '/leave/history', icon: ScrollText, anyOf: ['leave.view_all', 'settings.manage'] },
-      { label: 'Comp-off requests', path: '/leave/comp-off', icon: Gift, anyOf: ['leave.view_all', 'leave.view_team', 'leave.approve', 'leave.approve_final'] },
-      { label: 'Optional holidays', path: '/leave/optional-holidays', icon: Sparkles, anyOf: ['leave.view_all', 'leave.view_team', 'leave.approve', 'leave.approve_final'] },
+      { label: 'Comp-off requests', path: '/leave/comp-off', icon: Gift, scope: ['leave.view_all', 'leave.view_team'], anyOf: ['leave.view_all', 'leave.view_team', 'leave.approve', 'leave.approve_final'] },
+      { label: 'Optional holidays', path: '/leave/optional-holidays', icon: Sparkles, scope: ['leave.view_all', 'leave.view_team'], anyOf: ['leave.view_all', 'leave.view_team', 'leave.approve', 'leave.approve_final'] },
       { label: 'Holidays', path: '/holidays', icon: PartyPopper },
       { label: 'My calendar', path: '/my-calendar', icon: CalendarDays, employeeOnly: true },
       { divider: 'Settings', label: 'Leave types', path: '/leave/types', icon: BadgeCheck, anyOf: ['settings.manage'] },
@@ -208,7 +250,7 @@ export const MENU: MenuGroup[] = [
   {
     title: 'Organization', icon: Building2, section: 'Administration', tone: 'slate',
     items: [
-      { label: 'Company details', path: '/organization', icon: Building2 },
+      { label: 'Company details', path: '/organization', icon: Building2, navAnyOf: ['org.manage', 'settings.manage', 'access.manage', 'calendar.manage'] }, // everyone may read it (header button); listed in the sidebar for admins
       { label: 'All organizations', path: '/organizations', icon: Building },
       { label: 'Branches', path: '/branches', icon: GitBranch, anyOf: ['org.manage'] },
       { label: 'Departments', path: '/departments', icon: Network, anyOf: ['org.manage'] },
@@ -219,6 +261,8 @@ export const MENU: MenuGroup[] = [
     items: [{ label: 'Access roles', path: '/access-roles', icon: ShieldCheck, anyOf: ['access.manage'] }] },
   { title: 'Audit log', icon: ShieldEllipsis, section: 'Administration', direct: true, tone: 'slate',
     items: [{ label: 'Audit log', path: '/audit-log', icon: ShieldEllipsis, anyOf: ['audit.view'] }] },
+  { title: 'Import history', icon: FileSpreadsheet, section: 'Administration', direct: true, tone: 'slate',
+    items: [{ label: 'Import history', path: '/imports', icon: FileSpreadsheet, anyOf: ['employee.update', 'settings.manage', 'salary.assign'] }] },
   { title: 'Approval workflows', icon: Workflow, section: 'Administration', direct: true, tone: 'slate',
     items: [{ label: 'Approval workflows', path: '/approvals/workflows', icon: Workflow, anyOf: ['settings.manage'] }] },
   {
@@ -240,6 +284,8 @@ export const MENU: MenuGroup[] = [
 
 /** Extra routes that are not in the menu but need a permission. */
 export const ROUTE_PERMISSIONS: { prefix: string; anyOf: string[] }[] = [
+  { prefix: '/engagement/surveys/', anyOf: ['engagement.manage'] },
+  { prefix: '/performance/reviews/', anyOf: ['performance.manage', 'performance.view_all', 'performance.review_team'] },
   { prefix: '/employees/new', anyOf: ['employee.update'] },
   { prefix: '/reports', anyOf: [] }, // the report page checks reports/list/ itself
   { prefix: '/helpdesk/tickets', anyOf: [] }, // any signed-in person: the server decides which tickets they may open

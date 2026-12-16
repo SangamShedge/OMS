@@ -19,6 +19,10 @@
 .as-who { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--accent-soft); }
 .as-now { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 10px 14px; border: 1px dashed var(--border, #dbe4ee); border-radius: 12px; }
 .as-preview { display: flex; align-items: center; gap: 8px; margin-top: -6px; padding: 8px 12px; border-radius: 10px; background: var(--surface-2, #f4f8fc); }
+.as-steps { display: grid; gap: 7px; }
+.as-steps > div { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 9px; padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px; color: var(--muted); font-size: 13px; }
+.as-steps > div.active { border-color: var(--accent); color: var(--accent-ink); background: var(--surface-2); font-weight: 700; }
+.as-steps > div.done { color: var(--text); }
 .dev-secret { display: inline-flex; align-items: center; gap: 4px; }
 .dev-secret code { min-width: 112px; letter-spacing: .12em; color: var(--muted); }
 .dev-secret code.shown { letter-spacing: 0; color: var(--text); font-weight: 600; user-select: all; }
@@ -154,10 +158,10 @@ button.att-matrix-badge:focus-visible { outline: 2px solid var(--accent); outlin
 .att-matrix-badge.absent { color: var(--danger); background: var(--danger-soft); }
 .att-matrix-badge.half { color: var(--warn); background: var(--warn-soft); }
 .att-matrix-badge.off { color: var(--info); background: var(--info-soft); }
-.att-matrix-badge.holiday { color: #7435b7; background: #f2e8fc; }
-.att-matrix-badge.leave { color: #087565; background: #def6ef; }
-.att-matrix-badge.incomplete { color: #a14319; background: #fcecdf; }
-.att-matrix-badge.review { color: #9e2465; background: #fce7f3; }
+.att-matrix-badge.holiday { color: var(--tone-violet-fg); background: var(--tone-violet-bg); }
+.att-matrix-badge.leave { color: var(--tone-teal-fg); background: var(--tone-teal-bg); }
+.att-matrix-badge.incomplete { color: var(--tone-amber-fg); background: var(--tone-amber-bg); }
+.att-matrix-badge.review { color: var(--tone-rose-fg); background: var(--tone-rose-bg); }
 .att-matrix-badge.missing { border-style: dashed; border-color: var(--border-strong); }
 [data-mode='dark'] .att-matrix-badge.holiday { color: #deb8ff; background: #41295d; }
 [data-mode='dark'] .att-matrix-badge.leave { color: #9aecd9; background: #15463f; }

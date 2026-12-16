@@ -15,18 +15,19 @@ import './attendance.css';
 type F = Record<string, string | boolean>;
 const NUM = [
   'allowed_radius_meters', 'max_gps_accuracy_meters', 'late_grace_minutes', 'early_departure_grace_minutes', 'half_day_threshold_minutes',
-  'early_departure_half_day_threshold_minutes', 'late_half_day_threshold_minutes', 'overtime_minimum_minutes', 'absent_after_minutes',
+  'early_departure_half_day_threshold_minutes', 'late_half_day_threshold_minutes', 'overtime_minimum_minutes', 'absent_after_minutes', 'absent_threshold_minutes',
   'comp_off_expiry_days', 'comp_off_request_window_days', 'max_optional_holidays_per_year',
 ] as const;
 /** batch 29 keys: server defaults, used when an older server does not send them */
 const DEFAULTS: Record<string, number> = { comp_off_expiry_days: 60, comp_off_request_window_days: 30, max_optional_holidays_per_year: 2 };
-const BOOL = ['photo_required', 'location_required', 'overtime_include_threshold', 'auto_mark_absent', 'shift_swap_enabled', 'shift_swap_requires_approval', 'deduct_unpaid_breaks', 'comp_off_enabled'] as const;
+const BOOL = ['photo_required', 'location_required', 'overtime_include_threshold', 'auto_mark_absent', 'shift_swap_enabled', 'shift_swap_requires_approval', 'deduct_unpaid_breaks', 'comp_off_enabled', 'punch_reminders_enabled'] as const;
 
 function toForm(s: Settings): F {
   const f: F = { face_match_threshold: String(s.face_match_threshold ?? ''), default_start_time: hhmm(s.default_start_time), default_end_time: hhmm(s.default_end_time) };
   NUM.forEach((k) => { f[k] = String(s[k] ?? DEFAULTS[k] ?? ''); });
   BOOL.forEach((k) => { f[k] = !!s[k]; });
   f.shift_swap_requires_approval = s.shift_swap_requires_approval ?? true;
+  f.punch_reminders_enabled = s.punch_reminders_enabled ?? true;
   f.shift_swap_peer_scope = s.shift_swap_peer_scope ?? 'BRANCH_DEPARTMENT';
   return f;
 }
@@ -52,6 +53,8 @@ export default function AttendanceSettings() {
     NUM.forEach((k) => { if (String(f[k]).trim() === '') e[k] = 'Enter a number (0 or more).'; });
     const th = Number(f.face_match_threshold);
     if (String(f.face_match_threshold).trim() === '' || Number.isNaN(th) || th < 0 || th > 100) e.face_match_threshold = 'Enter a number from 0 to 100.';
+    if (Number(f.absent_threshold_minutes) > 0 && Number(f.absent_threshold_minutes) >= Number(f.half_day_threshold_minutes)) e.absent_threshold_minutes = 'Must be less than the minimum work for a full day.';
+    if (Number(f.absent_threshold_minutes) > 1440) e.absent_threshold_minutes = 'At most 1440.';
     if (!f.default_start_time) e.default_start_time = 'Required.';
     if (!f.default_end_time) e.default_end_time = 'Required.';
     setErrs(e);
@@ -99,6 +102,7 @@ export default function AttendanceSettings() {
             <Card>
               <h3>Half day</h3>
               <div className="form-3" style={{ marginTop: 12 }}>
+                {num('absent_threshold_minutes', 'Minimum work for a half day (minutes)', 'Less work than this counts as absent. 0 = off.')}
                 {num('half_day_threshold_minutes', 'Minimum work for a full day (minutes)', 'Less than this becomes a half day.')}
                 {num('late_half_day_threshold_minutes', 'Late beyond (minutes)', 'Arriving later than this becomes a half day.')}
                 {num('early_departure_half_day_threshold_minutes', 'Left early beyond (minutes)', 'Leaving earlier than this becomes a half day.')}
@@ -119,6 +123,14 @@ export default function AttendanceSettings() {
               </div>
             </Card>
             <Card>
+              <h3>Punch reminders</h3>
+              <div className="stack-sm" style={{ marginTop: 12 }}>
+                <Toggle label="Remind employees to punch in / out" checked={!!f.punch_reminders_enabled} onChange={set('punch_reminders_enabled')}
+                  hint="30 minutes after shift start / end, only for people with a shift that day."
+                  info="Sent as a notification on the employee app: 'Did you forget to punch in?' at 30 minutes after the shift starts, and a punch-out reminder 30 minutes after it ends. Not sent on holidays, weekly offs, leave or for people without a shift." />
+              </div>
+            </Card>
+            <Card>
               <h3>Breaks</h3>
               <div className="stack-sm" style={{ marginTop: 12 }}>
                 <Toggle label="Deduct unpaid breaks" hint="Unpaid break minutes (set on each shift) while the employee was checked in are taken off worked time. Paid breaks are never deducted." checked={!!f.deduct_unpaid_breaks} onChange={set('deduct_unpaid_breaks')} />
@@ -128,7 +140,9 @@ export default function AttendanceSettings() {
             <Card>
               <h3>Comp-off</h3>
               <div className="stack" style={{ marginTop: 12 }}>
-                <Toggle label="Allow comp-off" hint="Employees who work on a weekly off or holiday can ask for a day off in return. Cannot be on together with the payroll weekly-off work credit (Payroll settings)." checked={!!f.comp_off_enabled} onChange={set('comp_off_enabled')} />
+                <Toggle label="Allow comp-off" disabled={!f.comp_off_enabled && !!q.data?.payroll_off_day_options?.weekly_off_work_adjustment_enabled}
+                  hint={!f.comp_off_enabled && q.data?.payroll_off_day_options?.weekly_off_work_adjustment_enabled ? "Turn off 'Offset absent days' in Payroll settings first." : 'Employees who work on a weekly off or holiday can ask for a day off in return. Can be on together with extra pay for off-day work (Payroll settings).'}
+                  info="Comp-off gives a day off. Extra pay gives money. Both can be on: a day taken as comp-off is not also paid. Only the payroll option 'Offset absent days' cannot be combined with comp-off." checked={!!f.comp_off_enabled} onChange={set('comp_off_enabled')} />
                 {f.comp_off_enabled && <div className="form-3">
                   {num('comp_off_expiry_days', 'Use within (days)', 'Unused comp-off days expire after this.')}
                   {num('comp_off_request_window_days', 'Request within (days)', 'How long after the worked day an employee can ask.')}

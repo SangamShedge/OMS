@@ -1,4 +1,4 @@
-type Tone = 'good' | 'pending' | 'bad' | 'info' | 'neutral';
+export type Tone = 'good' | 'pending' | 'bad' | 'info' | 'neutral';
 
 const MAP: Record<string, Tone> = {
   ACTIVE: 'good', APPROVED: 'good', PRESENT: 'good', PAID: 'good', FINALIZED: 'good', JOINED: 'good',

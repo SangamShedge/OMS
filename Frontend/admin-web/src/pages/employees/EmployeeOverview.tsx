@@ -3,6 +3,7 @@ import { Briefcase, CalendarHeart, Clock3, Hourglass, Landmark, Palmtree, Shield
 import { useApi } from '../../core/useApi';
 import { balanceList } from '../../services/leave';
 import { Glance, InfoSection } from '../../components/Detail';
+import { LoginBox } from './LoginBox';
 import { statusLabel } from './StatusDialog';
 import { fmtDate, orDash } from '../../core/format';
 import type { Employee } from '../../models/employees';
@@ -37,8 +38,10 @@ export function EmployeeOverview({ e, showLeave = false }: { e: Employee; showLe
           hint={e.confirmation_status === 'ON_PROBATION' ? `Ends ${fmtDate(e.probation_end_date)}` : e.confirmed_on ? `On ${fmtDate(e.confirmed_on)}` : undefined} />
         {showLeave && <Glance icon={<Palmtree size={18} />} tone="green" label={`Leave left in ${year}`} value={items.length ? `${avail} days` : '—'} hint={items.length ? `${used} days taken` : 'Balances not set up'} />}
       </div>
+      {e.login_status && <LoginBox e={e} />}
       <Section icon={<Briefcase size={16} />} title="Job" cols={3} rows={[
         ['Designation', orDash(e.designation_ref?.name ?? e.designation)], ['Department', orDash(e.department_ref?.name ?? e.department)], ['Branch', orDash(e.branch?.name)],
+        ...(e.old_staff_number ? [['Old staff number', e.old_staff_number] as [string, string]] : []),
         ['Reports to', orDash(e.reports_to?.full_name)], ['Joining date', fmtDate(e.joining_date)], ['Status', statusLabel(e.employment_status) + (e.resignation_date ? ` (${fmtDate(e.resignation_date)})` : '')],
         ...(probation ? [['Probation', probation] as [string, string]] : []),
         ['Access role', orDash(e.access_role?.name)], ['Work state', orDash(e.work_state_name)], ['Remote / WFH', e.attendance_location_exempt ? 'Yes' : 'No'],

@@ -254,3 +254,10 @@ Tested on the fixture only (fixture calculator figures are not real calculations
 | `reports/assets/` | Reports hub (area "Office"), `/reports/assets` | Tabs Register / Holders / History. Date range only on History; status and "warranty ends within (days)" only on Register (hidden and not sent on other tabs). New filter types handled: `asset_category` (list from asset categories) and `number`. Quick views: Who holds what, Warranty ending (60 days), In repair. "Report" shortcut on the Asset register page. |
 | `reports/visitors/` | Reports hub (area "Office"), `/reports/visitors` | Tabs Visit log / Summary; "Group by" (host, purpose, day) only on Summary. Quick views: Still inside, By host, By purpose. "Report" shortcut on the Front desk page. |
 Same generic report screen as the others (filters from `reports/list/`, table, totals, chart, summary tiles, Excel). Also fixed: summary tiles lost their styling when a report page was opened directly (its CSS was only loaded with the dashboard). Tested on the fixture only.
+
+## Batches 44–49 (admin panel)
+- 44/45 payroll: off-day pay settings, variance report, accounting journal + ledger settings, attendance absent threshold + punch reminders.
+- 46 employees/recruitment: employment type + end date, documents (type/expiry/acknowledge), job change, certificates, history, change requests, ending soon, expiring documents; joining link, interview scorecards + criteria, referral rewards.
+- 47 performance, engagement, task rating (Tasks → Rate task).
+- 48 storage policy: removed files show "File removed (storage policy)". Super-admin storage screens are NOT built here.
+- Navigation: module rail + page panel + tab strip, global search (Ctrl/Cmd+K).

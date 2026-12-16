@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useCanOpen } from '../../core/canOpen';
 import { useNavigate } from 'react-router-dom';
 import { Check, ExternalLink, Eye, X } from 'lucide-react';
 import { ApprovalSteps } from '../../components/ApprovalSteps';
@@ -17,12 +18,13 @@ import type { ApprovalModule, InboxRow } from '../../models/approvals';
 import { Guide } from '../../components/Guide';
 import { APPROVAL_HELP } from '../../config/approvalHelp';
 import * as svc from '../../services/approvals';
+import { refreshInboxCount } from './inboxCount';
 
 export const MODULE_LABELS: Record<ApprovalModule, string> = {
   LEAVE: 'Leave', REIMBURSEMENT: 'Reimbursement', ATTENDANCE_REQUEST: 'Attendance request', SHIFT_SWAP: 'Shift swap',
   WORKLOG: 'Work entry', PAYROLL_FINALIZE: 'Payroll finalisation', PAYOUT: 'Payout', GATEPASS: 'Gate pass',
   COMP_OFF: 'Comp-off credit', OPTIONAL_HOLIDAY: 'Optional holiday', EXIT: 'Resignation / exit',
-  LOAN: 'Loan / salary advance', BONUS: 'Bonus payout',
+  LOAN: 'Loan / salary advance', BONUS: 'Bonus payout', PROFILE_CHANGE: 'Profile correction',
 };
 
 /** The screen where each module's own review happens (the inbox opens it). */
@@ -38,6 +40,7 @@ export function moduleScreen(row: Pick<InboxRow, 'module' | 'object_key'>): stri
     case 'OPTIONAL_HOLIDAY': return '/leave/optional-holidays';
     case 'PAYROLL_FINALIZE': { const n = Number(row.object_key); return Number.isFinite(n) ? `/payroll/runs/${encodeId(n)}` : '/payroll/runs'; }
     case 'PAYOUT': return '/payouts/history';
+    case 'PROFILE_CHANGE': return '/employees/change-requests';
     case 'EXIT': { const n = Number(row.object_key); return Number.isFinite(n) ? `/exits/${encodeId(n)}` : '/exits'; }
     case 'LOAN': { const n = Number(row.object_key); return Number.isFinite(n) ? `/payroll/loans/${encodeId(n)}` : '/payroll/loans'; }
     case 'BONUS': { const n = Number(row.object_key); return Number.isFinite(n) ? `/payroll/bonus/payouts/${encodeId(n)}` : '/payroll/bonus'; }
@@ -46,7 +49,7 @@ export function moduleScreen(row: Pick<InboxRow, 'module' | 'object_key'>): stri
 
 /** Approvals inbox (batch 28-29): requests waiting for MY final / checker decision. */
 export default function ApprovalsInbox() {
-  const nav = useNavigate();
+  const nav = useNavigate(); const canOpen = useCanOpen();
   const [module, setModule] = useState('');
   const [open, setOpen] = useState<InboxRow | null>(null);
   const [act, setAct] = useState<{ row: InboxRow; approve: boolean } | null>(null);
@@ -78,17 +81,17 @@ export default function ApprovalsInbox() {
             { label: 'Details', icon: <Eye size={16} />, onClick: setOpen },
             { label: 'Approve', icon: <Check size={16} />, inline: true, hidden: (r) => !r.maker_checker || !r.can_act, onClick: (row) => setAct({ row, approve: true }) },
             { label: 'Reject', icon: <X size={16} />, hidden: (r) => !r.maker_checker || !r.can_act, onClick: (row) => setAct({ row, approve: false }) },
-            { label: 'Open to review', icon: <ExternalLink size={16} />, inline: true, hidden: (r) => r.maker_checker, onClick: (r) => nav(moduleScreen(r)) },
+            { label: 'Open to review', icon: <ExternalLink size={16} />, inline: true, hidden: (r) => r.maker_checker || !canOpen(moduleScreen(r)), onClick: (r) => nav(moduleScreen(r)) },
           ]} />
       </Async>
     </Card>
-    {open && <DetailDialog row={open} onClose={() => setOpen(null)} onOpenModule={() => nav(moduleScreen(open))}
+    {open && <DetailDialog row={open} onClose={() => setOpen(null)} onOpenModule={canOpen(moduleScreen(open)) ? () => nav(moduleScreen(open)) : undefined}
       onDecide={(approve) => { setAct({ row: open, approve }); setOpen(null); }} />}
-    {act && <DecideDialog {...act} onClose={() => setAct(null)} onDone={() => { setAct(null); void list.reload(); }} />}
+    {act && <DecideDialog {...act} onClose={() => setAct(null)} onDone={() => { setAct(null); void list.reload(); void refreshInboxCount(); }} />}
   </div>;
 }
 
-function DetailDialog({ row, onClose, onOpenModule, onDecide }: { row: InboxRow; onClose: () => void; onOpenModule: () => void; onDecide: (approve: boolean) => void }) {
+function DetailDialog({ row, onClose, onOpenModule, onDecide }: { row: InboxRow; onClose: () => void; onOpenModule?: () => void; onDecide: (approve: boolean) => void }) {
   const d = useApi(() => svc.approvalDetail(row.request_id), [row.request_id]);
   const x = d.data;
   return <Modal open title={`${row.module_label || MODULE_LABELS[row.module]} approval`} onClose={onClose} width={620}
@@ -97,7 +100,7 @@ function DetailDialog({ row, onClose, onOpenModule, onDecide }: { row: InboxRow;
       {row.maker_checker && row.can_act ? <>
         <button className="btn btn-danger" onClick={() => onDecide(false)}>Reject</button>
         <button className="btn btn-primary" onClick={() => onDecide(true)}>Approve</button>
-      </> : !row.maker_checker && <button className="btn btn-primary" onClick={onOpenModule}>Open to review</button>}
+      </> : !row.maker_checker && (onOpenModule ? <button className="btn btn-primary" onClick={onOpenModule}>Open to review</button> : <span className="small muted">This request is reviewed on its own screen, which your role cannot open. Ask an admin to give your role the matching “view team” or “view all” permission.</span>)}
     </>}>
     <div className="stack">
       <KeyValues rows={[

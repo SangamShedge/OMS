@@ -1,5 +1,5 @@
 import { EP } from '../config/api';
-import { post, postForm } from '../core/http';
+import { post, postBlob, postForm } from '../core/http';
 import { clean } from '../core/helpers';
 import type { UploadPart } from '../core/http';
 import type { ApiResult } from '../models/common';
@@ -56,8 +56,9 @@ export interface ExitResult {
 export const employeeDeactivate = (employee_id: number, last_working_day?: string) =>
   post<ExitResult>(EP.employeeDeactivate, { employee_id, ...(last_working_day ? { last_working_day } : {}) });
 
-export const employeeDocUpload = (employee_id: number, file: File, title?: string, description?: string) =>
-  postForm<EmployeeDocument>(EP.employeeDocUpload, { employee_id, title, description }, [{ field: 'file', file }]);
+export interface DocMeta { document_type?: string; expiry_date?: string; requires_acknowledgement?: boolean }
+export const employeeDocUpload = (employee_id: number, file: File, title?: string, description?: string, meta: DocMeta = {}) =>
+  postForm<EmployeeDocument>(EP.employeeDocUpload, clean({ employee_id, title, description, ...meta }), [{ field: 'file', file }]);
 export const employeeDocDelete = (document_id: number) => post(EP.employeeDocDelete, { document_id });
 
 // ---------------------------------------------------------------- departments
@@ -90,3 +91,31 @@ export const probationConfirm = (employee_id: number, confirmed_on: string, note
   post<ProbationRow>(EP.probationConfirm, { employee_id, confirmed_on, note });
 export const probationExtend = (employee_id: number, new_end_date: string, note: string) =>
   post<ProbationRow>(EP.probationExtend, { employee_id, new_end_date, note });
+
+// ---------------------------------------------------------------- batch 45: photo, documents, profile corrections
+import type { ChangeRequest, DocType, EndingSoon, ExpiringDoc, JobEvent } from '../models/employees';
+export const photoReset = (employee_id: number) => post(EP.employeePhotoReset, { employee_id });
+export const docTypes = () => post<DocType[]>(EP.employeeDocTypes, {});
+/** expiry_date: null clears it */
+export const docUpdate = (document_id: number, f: { title?: string; description?: string; document_type?: string; expiry_date?: string | null; requires_acknowledgement?: boolean }) =>
+  post<EmployeeDocument>(EP.employeeDocUpdate, { document_id, ...f });
+export async function docExpiring(f: { within_days?: number; include_expired?: boolean; document_type?: string; page?: number } = {}) {
+  const r = await post<ExpiringDoc[]>(EP.employeeDocExpiring, clean(f));
+  return { ...r, data: r.ok ? { items: r.data ?? [], pagination: r.raw.pagination as import('../models/employees').Pager | undefined } : null };
+}
+export async function changeRequestList(f: { status?: string; employee_id?: number; page?: number } = {}) {
+  const r = await post<ChangeRequest[]>(EP.changeReqList, clean(f));
+  return { ...r, data: r.ok ? { items: r.data ?? [], pagination: r.raw.pagination as import('../models/employees').Pager | undefined } : null };
+}
+export const changeRequestReview = (request_id: number, approve: boolean, review_note: string) => post<ChangeRequest>(EP.changeReqReview, { request_id, approve, review_note });
+
+// ---------------------------------------------------------------- batch 46: job change, history, ending soon, certificate
+export const jobChange = (fields: Record<string, unknown>, letter?: File | null) =>
+  letter ? postForm<Employee>(EP.employeeJobChange, clean(fields), [{ field: 'letter', file: letter }]) : post<Employee>(EP.employeeJobChange, clean(fields));
+export const jobHistory = (employee_id: number) => post<JobEvent[]>(EP.employeeHistory, { employee_id });
+export const endingSoon = (f: { within_days?: number; employment_type?: string } = {}) => post<EndingSoon[]>(EP.employeeEndingSoon, clean(f));
+export const certificate = (f: { employee_id: number; kind: 'INTERNSHIP' | 'EXPERIENCE'; from_date?: string; to_date?: string; issue_date?: string; save?: boolean }) =>
+  postBlob(EP.employeeCertificate, clean(f), `certificate_${f.employee_id}.pdf`);
+
+/** batch 51: email a new temporary password and set-password link; the old ones stop working. */
+export const resendLogin = (employee_id: number) => post(EP.employeeResendLogin, { employee_id });

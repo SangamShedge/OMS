@@ -68,7 +68,7 @@ export default function BonusPlan() {
         <DetailHero icon={p.bonus_type === 'ACCRUAL' ? <PiggyBank size={22} /> : p.bonus_type === 'STATUTORY' ? <Sparkles size={22} /> : <Gift size={22} />}
           tone={p.bonus_type === 'ACCRUAL' ? 'teal' : p.bonus_type === 'STATUTORY' ? 'violet' : 'amber'}
           title={p.name} subtitle={TYPE_HELP[p.bonus_type]}
-          tags={<><span className="badge info">{p.bonus_type_label}</span>{!p.is_active && <StatusBadge status="CANCELLED" label="Inactive" />}</>}
+          tags={<><span className="badge info">{p.bonus_type === 'ACCRUAL' ? 'Accrued bonus' : p.bonus_type_label}</span>{!p.is_active && <StatusBadge status="CANCELLED" label="Inactive" />}</>}
           actions={manage && <div className="row-actions">
             {p.bonus_type === 'STATUTORY' && <button className="btn" onClick={() => setDlg('check')}><Calculator size={16} /> Check an employee</button>}
             <button className="btn" onClick={() => setDlg('edit')}><Pencil size={16} /> Edit</button>

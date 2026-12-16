@@ -19,11 +19,12 @@ import * as accounts from '../../services/accounts';
 import * as loc from '../../services/location';
 import type { FieldErrors } from '../../models/common';
 import type { ApplicantDetail, CheckStatus } from '../../models/recruitment';
+import { EMPLOYMENT_TYPES, FIXED_TERM } from '../../models/employees';
 import { Checklist } from './VerificationTab';
 import type { Apply } from './VerificationTab';
 
 const DATA_KEYS = ['pan_number', 'pf_uan', 'vpf_percentage', 'esi_ip_number', 'tax_regime', 'bank_account_number', 'bank_ifsc', 'bank_name', 'bank_branch', 'upi_id',
-  'emergency_contact_name', 'emergency_contact_number', 'emergency_contact_relation'] as const;
+  'emergency_contact_name', 'emergency_contact_number', 'emergency_contact_relation', 'employment_type', 'employment_end_date'] as const;
 
 export function OnboardingTab({ d, apply, canOnboard }: { d: ApplicantDetail; apply: Apply; canOnboard: boolean }) {
   const nav = useNavigate(); const toast = useToast(); const { can } = useAuth();
@@ -101,12 +102,15 @@ export function OnboardingTab({ d, apply, canOnboard }: { d: ApplicantDetail; ap
         <div className="form-3">
           <DateField label="Joining date" value={f.joining_date ?? ''} onChange={set('joining_date')} error={errs.joining_date} disabled={!live}
             info="Salary starts on the payroll cycle start that contains this date. Days before the joining date are unpaid automatically." />
+          {sel('employment_type', 'Employment type', EMPLOYMENT_TYPES, { info: 'Full time by default. For an intern or contract, set the end date too.' })}
+          {FIXED_TERM.includes(f.employment_type ?? '') && <DateField label="Employment ends on" value={f.employment_end_date ?? ''} onChange={set('employment_end_date')} error={errs.employment_end_date} disabled={!live} min={f.joining_date || undefined} />}
           {sel('department_id', 'Department', refs.departments)}{sel('designation_id', 'Designation', refs.designations)}{sel('branch_id', 'Branch', refs.branches)}
           <EmployeeSelect labelText="Reports to" value={f.reports_to_id ?? ''} onChange={set('reports_to_id')} error={errs.reports_to_id} disabled={!live} placeholder="Nobody" />
           {can('access.manage') && sel('access_role_id', 'Access role', (roles.data ?? []).map((r) => ({ value: String(r.id), label: r.name })), { info: 'The permissions the new employee’s login gets. Needs the Access roles permission.' })}
         </div>
         {offer && <div className="small muted" style={{ marginTop: 8 }}>Salary comes from the accepted offer: {offer.annual_ctc ? `${fmtLpa(offer.annual_ctc)} (${fmtInr(offer.monthly_gross)} / month)` : fmtInr(offer.monthly_gross)}, structure {offer.salary_structure?.name}, joining {fmtDate(offer.joining_date)}.</div>}
       </Card>
+      {live && <JoiningLink applicantId={a.id} />}
       <Card>
         <h3>Employee details</h3>
         <div className="form-3">
@@ -150,5 +154,26 @@ export function OnboardingTab({ d, apply, canOnboard }: { d: ApplicantDetail; ap
         </div>}
       </Modal>
     </div>
+  );
+}
+
+/** Batch 46: email the candidate a personal link to fill in their own details and upload documents. */
+function JoiningLink({ applicantId }: { applicantId: number }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState<{ sent_at: string | null; submitted_at: string | null } | null>(null);
+  async function send() {
+    setBusy(true); const r = await svc.preboardingSend(applicantId); setBusy(false);
+    if (!r.ok || !r.data) { toast.err(explain(r)); return; }
+    setSent(r.data); toast.ok('Joining link emailed to the candidate.');
+  }
+  return (
+    <Card>
+      <div className="row-between">
+        <div><h3>Joining link</h3><div className="small muted">Email the candidate a personal link to fill in their details (address, PAN, bank, emergency contact) and upload documents. Sending again re-sends the same link.</div>
+          {sent && <div className="small" style={{ marginTop: 6 }}>Sent {fmtDate(sent.sent_at)}{sent.submitted_at ? ` · submitted ${fmtDate(sent.submitted_at)}` : ' · not submitted yet'}. Documents they upload appear in the applicant’s documents.</div>}</div>
+        <button className="btn" disabled={busy} onClick={() => void send()}>{busy ? 'Sending…' : sent ? 'Send again' : 'Send joining link'}</button>
+      </div>
+    </Card>
   );
 }

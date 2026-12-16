@@ -41,6 +41,8 @@ export interface TaskPerson { id: number; employee_code: string; name: string; d
 export interface Task {
   id: number; project_id: number; project_name: string; title: string; description?: string | null; status: TaskStatus; priority: string;
   assigned_to_details: TaskPerson | null; due_date: string | null; estimated_hours: string | null; actual_hours: string | null; completed_at: string | null; created_at: string;
+  /** batch 47 */
+  rating?: number | null; on_time?: boolean | null; rating_comment?: string | null; rated_at?: string | null;
 }
 
 export const EXPENSE_TYPES = ['food', 'travel', 'utilities', 'rent', 'software', 'cloud', 'equipment', 'office', 'maintenance', 'telephone', 'marketing', 'professional_services', 'other'] as const;

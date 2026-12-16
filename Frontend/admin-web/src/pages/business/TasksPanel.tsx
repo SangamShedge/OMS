@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Pencil, Plus, Power, ArrowRightLeft } from 'lucide-react';
+import { Pencil, Plus, Power, ArrowRightLeft, Star } from 'lucide-react';
 import { Card } from '../../components/Page';
 import { Async } from '../../components/EmptyState';
 import { DataTable } from '../../components/DataTable';
@@ -24,6 +24,7 @@ import type { Task, TaskStatus } from '../../models/business';
 import * as svc from '../../services/business';
 import { opts, pretty, overdue, money } from './labels';
 import { useProjectOptions } from './useLookups';
+import { Stars } from '../performance/Stars';
 
 const blank = { project: '', title: '', description: '', priority: 'medium', assigned_to: '', due_date: '', estimated_hours: '', actual_hours: '' };
 const TEXT: Record<TaskStatus, string> = { TODO: 'To do', IN_PROGRESS: 'In progress', IN_REVIEW: 'In review', DONE: 'Done' };
@@ -44,6 +45,7 @@ export function TasksPanel({ projectId }: { projectId?: number }) {
 
   const [edit, setEdit] = useState<Task | 'new' | null>(null);
   const [f, setF] = useState(blank); const [errs, setErrs] = useState<FieldErrors>({}); const [busy, setBusy] = useState(false);
+  const [rate, setRate] = useState<Task | null>(null); const [stars, setStars] = useState(0); const [rNote, setRNote] = useState(''); const [rErr, setRErr] = useState('');
   const [move, setMove] = useState<Task | null>(null); const [to, setTo] = useState<TaskStatus>('TODO'); const [hrs, setHrs] = useState(''); const [mErr, setMErr] = useState('');
   const set = (k: keyof typeof blank) => (v: string) => setF((p) => ({ ...p, [k]: v }));
 
@@ -98,6 +100,14 @@ export function TasksPanel({ projectId }: { projectId?: number }) {
     if (!r.ok) { setMErr(r.message); toast.result(r); return; }
     toast.result(r); setMove(null); list.reload();
   }
+  function openRate(t: Task) { setRate(t); setStars(t.rating ?? 0); setRNote(t.rating_comment ?? ''); setRErr(''); }
+  async function doRate() {
+    if (!rate) return;
+    if (!stars) { setRErr('Choose 1 to 5 stars.'); return; }
+    setBusy(true); const r = await svc.taskRate(rate.id, stars, rNote.trim() || undefined); setBusy(false);
+    if (!r.ok) { setRErr(explain(r)); return; }
+    toast.result(r); setRate(null); list.reload();
+  }
   async function remove(t: Task) {
     if (!(await confirm({ title: 'Remove task', message: `Remove “${t.title}”?`, confirmText: 'Remove', danger: true }))) return;
     const r = await svc.taskDeactivate(t.id); toast.result(r); if (r.ok) list.reload();
@@ -121,10 +131,12 @@ export function TasksPanel({ projectId }: { projectId?: number }) {
             { header: 'Due', render: (t) => <span className={overdue(t.due_date, t.status === 'DONE') ? 'text-bad' : ''}>{fmtDate(t.due_date)}</span>, hideOnMobile: true },
             { header: 'Priority', render: (t) => pretty(t.priority), hideOnMobile: true },
             { header: 'Hours', render: (t) => `${t.actual_hours ? Number(t.actual_hours) : 0} / ${t.estimated_hours ? Number(t.estimated_hours) : '—'}`, hideOnMobile: true },
+            { header: 'Rating', hideOnMobile: true, render: (t) => t.rating ? <span title={t.rating_comment ?? undefined}><Stars value={t.rating} />{t.on_time === false && <div className="small muted">Late</div>}</span> : <span className="muted">—</span> },
             { header: 'Status', render: (t) => <StatusBadge status={t.status === 'TODO' ? 'PENDING' : t.status === 'IN_REVIEW' ? 'INFO' : t.status} label={TEXT[t.status]} /> },
           ]}
           actions={[
             { label: 'Change status', icon: <ArrowRightLeft size={16} />, inline: true, onClick: (t) => openMove(t) },
+            { label: 'Rate task', icon: <Star size={16} />, hidden: (t) => t.status !== 'DONE', onClick: openRate },
             { label: 'Edit', icon: <Pencil size={16} />, onClick: open },
             { label: 'Remove', icon: <Power size={16} />, danger: true, onClick: remove },
           ]} />
@@ -145,6 +157,16 @@ export function TasksPanel({ projectId }: { projectId?: number }) {
             {edit !== 'new' && <TextField label="Hours spent" kind="decimal" maxLength={6} value={f.actual_hours} onChange={set('actual_hours')} error={errs.actual_hours} />}
           </div>
           <TextField label="Description" multiline rows={3} value={f.description} onChange={set('description')} error={errs.description} />
+        </div>
+      </Modal>
+
+      <Modal open={!!rate} title={rate ? `Rate: ${rate.title}` : ''} onClose={() => setRate(null)} width={440}
+        footer={<><button className="btn" onClick={() => setRate(null)}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={() => void doRate()}>Save rating</button></>}>
+        <div className="stack-sm">
+          <div className="small muted">Rate the quality of the finished work. It counts towards the assignee’s performance review when task ratings are turned on. Rating again replaces the earlier one.</div>
+          <Stars value={stars} onChange={setStars} label="Task rating" />
+          <TextField label="Comment (optional)" multiline rows={2} value={rNote} onChange={setRNote} maxLength={2000} />
+          {rErr && <div className="err" role="alert">{rErr}</div>}
         </div>
       </Modal>
 

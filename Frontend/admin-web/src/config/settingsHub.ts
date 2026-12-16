@@ -34,6 +34,7 @@ export const SETTINGS_HUB: HubArea[] = [
     title: 'Security and access', tone: 'slate', entries: [
       { path: '/access-roles', text: 'Roles and what each role can see and do.', keywords: 'permission role rights' },
       { path: '/approvals/workflows', text: 'How many approval levels each request type needs.', keywords: 'approval levels workflow' },
+      { path: '/imports', text: 'Bring in employees, leave balances and salaries from Excel; see past imports.', keywords: 'import excel csv upload bulk' },
       { path: '/audit-log', text: 'Who changed what, and when.', keywords: 'history log changes' },
     ],
   },
@@ -57,6 +58,13 @@ export const SETTINGS_HUB: HubArea[] = [
       { path: '/payroll/loans/policies', text: 'Who can take a loan, how much and over how many instalments.', keywords: 'loan advance emi instalment' },
       { path: '/settings/payout-providers', text: 'The bank or payout service used to pay salaries.', keywords: 'bank payout razorpay disbursement' },
       { path: '/tax/settings', text: 'How TDS is worked out, and the regime, declaration and proof windows.', keywords: 'tds income tax regime declaration proof' },
+    ],
+  },
+  {
+    title: 'People programmes', tone: 'rose', entries: [
+      { path: '/recruitment/criteria', text: 'What interviewers rate on every scorecard.', keywords: 'interview scorecard criteria' },
+      { path: '/performance/settings', text: 'Task ratings and how the review score is weighed.', keywords: 'performance review appraisal rating weights' },
+      { path: '/engagement/settings', text: 'Anonymous surveys and peer recognition.', keywords: 'survey recognition kudos engagement' },
     ],
   },
   {

@@ -24,7 +24,7 @@ export interface ApprovalBlock {
 
 export type ApprovalModule =
   | 'LEAVE' | 'REIMBURSEMENT' | 'ATTENDANCE_REQUEST' | 'SHIFT_SWAP' | 'WORKLOG'
-  | 'PAYROLL_FINALIZE' | 'PAYOUT' | 'GATEPASS' | 'COMP_OFF' | 'OPTIONAL_HOLIDAY' | 'EXIT' | 'LOAN' | 'BONUS';
+  | 'PAYROLL_FINALIZE' | 'PAYOUT' | 'GATEPASS' | 'COMP_OFF' | 'OPTIONAL_HOLIDAY' | 'EXIT' | 'LOAN' | 'BONUS' | 'PROFILE_CHANGE';
 
 export interface Workflow {
   module: ApprovalModule;

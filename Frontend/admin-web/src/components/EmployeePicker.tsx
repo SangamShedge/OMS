@@ -1,4 +1,5 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Search } from 'lucide-react';
 import type { KeyboardEvent } from 'react';
 import { useApi } from '../core/useApi';
@@ -92,7 +93,24 @@ export function EmployeeCombobox({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
+  const popRef = useRef<HTMLDivElement>(null);
   const expanded = open && !disabled;
+  // The list floats above the page (portal + fixed position) so a short card or a scrolling table never cuts it off.
+  const [pos, setPos] = useState<{ left: number; top: number; width: number; up: boolean; maxH: number } | null>(null);
+  useLayoutEffect(() => {
+    if (!expanded) { setPos(null); return undefined; }
+    const place = () => {
+      const r = triggerRef.current?.getBoundingClientRect(); if (!r) return;
+      const width = Math.min(Math.max(r.width, 280), window.innerWidth - 16);
+      const left = Math.max(8, Math.min(r.left, window.innerWidth - width - 8));
+      const below = window.innerHeight - r.bottom - 12, above = r.top - 12;
+      const up = below < 260 && above > below;
+      setPos({ left, width, up, top: up ? r.top - 5 : r.bottom + 5, maxH: Math.max(160, Math.min(360, (up ? above : below))) });
+    };
+    place();
+    window.addEventListener('resize', place); window.addEventListener('scroll', place, true);
+    return () => { window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true); };
+  }, [expanded]);
   const selected = items.find((employee) => String(employee.id) === value);
   const shown = useMemo(() => filterEmployees(items, query), [items, query]);
   const choices = allowEmpty && !query.trim() ? [...shown, null] : shown;
@@ -102,11 +120,11 @@ export function EmployeeCombobox({
     if (activeId) document.getElementById(activeId)?.scrollIntoView({ block: 'nearest' });
   }, [activeId]);
 
+  useEffect(() => { if (pos) searchRef.current?.focus(); }, [pos !== null]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!expanded) return;
-    searchRef.current?.focus();
     function outside(event: PointerEvent) {
-      if (event.target instanceof Node && !rootRef.current?.contains(event.target)) close();
+      if (event.target instanceof Node && !rootRef.current?.contains(event.target) && !popRef.current?.contains(event.target)) close();
     }
     document.addEventListener('pointerdown', outside);
     return () => document.removeEventListener('pointerdown', outside);
@@ -148,7 +166,8 @@ export function EmployeeCombobox({
 
   return (
     <div ref={rootRef} className={compact ? 'emp-picker emp-picker-compact' : 'field emp-picker'} onBlur={(event) => {
-      if (!event.currentTarget.contains(event.relatedTarget)) close();
+      const to = event.relatedTarget as Node | null;
+      if (!event.currentTarget.contains(to) && !popRef.current?.contains(to)) close();
     }}>
       {labelText && <label htmlFor={id}>{labelText}{required && <span className="req"> *</span>}</label>}
       <div className="emp-picker-control">
@@ -178,8 +197,9 @@ export function EmployeeCombobox({
           <ChevronDown size={15} className="emp-picker-chevron" aria-hidden="true" />
         </button>
       </div>
-      {expanded && (
-        <div className="emp-picker-popup">
+      {expanded && pos && createPortal(
+        <div ref={popRef} className="emp-picker-popup floating" style={{ left: pos.left, top: pos.top, width: pos.width, transform: pos.up ? 'translateY(-100%)' : undefined, ['--emp-list-h' as string]: `${pos.maxH - 60}px` }}
+          onBlur={(event) => { const to = event.relatedTarget as Node | null; if (!popRef.current?.contains(to) && !rootRef.current?.contains(to)) close(); }}>
           <div className="emp-picker-search-bar">
             <div className="input-wrap has-left">
               <span className="input-icon"><Search size={15} aria-hidden="true" /></span>
@@ -230,7 +250,7 @@ export function EmployeeCombobox({
               {loading ? 'Loading employees…' : failed ? 'The employee list could not be loaded.' : 'No employees found.'}
             </div>
           )}
-        </div>
+        </div>, document.body,
       )}
       {hint && !error && <span id={`${id}-hint`} className="hint">{hint}</span>}
       {error && <span id={`${id}-error`} className="err" role="alert">{error}</span>}

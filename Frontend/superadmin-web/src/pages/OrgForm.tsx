@@ -4,12 +4,13 @@ import { Building2, CircleAlert } from 'lucide-react';
 import { useToast } from '../components/toast';
 import { Field, Modal, PhotoPick, Spinner } from '../components/ui';
 import PincodeInput from '../components/PincodeInput';
-import { LettersInput } from './OrgStatus';
 import * as api from '../services/api';
+import { LettersInput } from './OrgAdmin';
 import type { Organization, PincodeLookup } from '../services/models';
 
 const EMPTY = {
-  organization_name: '', code_letters: '', legal_name: '', business_type: '', industry: '', description: '',
+  code_letters: '',
+  organization_name: '', legal_name: '', business_type: '', industry: '', description: '',
   registration_number: '', gst_number: '', pan_number: '', cin_number: '',
   email: '', phone_number: '', alternate_phone_number: '', website: '',
   pincode: '', address_line_1: '', address_line_2: '', city: '', district: '', state: '', country: 'India', latitude: '', longitude: '',
@@ -49,7 +50,7 @@ export default function OrgForm({ open, onClose, onSaved }: { open: boolean; onC
     const r = await api.orgCreate(body, logo);
     setBusy(false);
     if (!r.ok || !r.data) { setMsg(r.message); setErrors(r.errors); return; }
-    toast(true, r.data.code_prefix ? `Organization created. Code ${r.data.organization_code}.` : 'Organization created.');
+    toast(true, 'Organization created.');
     onSaved(r.data);
     close();
   };
@@ -66,15 +67,13 @@ export default function OrgForm({ open, onClose, onSaved }: { open: boolean; onC
         <div className="full"><PhotoPick name={f.organization_name || 'Org'} file={logo} onFile={setLogo} square /></div>
         <div className="section-title">Company</div>
         <Field label="Organization Name" required error={e('organization_name')}>{inp('organization_name', { autoFocus: true })}</Field>
-        <Field label="Code Letters" error={undefined}>
-          <LettersInput value={f.code_letters} onChange={(v) => set('code_letters', v)} name={f.organization_name} error={e('code_letters')} />
-        </Field>
         <Field label="Legal Name" error={e('legal_name')}>{inp('legal_name')}</Field>
         <Field label="Business Type" error={e('business_type')}>
           <input className="input" list="biz-types" value={f.business_type} onChange={(ev) => set('business_type', ev.target.value)} />
           <datalist id="biz-types">{BUSINESS_TYPES.map((b) => <option key={b} value={b} />)}</datalist>
         </Field>
         <Field label="Industry" error={e('industry')}>{inp('industry')}</Field>
+        <LettersInput value={f.code_letters} onChange={(v) => set('code_letters', v)} name={f.organization_name} error={e('code_letters')} />
         <Field label="Description" full error={e('description')}>
           <textarea className="textarea" rows={2} value={f.description} onChange={(ev) => set('description', ev.target.value)} />
         </Field>

@@ -1,294 +1,277 @@
-/**
- * Storage (batch 48): how much file storage is used, retention rules per file category, manual clean-up with a
- * preview, orphan files, and the clean-up log. Super admin only; companies never see these endpoints.
- */
+/** Storage management (batch 48): usage, policies, clean now, orphan files, cleanup log. */
 import { useEffect, useMemo, useState } from 'react';
-import { CircleAlert, Eraser, FileWarning, HardDrive, History, RefreshCw, RotateCcw, Save, ScrollText, Settings2, Trash2 } from 'lucide-react';
-import { ago, fmtDate, fmtDateTime, fmtNum } from '../core/format';
+import { useSearchParams } from 'react-router-dom';
+import {
+  Building2, CircleAlert, Eraser, FileQuestion, Files, HardDrive, History, Loader2, RefreshCw, RotateCcw, Save, Settings2, Trash2,
+} from 'lucide-react';
+import { ago, fmtDateTime, fmtNum } from '../core/format';
 import { useLoad } from '../core/useLoad';
 import { useToast } from '../components/toast';
-import { Badge, Card, Confirm, Empty, Field, Loading, Modal, PageHead, Spinner, Stat, Switch, Tabs } from '../components/ui';
+import { Badge, Card, Confirm, Empty, Field, Loading, Modal, PageHead, Pager, Spinner, Stat, Switch, Tabs, usePaged } from '../components/ui';
+import type { Tone } from '../components/ui';
 import * as api from '../services/api';
-import type { CleanupPreview, StoragePolicy } from '../services/models';
+import type { Organization, StPolicy, StPreview } from '../services/models';
 
 type Tab = 'usage' | 'policies' | 'orphans' | 'log';
-type CleanTarget = { category: string; label: string; unit: 'days' | 'backups'; value: number | null };
+const PALETTE = ['#3355ff', '#0f9d6b', '#c47a06', '#7c3aed', '#0891b2', '#dc3545', '#64748b', '#f472b6', '#22c55e', '#a855f7', '#0ea5e9', '#f59e0b'];
 
 export default function Storage() {
-  const [tab, setTab] = useState<Tab>('usage');
-  const [clean, setClean] = useState<CleanTarget | null>(null);
-  const policies = useLoad(api.storagePolicies);
-  const openClean = (category: string) => {
-    const p = policies.data?.find((x) => x.category === category);
-    if (!p) return;
-    setClean({ category, label: p.label, unit: p.unit, value: p.unit === 'backups' ? p.keep_last : p.retention_days });
-  };
+  const [params, setParams] = useSearchParams();
+  const tab = (params.get('tab') as Tab) || 'usage';
+  const [clean, setClean] = useState<string | null>(null);
+  const orgs = useLoad(() => api.orgList('ALL'));
+  const go = (t: Tab) => setParams({ tab: t }, { replace: true });
   return (
     <>
-      <PageHead icon={<HardDrive />} title="Storage" sub="File storage across all companies: usage, retention rules and clean-up" />
-      <Tabs<Tab> value={tab} onChange={setTab} items={[
-        { id: 'usage', label: 'Usage', icon: <HardDrive size={15} /> },
-        { id: 'policies', label: 'Retention Rules', icon: <Settings2 size={15} /> },
-        { id: 'orphans', label: 'Orphan Files', icon: <FileWarning size={15} /> },
-        { id: 'log', label: 'Clean-up Log', icon: <ScrollText size={15} /> },
+      <PageHead icon={<HardDrive />} title="Storage" sub="File usage across every company, and automatic cleanup" />
+      <Tabs value={tab} onChange={go} items={[
+        { id: 'usage', label: 'Usage', icon: <HardDrive /> },
+        { id: 'policies', label: 'Policies', icon: <Settings2 /> },
+        { id: 'orphans', label: 'Orphan Files', icon: <FileQuestion /> },
+        { id: 'log', label: 'Cleanup Log', icon: <History /> },
       ]} />
-      <div className="mt">
-        {tab === 'usage' && <Usage onClean={openClean} deletable={new Set((policies.data ?? []).map((p) => p.category))} />}
-        {tab === 'policies' && <Policies list={policies} onClean={openClean} />}
-        {tab === 'orphans' && <OrphanFiles onStarted={() => setTab('log')} />}
-        {tab === 'log' && <Log categories={(policies.data ?? []).map((p) => ({ id: p.category, label: p.label }))} />}
-      </div>
-      <CleanModal target={clean} onClose={() => setClean(null)} onStarted={() => { setClean(null); setTab('log'); policies.reload(); }} />
+      {tab === 'usage' && <Usage onClean={setClean} />}
+      {tab === 'policies' && <Policies onClean={setClean} />}
+      {tab === 'orphans' && <Orphans onDone={() => go('log')} />}
+      {tab === 'log' && <Log orgs={orgs.data ?? []} />}
+      <CleanModal category={clean} orgs={orgs.data ?? []} onClose={() => setClean(null)} onStarted={() => { setClean(null); go('log'); }} />
     </>
   );
 }
 
-// ============================================================================ usage
-function Usage({ onClean, deletable }: { onClean: (category: string) => void; deletable: Set<string> }) {
+// ---------------------------------------------------------------- usage
+function Usage({ onClean }: { onClean: (c: string) => void }) {
   const toast = useToast();
-  const u = useLoad(api.storageUsage);
-  const [starting, setStarting] = useState(false);
-  const [sort, setSort] = useState<'bytes' | 'files' | 'name'>('bytes');
-  const running = u.data?.running ?? null;
-  // While a scan runs, check every 30 seconds.
+  const u = useLoad(api.stUsage);
+  const [busy, setBusy] = useState(false);
+  const running = !!u.data?.running;
   useEffect(() => {
-    if (!running) return undefined;
-    const t = window.setInterval(() => u.reload(), 30000);
-    return () => window.clearInterval(t);
+    if (!running) return;
+    const t = setInterval(() => u.reload(), 30000);
+    return () => clearInterval(t);
   }, [running]); // eslint-disable-line react-hooks/exhaustive-deps
   const refresh = async () => {
-    setStarting(true);
-    const r = await api.storageRefresh();
-    setStarting(false);
-    toast(r.ok, r.message || (r.ok ? 'Scan started.' : 'Could not start the scan.'));
-    if (r.ok) u.reload();
+    setBusy(true);
+    const r = await api.stRefresh();
+    setBusy(false);
+    toast(r.ok, r.message || (r.ok ? 'Scan started.' : 'Could not start.'));
+    u.reload();
   };
-  const l = u.data?.latest ?? null;
-  const orgs = useMemo(() => {
-    const rows = [...(l?.by_organization ?? [])];
-    rows.sort((a, b) => (sort === 'name' ? a.name.localeCompare(b.name) : (b[sort] ?? 0) - (a[sort] ?? 0)));
-    return rows;
-  }, [l, sort]);
-  const scanBtn = (
-    <button className="btn primary" disabled={!!running || starting} onClick={refresh}>
-      {running || starting ? <Spinner /> : <RefreshCw />}{running ? 'Scanning…' : 'Scan Now'}
-    </button>
+  const l = u.data?.latest;
+  const cats = useMemo(() => [...(l?.by_category ?? [])].sort((a, b) => b.bytes - a.bytes), [l]);
+  const [sort, setSort] = useState<'bytes' | 'files' | 'name'>('bytes');
+  const orgRows = useMemo(() => [...(l?.by_organization ?? [])].sort((a, b) => sort === 'name' ? a.name.localeCompare(b.name) : b[sort] - a[sort]), [l, sort]);
+  const paged = usePaged(orgRows, 15);
+  const hist = [...(u.data?.history ?? [])].reverse();
+  const max = Math.max(1, ...hist.map((h) => h.total_bytes));
+  const refreshBtn = (
+    <button className="btn sm" disabled={busy || running} onClick={refresh}>{busy || running ? <Loader2 className="spin" /> : <RefreshCw />}{running ? 'Scanning' : 'Refresh Now'}</button>
   );
+
   if (u.loading && !u.data) return <Loading />;
-  if (u.error) return <div className="alert bad"><CircleAlert />{u.error}</div>;
-  if (!l) return (
-    <Card>
-      <Empty icon={<HardDrive />} title={running ? 'First Scan Running' : 'No Scan Yet'} text={running ? 'This page updates when it finishes.' : 'Scan the storage to see how much space each company and file type uses. It also runs every night.'} action={scanBtn} />
-    </Card>
-  );
-  const maxCat = Math.max(1, ...l.by_category.map((c) => c.bytes));
+  if (u.error) return <div className="alert bad">{u.error}</div>;
+  if (!l) return <Card><Empty icon={<HardDrive />} title={running ? 'Scanning' : 'No Scan Yet'} text={running ? 'This page updates every 30 seconds.' : undefined} action={refreshBtn} /></Card>;
+  const total = Math.max(1, cats.reduce((s, c) => s + c.bytes, 0));
+
   return (
     <div className="stack">
-      <div className="row between wrap">
-        <div className="muted">Last scan {fmtDateTime(l.finished_at)} ({ago(l.finished_at)}){l.requested_by_name ? ` by ${l.requested_by_name}` : ''}. Also runs every night.</div>
-        {scanBtn}
-      </div>
-      {running && <div className="alert info"><Spinner />A scan started {ago(running.started_at)}. The numbers update when it finishes.</div>}
       <div className="grid g4">
         <Stat icon={<HardDrive />} tone="blue" value={l.total_size} label="Total Size" />
-        <Stat icon={<ScrollText />} tone="violet" value={fmtNum(l.total_files)} label="Files" />
-        <Stat icon={<FileWarning />} tone={l.orphan_files ? 'amber' : 'green'} value={l.orphan_size} label={`Orphan Files (${fmtNum(l.orphan_files)})`} />
+        <Stat icon={<Files />} tone="violet" value={fmtNum(l.total_files)} label="Files" />
+        <Stat icon={<FileQuestion />} tone="amber" value={l.orphan_size} label={`Orphans (${fmtNum(l.orphan_files)} Files)`} href="/storage?tab=orphans" />
         <Stat icon={<History />} tone="cyan" value={ago(l.finished_at)} label="Last Scan" />
       </div>
+      {running && <div className="alert info"><Loader2 className="spin" />Scanning now. This page updates every 30 seconds.</div>}
+
       <div className="split">
-        <Card title="By File Type" icon={<HardDrive />}>
-          <div className="bars">
-            {[...l.by_category].sort((a, b) => b.bytes - a.bytes).map((c) => (
-              <div className="bar-row storage-bar" key={c.category}>
-                <span title={c.label}>{c.label}</span>
-                <span className="track"><span className="fill" style={{ width: `${(c.bytes / maxCat) * 100}%`, background: c.deletable ? 'var(--accent)' : 'var(--text-3)' }} /></span>
-                <span className="n">{c.size}</span>
-                {!c.deletable ? <Badge tone="grey">Kept</Badge> : deletable.has(c.category) ? <button className="btn sm ghost" onClick={() => onClean(c.category)}><Eraser />Clean</button> : <Badge tone="blue">Can Clean</Badge>}
-              </div>
-            ))}
+        <Card title="By Category" icon={<Files />} actions={refreshBtn}>
+          <div className="bar-h mb">{cats.map((c, i) => <span key={c.category} title={`${c.label} ${c.size}`} style={{ width: `${(c.bytes / total) * 100}%`, background: PALETTE[i % PALETTE.length] }} />)}</div>
+          <div className="table-wrap">
+            <table className="table">
+              <thead><tr><th>Category</th><th className="num">Files</th><th className="num">Size</th><th /></tr></thead>
+              <tbody>{cats.map((c, i) => (
+                <tr key={c.category}>
+                  <td><div className="row gap-s"><span style={{ width: 10, height: 10, borderRadius: 3, background: PALETTE[i % PALETTE.length], flexShrink: 0 }} />{c.label}</div></td>
+                  <td className="num">{fmtNum(c.files)}</td>
+                  <td className="num nowrap">{c.size}</td>
+                  <td className="num">{c.deletable
+                    ? <button className="btn sm" onClick={() => onClean(c.category)}><Eraser />Clean</button>
+                    : <Badge tone="grey">Kept</Badge>}</td>
+                </tr>
+              ))}</tbody>
+            </table>
           </div>
-          <div className="cell-sub mt">Blue bars can be cleaned by a retention rule; grey ones are always kept.</div>
         </Card>
         <Card title="Trend" icon={<History />}>
-          <Trend points={(u.data?.history ?? []).slice().reverse()} />
+          {hist.length < 2 ? <div className="muted">Trend shows after two scans.</div> : (
+            <>
+              <div className="trend">{hist.map((h) => <div key={h.id} title={`${fmtDateTime(h.finished_at)} · ${h.total_size}`} style={{ height: `${(h.total_bytes / max) * 100}%` }} />)}</div>
+              <div className="row mt-s cell-sub" style={{ justifyContent: 'space-between' }}><span>{fmtDateTime(hist[0].finished_at)}</span><span>{hist[hist.length - 1].total_size}</span></div>
+            </>
+          )}
         </Card>
       </div>
-      <Card title="By Company" icon={<HardDrive />} body={false} actions={
-        <select className="select" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="Sort">
+
+      <Card title="By Company" icon={<Building2 />} body={false} actions={
+        <select className="select" style={{ height: 30 }} value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>
           <option value="bytes">Largest First</option><option value="files">Most Files</option><option value="name">Name</option>
         </select>}>
         <div className="table-wrap">
           <table className="table">
-            <thead><tr><th>Company</th><th className="num">Size</th><th className="num">Files</th></tr></thead>
-            <tbody>
-              {orgs.map((o, i) => (
-                <tr key={`${o.organization_id ?? 'x'}-${i}`}>
-                  <td>{o.name}{o.organization_id === null && <div className="cell-sub">{o.unlinked ? 'Files no record points to (new uploads and orphans)' : 'Platform files (super admin photos, backups, social media)'}</div>}</td>
-                  <td className="num">{o.size}</td>
-                  <td className="num">{fmtNum(o.files)}</td>
-                </tr>
-              ))}
-            </tbody>
+            <thead><tr><th>Company</th><th className="num">Files</th><th className="num">Size</th></tr></thead>
+            <tbody>{paged.slice.map((o, i) => (
+              <tr key={`${o.organization_id}-${i}`}>
+                <td>{o.unlinked ? <span className="muted">Not Linked To A Record</span> : o.organization_id == null ? <span className="muted">Platform</span> : o.name}</td>
+                <td className="num">{fmtNum(o.files)}</td><td className="num nowrap">{o.size}</td>
+              </tr>
+            ))}</tbody>
           </table>
         </div>
+        <Pager {...paged} />
       </Card>
     </div>
   );
 }
 
-/** Total size over the last scans, drawn as a small line chart. */
-function Trend({ points }: { points: { finished_at: string; total_bytes: number; total_size: string }[] }) {
-  if (points.length < 2) return <div className="muted">The trend appears after two or more scans.</div>;
-  const W = 520, H = 150, P = 8;
-  const max = Math.max(...points.map((p) => p.total_bytes)), min = Math.min(...points.map((p) => p.total_bytes));
-  const span = Math.max(1, max - min);
-  const xy = points.map((p, i) => [P + (i * (W - 2 * P)) / (points.length - 1), H - P - ((p.total_bytes - min) / span) * (H - 2 * P)]);
-  const last = points[points.length - 1], first = points[0];
-  return (
-    <div>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} role="img" aria-label={`Storage grew from ${first.total_size} to ${last.total_size}`}>
-        <polyline points={xy.map(([x, y]) => `${x},${y}`).join(' ')} fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
-        {xy.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="3.5" fill="var(--accent)"><title>{fmtDate(points[i].finished_at)}: {points[i].total_size}</title></circle>)}
-      </svg>
-      <div className="row between cell-sub"><span>{fmtDate(first.finished_at)} · {first.total_size}</span><span>{fmtDate(last.finished_at)} · {last.total_size}</span></div>
-    </div>
-  );
-}
-
-// ============================================================================ policies
-function Policies({ list, onClean }: { list: ReturnType<typeof useLoad<StoragePolicy[]>>; onClean: (category: string) => void }) {
+// ---------------------------------------------------------------- policies
+type Draft = { enabled: boolean; value: string };
+function Policies({ onClean }: { onClean: (c: string) => void }) {
   const toast = useToast();
-  const [edit, setEdit] = useState<Record<string, { enabled: boolean; value: string }>>({});
-  const [errs, setErrs] = useState<Record<string, string>>({});
+  const p = useLoad(api.stPolicies);
+  const [draft, setDraft] = useState<Record<string, Draft>>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
-  const rows = list.data ?? [];
-  useEffect(() => { setEdit(Object.fromEntries(rows.map((p) => [p.category, { enabled: p.enabled, value: String((p.unit === 'backups' ? p.keep_last : p.retention_days) ?? '') }]))); setErrs({}); }, [list.data]); // eslint-disable-line react-hooks/exhaustive-deps
-  const valueOf = (p: StoragePolicy) => (p.unit === 'backups' ? p.keep_last : p.retention_days);
-  const changed = rows.filter((p) => edit[p.category] && (edit[p.category].enabled !== p.enabled || Number(edit[p.category].value) !== valueOf(p)));
-  const set = (c: string, k: 'enabled' | 'value', v: boolean | string) => setEdit((e) => ({ ...e, [c]: { ...e[c], [k]: v } }));
+  const val = (x: StPolicy) => String((x.unit === 'backups' ? x.keep_last : x.retention_days) ?? '');
+  useEffect(() => {
+    if (!p.data) return;
+    const d: Record<string, Draft> = {};
+    p.data.forEach((x) => { d[x.category] = { enabled: x.enabled, value: val(x) }; });
+    setDraft(d); setErrors({});
+  }, [p.data]);
+  const changed = (p.data ?? []).filter((x) => draft[x.category] && (draft[x.category].enabled !== x.enabled || draft[x.category].value !== val(x)));
+  const set = (c: string, f: Partial<Draft>) => setDraft((s) => ({ ...s, [c]: { ...s[c], ...f } }));
   const save = async () => {
-    const bad: Record<string, string> = {};
-    const body = changed.map((p) => {
-      const e = edit[p.category]; const n = Number(e.value);
-      if (p.unit === 'backups' ? !(n >= 1 && n <= 100) : !(n >= 7 && n <= 3650)) bad[p.category] = p.unit === 'backups' ? 'Keep 1 to 100 backups.' : '7 to 3650 days.';
-      return { category: p.category, enabled: e.enabled, ...(p.unit === 'backups' ? { keep_last: n } : { retention_days: n }) };
+    setBusy(true); setErrors({});
+    const body = changed.map((x) => {
+      const d = draft[x.category];
+      return { category: x.category, enabled: d.enabled, [x.unit === 'backups' ? 'keep_last' : 'retention_days']: Number(d.value) };
     });
-    setErrs(bad); if (Object.keys(bad).length) return;
-    setBusy(true);
-    const r = await api.storagePoliciesSave(body);
+    const r = await api.stPoliciesSave(body);
     setBusy(false);
     if (!r.ok) {
       const e: Record<string, string> = {};
-      Object.entries(r.errors).forEach(([k, v]) => { e[k] = Array.isArray(v) ? v.join(' ') : String(v); });
-      setErrs(e); toast(false, r.message); return;
+      Object.entries(r.errors).forEach(([k, v]) => { const m = /^([A-Z_]+)/.exec(k); e[m ? m[1] : k] = v[0]; });
+      setErrors(e);
+      toast(false, r.message);
+      return;
     }
-    toast(true, r.message || 'Retention rules saved.');
-    list.reload();
+    toast(true, r.message || 'Policies saved.');
+    if (r.data) p.setData(r.data); else p.reload();
   };
-  if (list.loading && !list.data) return <Loading />;
-  if (list.error) return <div className="alert bad"><CircleAlert />{list.error}</div>;
-  const general = Object.entries(errs).filter(([k]) => !rows.some((p) => p.category === k));
+  if (p.loading && !p.data) return <Loading />;
+  if (p.error) return <div className="alert bad">{p.error}</div>;
   return (
-    <Card title="Retention Rules" icon={<Settings2 />} body={false}
-      foot={<div className="row between wrap"><span className="cell-sub">Rules that are on run every day. Deleting a file keeps its record; the file shows as removed.</span>
-        <button className="btn primary" disabled={!changed.length || busy} onClick={save}>{busy ? <Spinner /> : <Save />}Save{changed.length ? ` (${changed.length})` : ''}</button></div>}>
-      {general.length > 0 && <div className="card-body"><div className="alert bad"><CircleAlert />{general.map(([, v]) => v).join(' ')}</div></div>}
-      <div className="table-wrap">
-        <table className="table">
-          <thead><tr><th>File Type</th><th>On</th><th>Keep</th><th>Last Run</th><th /></tr></thead>
-          <tbody>
-            {rows.map((p) => {
-              const e = edit[p.category]; if (!e) return null;
-              const isDefault = e.enabled === p.default_enabled && Number(e.value) === p.default_value;
-              return (
-                <tr key={p.category}>
-                  <td style={{ maxWidth: 380 }}><div className="cell-main">{p.label}</div><div className="cell-sub">{p.rule}</div></td>
-                  <td><Switch checked={e.enabled} onChange={(v) => set(p.category, 'enabled', v)} /></td>
-                  <td className="nowrap">
-                    <div className="row gap-s">
-                      {p.unit === 'backups' && <span className="cell-sub">Last</span>}
-                      <input className={`input ${errs[p.category] ? 'err' : ''}`} style={{ width: 84 }} inputMode="numeric" value={e.value} disabled={!e.enabled}
-                        onChange={(ev) => set(p.category, 'value', ev.target.value.replace(/\D/g, ''))} aria-label={`${p.label} ${p.unit}`} />
-                      <span className="cell-sub">{p.unit === 'backups' ? 'backups' : 'days'}</span>
-                    </div>
-                    {errs[p.category] && <div className="error" style={{ color: 'var(--red)', fontSize: 12 }}>{errs[p.category]}</div>}
-                  </td>
-                  <td className="nowrap">{p.last_run_at ? <>{fmtDate(p.last_run_at)}<div className="cell-sub">{fmtNum(p.last_run_files ?? 0)} {p.last_run_files === 1 ? 'file' : 'files'}</div></> : <span className="muted">Never</span>}</td>
-                  <td className="act nowrap">
-                    <div className="row gap-s">
-                      {!isDefault && <button className="btn sm ghost" title="Reset to the default" onClick={() => { set(p.category, 'enabled', p.default_enabled); set(p.category, 'value', String(p.default_value)); }}><RotateCcw />Default</button>}
-                      <button className="btn sm" onClick={() => onClean(p.category)}><Eraser />Clean Now</button>
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+    <Card body={false} title="Cleanup Policies" icon={<Settings2 />} actions={
+      <button className="btn primary sm" disabled={!changed.length || busy} onClick={save}>{busy ? <Spinner /> : <Save />}Save{changed.length ? ` (${changed.length})` : ''}</button>}>
+      <div className="check-list">
+        {(p.data ?? []).map((x) => {
+          const d = draft[x.category] ?? { enabled: x.enabled, value: val(x) };
+          const isDefault = d.enabled === x.default_enabled && d.value === String(x.default_value);
+          return (
+            <div key={x.category} style={{ alignItems: 'center' }}>
+              <Switch checked={d.enabled} onChange={(v) => set(x.category, { enabled: v })} />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div className="cell-main">{x.label}</div>
+                <div className="cell-sub">{x.rule}</div>
+                <div className="cell-sub">{x.last_run_at ? `Last run ${ago(x.last_run_at)} · ${fmtNum(x.last_run_files)} files` : 'Not run yet'}</div>
+                {errors[x.category] && <div className="error" style={{ color: 'var(--red)', fontSize: 12.5 }}>{errors[x.category]}</div>}
+              </div>
+              <div className="row gap-s">
+                <span className="cell-sub">{x.unit === 'backups' ? 'Keep Last' : 'After'}</span>
+                <input className="input" style={{ width: 80 }} type="number" min={x.unit === 'backups' ? 1 : 7} max={x.unit === 'backups' ? 100 : 3650}
+                  value={d.value} disabled={!d.enabled} onChange={(e) => set(x.category, { value: e.target.value })} />
+                <span className="cell-sub" style={{ width: 52 }}>{x.unit === 'backups' ? 'Backups' : 'Days'}</span>
+                <button className="icon-btn" title="Reset To Default" disabled={isDefault} onClick={() => set(x.category, { enabled: x.default_enabled, value: String(x.default_value) })}><RotateCcw /></button>
+                <button className="btn sm" onClick={() => onClean(x.category)}><Eraser />Clean Now</button>
+              </div>
+            </div>
+          );
+        })}
       </div>
     </Card>
   );
 }
 
-// ============================================================================ clean now
-function CleanModal({ target, onClose, onStarted }: { target: CleanTarget | null; onClose: () => void; onStarted: () => void }) {
+// ---------------------------------------------------------------- clean now
+function CleanModal({ category, orgs, onClose, onStarted }: { category: string | null; orgs: Organization[]; onClose: () => void; onStarted: () => void }) {
   const toast = useToast();
-  const orgs = useLoad(() => (target ? api.orgList('ALL') : Promise.resolve({ ok: true, status: 200, message: '', data: [], errors: {}, raw: {} } as never)), [!!target]);
+  const policies = useLoad(api.stPolicies);
+  const [cat, setCat] = useState('');
   const [value, setValue] = useState('');
   const [org, setOrg] = useState('');
-  const [preview, setPreview] = useState<CleanupPreview | null>(null);
+  const [preview, setPreview] = useState<StPreview | null>(null);
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
-  useEffect(() => { if (target) { setValue(String(target.value ?? '')); setOrg(''); setPreview(null); setErr(''); } }, [target]);
-  if (!target) return null;
-  const backups = target.unit === 'backups';
-  const body = () => ({ category: target.category, ...(backups ? { keep_last: Number(value) || undefined } : { older_than_days: Number(value) || undefined }), organization_id: org ? Number(org) : undefined });
-  const doPreview = async () => {
-    setBusy(true); setErr('');
-    const r = await api.storagePreview(body());
-    setBusy(false);
-    if (!r.ok || !r.data) { setErr(Object.values(r.errors)[0]?.[0] || r.message); return; }
-    setPreview(r.data);
-  };
+  const [msg, setMsg] = useState('');
+  const pol = policies.data?.find((x) => x.category === cat);
+  const backups = pol?.unit === 'backups';
+  useEffect(() => {
+    if (!category) return;
+    setCat(category); setOrg(''); setPreview(null); setMsg('');
+  }, [category]);
+  useEffect(() => { if (pol) setValue(String((backups ? pol.keep_last : pol.retention_days) ?? pol.default_value)); }, [pol, backups]);
+  const body = () => ({ category: cat, ...(value ? (backups ? { keep_last: Number(value) } : { older_than_days: Number(value) }) : {}), ...(org ? { organization_id: Number(org) } : {}) });
+  useEffect(() => {
+    if (!category || !cat || !value) return;
+    let live = true;
+    const t = setTimeout(async () => {
+      setBusy(true); setMsg('');
+      const r = await api.stPreview(body());
+      if (!live) return;
+      setBusy(false);
+      if (r.ok) setPreview(r.data); else { setPreview(null); setMsg(Object.values(r.errors)[0]?.[0] || r.message); }
+    }, 400);
+    return () => { live = false; clearTimeout(t); };
+  }, [category, cat, value, org]); // eslint-disable-line react-hooks/exhaustive-deps
   const run = async () => {
-    setBusy(true); setErr('');
-    const r = await api.storageRun(body());
+    setBusy(true);
+    const r = await api.stRun(body());
     setBusy(false);
-    if (!r.ok) { setErr(Object.values(r.errors)[0]?.[0] || r.message); return; }
-    toast(true, 'Clean-up started. Follow it in the log.');
+    if (!r.ok) { setMsg(r.message); return; }
+    toast(true, r.message || 'Cleanup started.');
     onStarted();
   };
   return (
-    <Modal open onClose={() => !busy && onClose()} wide title={`Clean Now: ${target.label}`} icon={<Eraser />} tone="red"
-      footer={<><button className="btn" onClick={onClose} disabled={busy}>Cancel</button>
-        {preview ? <button className="btn danger" disabled={busy || preview.files === 0} onClick={run}>{busy ? <Spinner /> : <Trash2 />}Delete {fmtNum(preview.files)} Files</button>
-          : <button className="btn primary" disabled={busy} onClick={doPreview}>{busy && <Spinner />}Preview</button>}</>}>
+    <Modal open={!!category} onClose={onClose} title="Clean Now" icon={<Eraser />} tone="red"
+      footer={<><button className="btn" onClick={onClose}>Cancel</button>
+        <button className="btn danger" disabled={busy || !preview?.files} onClick={run}>{busy ? <Spinner /> : <Trash2 />}Delete {preview ? fmtNum(preview.files) : ''} Files</button></>}>
       <div className="stack" style={{ gap: 14 }}>
-        {err && <div className="alert bad"><CircleAlert />{err}</div>}
+        {msg && <div className="alert bad"><CircleAlert />{msg}</div>}
         <div className="form-grid">
-          <Field label={backups ? 'Keep The Last' : 'Older Than (Days)'} hint={backups ? 'Backups; older ones are deleted with their row.' : 'Uses the rule’s days when left as it is.'}>
-            <input className="input" inputMode="numeric" value={value} onChange={(e) => { setValue(e.target.value.replace(/\D/g, '')); setPreview(null); }} />
+          <Field label="Category" full>
+            <select className="select" value={cat} onChange={(e) => setCat(e.target.value)}>
+              {(policies.data ?? []).map((x) => <option key={x.category} value={x.category}>{x.label}</option>)}
+            </select>
           </Field>
-          <Field label="Company" hint="Leave as All for every company.">
-            <select className="select" value={org} onChange={(e) => { setOrg(e.target.value); setPreview(null); }}>
+          <Field label={backups ? 'Keep Last (Backups)' : 'Older Than (Days)'}>
+            <input className="input" type="number" min={1} value={value} onChange={(e) => setValue(e.target.value)} />
+          </Field>
+          <Field label="Company">
+            <select className="select" value={org} onChange={(e) => setOrg(e.target.value)}>
               <option value="">All Companies</option>
-              {(orgs.data ?? []).map((o) => <option key={o.id} value={o.id}>{o.organization_name}</option>)}
+              {orgs.map((o) => <option key={o.id} value={o.id}>{o.organization_name}</option>)}
             </select>
           </Field>
         </div>
+        {pol && <div className="cell-sub">{pol.rule}</div>}
         {preview && (
           <>
             <div className={`alert ${preview.files ? 'warn' : 'ok'}`}><CircleAlert />
-              {preview.files ? <>{fmtNum(preview.files)} files{preview.estimated_size ? <>, about <b>{preview.estimated_size}</b></> : ''} will be deleted. This cannot be undone.</> : 'Nothing matches. No files would be deleted.'}
+              {preview.files ? <>{fmtNum(preview.files)} files{preview.estimated_size ? `, about ${preview.estimated_size}` : ''} will be removed. Records stay; only the file goes.</> : 'Nothing to clean.'}
             </div>
-            <div className="muted">{preview.rule}</div>
             {preview.by_organization.length > 0 && (
-              <div className="table-wrap" style={{ maxHeight: 200 }}>
-                <table className="table"><thead><tr><th>Company</th><th className="num">Files</th></tr></thead>
-                  <tbody>{preview.by_organization.map((o, i) => <tr key={`${o.organization_id}-${i}`}><td>{o.name}</td><td className="num">{fmtNum(o.files)}</td></tr>)}</tbody></table>
-              </div>
+              <div className="cell-sub">{preview.by_organization.slice(0, 8).map((o) => `${o.name || 'Platform'} ${fmtNum(o.files)}`).join(' · ')}</div>
             )}
-            {preview.sample.length > 0 && <div><div className="section-title" style={{ marginTop: 0 }}>Examples</div><ul className="list-plain mono cell-sub">{preview.sample.map((k) => <li key={k}>{k}</li>)}</ul></div>}
+            {preview.sample.length > 0 && <div className="sample">{preview.sample.join('\n')}</div>}
           </>
         )}
       </div>
@@ -296,96 +279,138 @@ function CleanModal({ target, onClose, onStarted }: { target: CleanTarget | null
   );
 }
 
-// ============================================================================ orphans
-function OrphanFiles({ onStarted }: { onStarted: () => void }) {
+// ---------------------------------------------------------------- orphans
+function Orphans({ onDone }: { onDone: () => void }) {
   const toast = useToast();
-  const o = useLoad(api.storageOrphans);
+  const o = useLoad(api.stOrphans);
   const [ask, setAsk] = useState(false);
   const [busy, setBusy] = useState(false);
   const del = async () => {
     setBusy(true);
-    const r = await api.storageOrphansDelete();
+    const r = await api.stOrphansDelete();
     setBusy(false); setAsk(false);
-    toast(r.ok, r.message || (r.ok ? 'Deleting orphan files.' : 'Could not start.'));
-    if (r.ok) onStarted();
+    toast(r.ok, r.message || (r.ok ? 'Started.' : 'Failed.'));
+    if (r.ok) onDone();
   };
   if (o.loading && !o.data) return <Loading />;
-  if (o.error) return <div className="alert bad"><CircleAlert />{o.error}</div>;
+  if (o.error) return <div className="alert bad">{o.error}</div>;
   const d = o.data!;
   return (
     <div className="stack">
       <div className="grid g3">
-        <Stat icon={<FileWarning />} tone={d.files ? 'amber' : 'green'} value={fmtNum(d.files)} label="Orphan Files" />
-        <Stat icon={<HardDrive />} tone="violet" value={d.size} label="Space Used" />
-        <Stat icon={<History />} tone="cyan" value={d.scanned_at ? ago(d.scanned_at) : 'Never'} label="From The Scan" />
+        <Stat icon={<HardDrive />} tone="amber" value={d.size} label="Orphan Size" />
+        <Stat icon={<Files />} tone="violet" value={fmtNum(d.files)} label="Orphan Files" />
+        <Stat icon={<History />} tone="cyan" value={d.scanned_at ? ago(d.scanned_at) : 'Never'} label="From Scan" />
       </div>
       <div className="alert info"><CircleAlert />{d.note}</div>
-      {d.running && <div className="alert warn"><Spinner />Orphan clean-up started {ago(d.running.started_at)}.</div>}
-      <Card title="By Folder" icon={<FileWarning />} body={false}
-        actions={<button className="btn sm danger" disabled={!d.files || !!d.running} onClick={() => setAsk(true)}><Trash2 />Delete Orphan Files</button>}>
-        {d.by_folder.length === 0 ? <Empty icon={<FileWarning />} title="No Orphan Files" text={d.scanned_at ? undefined : 'Run a scan on the Usage tab first.'} /> : (
-          <div className="table-wrap">
-            <table className="table"><thead><tr><th>Folder</th><th className="num">Files</th><th className="num">Size</th></tr></thead>
-              <tbody>{d.by_folder.map((f) => <tr key={f.folder}><td className="mono">{f.folder}</td><td className="num">{fmtNum(f.files)}</td><td className="num">{f.size}</td></tr>)}</tbody></table>
+      {d.running && <div className="alert warn"><Loader2 className="spin" />A delete is running.</div>}
+      <div className="split">
+        <Card title="By Folder" icon={<Files />} body={false}>
+          {d.by_folder.length === 0 ? <Empty icon={<FileQuestion />} title="No Orphan Files" /> : (
+            <div className="table-wrap">
+              <table className="table">
+                <thead><tr><th>Folder</th><th className="num">Files</th><th className="num">Size</th></tr></thead>
+                <tbody>{d.by_folder.map((f) => <tr key={f.folder}><td className="mono">{f.folder}</td><td className="num">{fmtNum(f.files)}</td><td className="num">{f.size}</td></tr>)}</tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+        <Card title="Delete" icon={<Trash2 />}>
+          <div className="stack" style={{ gap: 12 }}>
+            <div className="cell-sub">Only files older than {d.min_age_days} days that no record uses.</div>
+            <button className="btn danger" disabled={!d.files || !!d.running} onClick={() => setAsk(true)}><Trash2 />Delete Orphan Files</button>
+            {d.sample.length > 0 && <div className="sample">{d.sample.join('\n')}</div>}
           </div>
-        )}
-      </Card>
-      {d.sample.length > 0 && <Card title="Examples"><ul className="list-plain mono cell-sub">{d.sample.map((k) => <li key={k}>{k}</li>)}</ul></Card>}
-      <Confirm open={ask} onClose={() => setAsk(false)} onConfirm={del} busy={busy} icon={<Trash2 />} title="Delete Orphan Files"
-        text={`Every file is checked again before it is deleted, and only orphans older than ${d.min_age_days} days are removed. This cannot be undone.`} confirmLabel="Delete" />
+        </Card>
+      </div>
+      <Confirm open={ask} onClose={() => setAsk(false)} onConfirm={del} busy={busy} title="Delete Orphan Files?" icon={<Trash2 />}
+        text={`About ${fmtNum(d.files)} files (${d.size}). Each one is checked again before it is deleted.`} confirmLabel="Delete" />
     </div>
   );
 }
 
-// ============================================================================ log
-const RUN_TONE: Record<string, 'grey' | 'blue' | 'violet'> = { AUTO: 'grey', MANUAL: 'blue', ORPHAN: 'violet' };
-function Log({ categories }: { categories: { id: string; label: string }[] }) {
-  const [f, setF] = useState({ run_type: '', category: '', status: '' });
-  const logs = useLoad(() => api.storageLogs(f), [f.run_type, f.category, f.status]);
-  const rows = logs.data ?? [];
-  const running = rows.some((r) => r.status === 'RUNNING');
+// ---------------------------------------------------------------- log
+const RUN_TONE: Record<string, Tone> = { AUTO: 'grey', MANUAL: 'blue', ORPHAN: 'violet' };
+const STATUS_TONE: Record<string, Tone> = { RUNNING: 'blue', DONE: 'green', FAILED: 'red' };
+
+function Log({ orgs }: { orgs: Organization[] }) {
+  const policies = useLoad(api.stPolicies);
+  const [runType, setRunType] = useState('');
+  const [category, setCategory] = useState('');
+  const [status, setStatus] = useState('');
+  const [org, setOrg] = useState('');
+  const [page, setPage] = useState(1);
+  const size = 25;
+  const logs = useLoad(() => api.stLogs({ page, page_size: size, ...(runType ? { run_type: runType } : {}), ...(category ? { category } : {}), ...(status ? { status } : {}), ...(org ? { organization_id: Number(org) } : {}) }),
+    [runType, category, status, org, page]);
+  useEffect(() => { setPage(1); }, [runType, category, status, org]);
+  const running = (logs.data ?? []).some((l) => l.status === 'RUNNING');
   useEffect(() => {
-    if (!running) return undefined;
-    const t = window.setInterval(() => logs.reload(), 15000);
-    return () => window.clearInterval(t);
+    if (!running) return;
+    const t = setInterval(() => logs.reload(), 15000);
+    return () => clearInterval(t);
   }, [running]); // eslint-disable-line react-hooks/exhaustive-deps
-  const set = (k: keyof typeof f, v: string) => setF((s) => ({ ...s, [k]: v }));
+  const rows = logs.data ?? [];
   return (
     <Card body={false}>
       <div className="toolbar">
-        <select className="select" value={f.run_type} onChange={(e) => set('run_type', e.target.value)} aria-label="Run type"><option value="">All Runs</option><option value="AUTO">Automatic</option><option value="MANUAL">Manual</option><option value="ORPHAN">Orphans</option></select>
-        <select className="select" value={f.category} onChange={(e) => set('category', e.target.value)} aria-label="File type"><option value="">All File Types</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select>
-        <select className="select" value={f.status} onChange={(e) => set('status', e.target.value)} aria-label="Status"><option value="">Any Status</option><option value="RUNNING">Running</option><option value="DONE">Done</option><option value="FAILED">Failed</option></select>
-        <button className="btn sm ghost" onClick={() => logs.reload()}><RefreshCw />Refresh</button>
+        <div className="chips">
+          {['', 'AUTO', 'MANUAL', 'ORPHAN'].map((t) => <button key={t || 'all'} className={`chip ${runType === t ? 'on' : ''}`} onClick={() => setRunType(t)}>{t ? t[0] + t.slice(1).toLowerCase() : 'All'}</button>)}
+        </div>
+        <select className="select" style={{ maxWidth: 200 }} value={category} onChange={(e) => setCategory(e.target.value)}>
+          <option value="">All Categories</option>
+          {(policies.data ?? []).map((x) => <option key={x.category} value={x.category}>{x.label}</option>)}
+        </select>
+        <select className="select" style={{ maxWidth: 150 }} value={status} onChange={(e) => setStatus(e.target.value)}>
+          <option value="">All Statuses</option><option value="RUNNING">Running</option><option value="DONE">Done</option><option value="FAILED">Failed</option>
+        </select>
+        <select className="select" style={{ maxWidth: 200 }} value={org} onChange={(e) => setOrg(e.target.value)}>
+          <option value="">All Companies</option>
+          {orgs.map((o) => <option key={o.id} value={o.id}>{o.organization_name}</option>)}
+        </select>
       </div>
       {logs.loading && !logs.data ? <Loading /> : logs.error ? <div className="card-body"><div className="alert bad">{logs.error}</div></div> : rows.length === 0 ? (
-        <Empty icon={<ScrollText />} title="No Clean-ups Yet" />
+        <Empty icon={<History />} title="No Cleanups Yet" />
       ) : (
-        <div className="table-wrap">
-          <table className="table">
-            <thead><tr><th>Started</th><th>Run</th><th>File Type</th><th>Company</th><th className="num">Deleted</th><th className="num">Freed</th><th>Status</th></tr></thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.id}>
-                  <td className="nowrap">{fmtDateTime(r.started_at)}<div className="cell-sub">{r.started_by_name || '–'}</div></td>
-                  <td><Badge tone={RUN_TONE[r.run_type] ?? 'grey'}>{r.run_type_label}</Badge></td>
-                  <td>{r.category_label || '–'}<div className="cell-sub">{r.older_than_days ? `Older than ${r.older_than_days} days` : r.keep_last ? `Keep last ${r.keep_last}` : ''}</div></td>
-                  <td>{r.organization?.name || <span className="muted">All</span>}</td>
-                  <td className="num">{fmtNum(r.files_deleted)}{r.files_failed > 0 && <div className="cell-sub" style={{ color: 'var(--red)' }}>{fmtNum(r.files_failed)} failed</div>}</td>
-                  <td className="num">{r.bytes_estimated ? '~' : ''}{r.size_freed}</td>
-                  <td className="nowrap">
-                    {r.status === 'RUNNING' ? <span className="row gap-s"><Spinner />Running</span>
-                      : r.status === 'FAILED' ? <span title={r.error ?? undefined}><Badge tone="red">Failed</Badge>{r.error && <div className="cell-sub" style={{ maxWidth: 240, whiteSpace: 'normal' }}>{r.error}</div>}</span>
-                      : <Badge tone="green">Done</Badge>}
-                    {r.finished_at && <div className="cell-sub">{ago(r.finished_at)}</div>}
+        <>
+          <div className="table-wrap">
+            <table className="table">
+              <thead><tr><th>Started</th><th>Run</th><th>Category</th><th>Company</th><th>Rule</th><th>Status</th><th className="num">Files</th><th className="num">Freed</th><th>By</th></tr></thead>
+              <tbody>{rows.map((l) => (
+                <tr key={l.id}>
+                  <td className="nowrap">{fmtDateTime(l.started_at)}</td>
+                  <td><Badge tone={RUN_TONE[l.run_type] ?? 'grey'}>{l.run_type_label || l.run_type}</Badge></td>
+                  <td>{l.category_label || <span className="muted">–</span>}</td>
+                  <td>{l.organization?.name || <span className="muted">All</span>}</td>
+                  <td className="nowrap muted">{l.keep_last ? `Keep ${l.keep_last}` : l.older_than_days ? `${l.older_than_days} Days` : '–'}</td>
+                  <td title={l.error || undefined}>
+                    <Badge tone={STATUS_TONE[l.status] ?? 'grey'} icon={l.status === 'RUNNING' ? <Loader2 className="spin" /> : undefined}>{l.status[0] + l.status.slice(1).toLowerCase()}</Badge>
+                    {l.error && <div className="cell-sub" style={{ color: 'var(--red)', maxWidth: 220 }}>{l.error}</div>}
                   </td>
+                  <td className="num">{fmtNum(l.files_deleted)}{l.files_failed > 0 && <div className="cell-sub" style={{ color: 'var(--red)' }}>{l.files_failed} Failed</div>}</td>
+                  <td className="num nowrap">{l.bytes_estimated ? '~' : ''}{l.size_freed}</td>
+                  <td className="muted">{l.started_by_name || '–'}</td>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              ))}</tbody>
+            </table>
+          </div>
+          <ServerPager page={page} setPage={setPage} count={rows.length} size={size} />
+        </>
       )}
     </Card>
   );
 }
 
+/** Previous / Next for server paging when the total is not needed. */
+function ServerPager({ page, setPage, count, size }: { page: number; setPage: (n: number) => void; count: number; size: number }) {
+  if (page === 1 && count < size) return null;
+  return (
+    <div className="pager">
+      <span>Page {page}</span>
+      <div className="btns">
+        <button className="btn sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
+        <button className="btn sm" disabled={count < size} onClick={() => setPage(page + 1)}>Next</button>
+      </div>
+    </div>
+  );
+}

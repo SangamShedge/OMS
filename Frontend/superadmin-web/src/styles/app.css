@@ -400,9 +400,26 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
   .page-head .actions { width: 100%; }
   .toolbar .select { flex: 1; }
 }
-.po-toolbar .select { max-width: 190px; }
 
-/* storage usage: category bars with a clean action */
-.bar-row.storage-bar { grid-template-columns: 170px 1fr 70px 84px; }
-.bar-row.storage-bar > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (max-width: 760px) { .bar-row.storage-bar { grid-template-columns: 110px 1fr 60px; } .bar-row.storage-bar > :last-child { grid-column: 1 / -1; justify-self: start; } }
+/* ---------------------------------------------------------------- batch 43-52 additions */
+.clip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.log-list { display: flex; flex-direction: column; }
+.log-list > div { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); align-items: flex-start; }
+.log-list > div:first-child { border-top: 0; padding-top: 0; }
+.log-list .dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; background: var(--text-3); }
+.log-list .dot.t-green { background: var(--green); } .log-list .dot.t-amber { background: var(--amber); } .log-list .dot.t-red { background: var(--red); }
+.code-box { display: flex; align-items: center; gap: 12px; }
+.code-box .letters { font-size: 22px; font-weight: 700; letter-spacing: 2px; font-family: ui-monospace, Menlo, monospace; }
+.check-list { display: flex; flex-direction: column; }
+.check-list > div { display: flex; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line); align-items: flex-start; }
+.check-list > div:first-child { border-top: 0; }
+.check-list .ic { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; flex-shrink: 0; }
+.check-list .ic svg { width: 16px; height: 16px; }
+.check-list ul { margin: 6px 0 0; padding-left: 18px; color: var(--text-2); font-size: 12.5px; }
+.sample { font-family: ui-monospace, Menlo, monospace; font-size: 12px; background: var(--grey-soft); border-radius: 8px; padding: 8px 10px; max-height: 160px; overflow: auto; white-space: pre; }
+.donut-legend { display: flex; flex-direction: column; gap: 8px; }
+.bar-h { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--grey-soft); }
+.bar-h > span { display: block; height: 100%; }
+.trend { display: flex; align-items: flex-end; gap: 6px; height: 90px; }
+.trend > div { flex: 1; background: var(--accent-soft); border-radius: 4px 4px 0 0; position: relative; min-height: 2px; }
+.trend > div:last-child { background: var(--accent); }

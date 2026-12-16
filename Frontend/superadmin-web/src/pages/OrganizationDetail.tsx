@@ -1,14 +1,15 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
-  ArrowLeft, BadgeCheck, Building2, Calendar, CircleAlert, Crown, FileText, Globe, Hash, LifeBuoy, Mail, MapPin, Phone, UserPlus,
+  ArrowLeft, Building2, Calendar, CircleAlert, Crown, FileText, Globe, Hash, LifeBuoy, Mail, MapPin, Phone, Power, UserPlus,
 } from 'lucide-react';
+import { orgStatusOf } from '../config/labels';
+import { CodeCard, DefaultsCard, StatusCard, StatusModal } from './OrgAdmin';
 import { fmtDate, fullName } from '../core/format';
 import { useLoad } from '../core/useLoad';
 import { useToast } from '../components/toast';
 import { Avatar, Badge, Card, Empty, Field, Loading, Modal, Spinner } from '../components/ui';
 import UserPicker from '../components/UserPicker';
-import { CodeCard, OrgStatusBadge, StatusCard } from './OrgStatus';
 import * as api from '../services/api';
 import type { User } from '../services/models';
 
@@ -20,6 +21,8 @@ export default function OrganizationDetail() {
   const roles = useLoad(api.roleList);
   const [ownerOpen, setOwnerOpen] = useState(false);
   const [memberOpen, setMemberOpen] = useState(false);
+  const [statusOpen, setStatusOpen] = useState(false);
+  const history = useLoad(() => api.statusHistory(orgId), [orgId]);
 
   if (org.loading && !org.data) return <Loading />;
   if (!org.data) return <Empty icon={<Building2 />} title="Organization Not Found" text={org.error} action={<Link className="btn" to="/organizations">Back</Link>} />;
@@ -38,13 +41,14 @@ export default function OrganizationDetail() {
             <div className="cell-sub">{o.legal_name || o.business_type || '–'}</div>
             <div className="tags">
               <Badge tone="grey" icon={<Hash />}>{o.organization_code}</Badge>
-              {o.status ? <OrgStatusBadge status={o.status} /> : o.is_active ? <Badge tone="green" icon={<BadgeCheck />}>Active</Badge> : <Badge tone="red">Inactive</Badge>}
+              <Badge tone={orgStatusOf(o.status).tone}>{orgStatusOf(o.status).label}</Badge>
               {o.industry && <Badge tone="violet">{o.industry}</Badge>}
               {!o.owner && <Badge tone="amber">No Owner</Badge>}
             </div>
           </div>
           <div className="row wrap">
             <Link className="btn" to={`/support?organization_id=${o.id}`}><LifeBuoy />Tickets</Link>
+            <button className="btn" onClick={() => setStatusOpen(true)}><Power />Change Status</button>
             <button className="btn" onClick={() => setMemberOpen(true)}><UserPlus />Add Member</button>
             <button className="btn primary" onClick={() => setOwnerOpen(true)}><Crown />{o.owner ? 'Change Owner' : 'Assign Owner'}</button>
           </div>
@@ -92,8 +96,9 @@ export default function OrganizationDetail() {
               <div className="alert warn"><CircleAlert />No owner yet. The organization can’t be used until one is assigned.</div>
             )}
           </Card>
-          <StatusCard orgId={o.id} onChanged={org.reload} />
-          <CodeCard orgId={o.id} code={o.organization_code} onChanged={org.reload} />
+          <StatusCard data={history.data} error={history.error} onChanged={() => { history.reload(); org.reload(); }} />
+          <CodeCard org={o} onChanged={org.reload} />
+          <DefaultsCard orgId={o.id} />
           <Card title="Record" icon={<Calendar />}>
             <dl className="dl">
               <div><dt>Created</dt><dd>{fmtDate(o.created_at)}</dd></div>
@@ -105,6 +110,8 @@ export default function OrganizationDetail() {
 
       <OwnerModal open={ownerOpen} onClose={() => setOwnerOpen(false)} orgId={o.id} orgName={o.organization_name} current={o.owner}
         users={users.data ?? []} onDone={() => { org.reload(); users.reload(); }} />
+      <StatusModal open={statusOpen} onClose={() => setStatusOpen(false)} org={o} impact={history.data?.impact}
+        onDone={() => { org.reload(); history.reload(); }} />
       <MemberModal open={memberOpen} onClose={() => setMemberOpen(false)} orgId={o.id} orgName={o.organization_name} owner={o.owner}
         users={users.data ?? []} roles={(roles.data ?? []).filter((r) => r.name.toLowerCase() !== 'admin')} />
     </>

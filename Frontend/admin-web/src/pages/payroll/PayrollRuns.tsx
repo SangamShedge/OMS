@@ -14,6 +14,7 @@ import { fmtDate, fmtDateTime, fmtInr } from '../../core/format';
 import * as svc from '../../services/payroll';
 import { RUN_STATUS_TEXT } from './payrollLabels';
 import './payroll.css';
+import { CapNote } from '../../components/CapNote';
 
 /** Payroll → Pay runs: every month's run with its state. Open one to review, finalize and pay. */
 export default function PayrollRuns() {
@@ -41,7 +42,7 @@ export default function PayrollRuns() {
           <FilterBar>
             <FilterSelect value={status} onChange={setStatus} placeholder="Any status" options={[{ value: 'DRAFT', label: 'Draft' }, { value: 'GENERATED', label: 'Generated' }, { value: 'FINALIZED', label: 'Finalized' }]} />
           </FilterBar>
-          <Async loading={list.loading} error={list.error} hasData={!!list.data} onRetry={list.retry}>
+          <Async loading={list.loading} error={list.error} hasData={!!list.data} onRetry={list.retry}><CapNote raw={list.raw} what="payroll runs" hint="Filter by status to see the rest." />
             <DataTable rows={list.data ?? []} rowKey={(r) => r.id} onRowClick={(r) => nav(`/payroll/runs/${encodeId(r.id)}`)}
               emptyTitle="No pay runs yet" emptyHint={can('payroll.generate') ? 'Start your first pay run.' : undefined}
               emptyAction={can('payroll.generate') ? { label: 'Start a pay run', onClick: () => nav('/payroll/runs/new') } : undefined}

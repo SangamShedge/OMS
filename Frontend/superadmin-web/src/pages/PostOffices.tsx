@@ -1,49 +1,62 @@
-import { useEffect, useState } from 'react';
-import { CircleAlert, MapPin, Pencil, Plus, Search, Trash2, Unlink } from 'lucide-react';
+/** Post offices (batch 43): paged list, add / edit / delete, plus location Export and Import. */
+import { useEffect, useRef, useState } from 'react';
+import type { InputHTMLAttributes } from 'react';
+import { CircleAlert, Download, FileSpreadsheet, MapPin, Pencil, Plus, Search, Trash2, Upload } from 'lucide-react';
+import { fmtNum } from '../core/format';
+import { saveBlob } from '../core/http';
 import { useLoad } from '../core/useLoad';
 import { useToast } from '../components/toast';
-import { Badge, Card, Confirm, Empty, Field, Loading, Modal, Spinner, Switch } from '../components/ui';
+import { Badge, Card, Confirm, Empty, Field, Loading, Modal, Seg, Spinner, Switch } from '../components/ui';
 import * as api from '../services/api';
-import type { District, PageInfo, PostOffice, State, Taluka } from '../services/models';
+import type { District, ImportResult, Office, State, Taluka } from '../services/models';
 
-const TYPES = [{ id: 'HO', label: 'Head office' }, { id: 'PO', label: 'Sub office' }, { id: 'BO', label: 'Branch office' }];
-const SIZE = 50;
+const TYPES = [{ id: 'HO', label: 'Head Office' }, { id: 'PO', label: 'Sub Office' }, { id: 'BO', label: 'Branch Office' }];
 
-/** Batch 43: every post office (about 1.6 lakh rows, always paged) with filters, add, edit and delete. */
+/** State > District > Taluka selects that load their own lists. */
+function useCascade(stateId: number | null, districtId: number | null) {
+  const states = useLoad(() => api.stateList());
+  const [districts, setDistricts] = useState<District[]>([]);
+  const [talukas, setTalukas] = useState<Taluka[]>([]);
+  useEffect(() => { setDistricts([]); if (stateId) api.districtList(stateId).then((r) => setDistricts(r.data ?? [])); }, [stateId]);
+  useEffect(() => { setTalukas([]); if (districtId) api.talukaList(districtId).then((r) => setTalukas(r.data ?? [])); }, [districtId]);
+  return { states: states.data ?? [], districts, talukas };
+}
+
 export default function PostOffices() {
   const toast = useToast();
-  const states = useLoad(() => api.stateList());
   const [stateId, setStateId] = useState<number | null>(null);
   const [districtId, setDistrictId] = useState<number | null>(null);
   const [talukaId, setTalukaId] = useState<number | null>(null);
-  const [districts, setDistricts] = useState<District[]>([]);
-  const [talukas, setTalukas] = useState<Taluka[]>([]);
   const [q, setQ] = useState('');
   const [search, setSearch] = useState('');
   const [type, setType] = useState('');
-  const [delivery, setDelivery] = useState('');
   const [unlinked, setUnlinked] = useState(false);
   const [page, setPage] = useState(1);
-  const [edit, setEdit] = useState<PostOffice | 'new' | null>(null);
-  const [drop, setDrop] = useState<PostOffice | null>(null);
+  const [edit, setEdit] = useState<Office | 'new' | null>(null);
+  const [drop, setDrop] = useState<Office | null>(null);
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => { setDistrictId(null); setDistricts([]); if (stateId) api.districtList(stateId).then((r) => setDistricts(r.data ?? [])); }, [stateId]);
-  useEffect(() => { setTalukaId(null); setTalukas([]); if (districtId) api.talukaList(districtId).then((r) => setTalukas(r.data ?? [])); }, [districtId]);
+  const c = useCascade(stateId, districtId);
   useEffect(() => { const t = setTimeout(() => setSearch(q.trim()), 350); return () => clearTimeout(t); }, [q]);
-  useEffect(() => { setPage(1); }, [stateId, districtId, talukaId, search, type, delivery, unlinked]);
-
+  useEffect(() => { setPage(1); }, [stateId, districtId, talukaId, search, type, unlinked]);
   const digits = /^\d+$/.test(search);
-  const [info, setInfo] = useState<PageInfo | null>(null);
-  const list = useLoad(async () => {
-    const r = await api.officeList({
-      state_id: stateId, district_id: districtId, taluka_id: talukaId, office_type: type,
-      is_delivery: delivery === '' ? undefined : delivery === 'yes', unlinked: unlinked ? 'taluka' : undefined,
-      ...(digits ? { pincode: search } : { search }), page, page_size: SIZE,
+  const [nonce, setNonce] = useState(0);
+  const [list, setList] = useState<{ loading: boolean; data: Office[] | null; error: string }>({ loading: true, data: null, error: '' });
+  const [pg, setPg] = useState<{ total: number; total_pages: number } | null>(null);
+  useEffect(() => {
+    let live = true;
+    setList((x) => ({ ...x, loading: true }));
+    api.officeList({
+      page, page_size: 50,
+      ...(stateId ? { state_id: stateId } : {}), ...(districtId ? { district_id: districtId } : {}), ...(talukaId ? { taluka_id: talukaId } : {}),
+      ...(search ? (digits ? { pincode: search } : { search }) : {}), ...(type ? { office_type: type } : {}), ...(unlinked ? { unlinked: 'taluka' } : {}),
+    }).then((r) => {
+      if (!live) return;
+      setList({ loading: false, data: r.ok ? r.data ?? [] : null, error: r.ok ? '' : r.message });
+      setPg((r.raw as { pagination?: { total: number; total_pages: number } }).pagination ?? null);
     });
-    setInfo((r.raw.pagination as PageInfo | undefined) ?? null);
-    return r;
-  }, [stateId, districtId, talukaId, search, type, delivery, unlinked, page]);
+    return () => { live = false; };
+  }, [page, stateId, districtId, talukaId, search, type, unlinked, digits, nonce]);
+  const reload = () => setNonce((n) => n + 1);
 
   const remove = async () => {
     if (!drop) return;
@@ -51,148 +64,271 @@ export default function PostOffices() {
     const r = await api.officeDelete(drop.id);
     setBusy(false);
     toast(r.ok, r.message || (r.ok ? 'Deleted.' : 'Failed.'));
-    if (r.ok) { setDrop(null); list.reload(); }
+    if (r.ok) { setDrop(null); reload(); }
   };
+  const rows = list.data ?? [];
 
-  const from = info && info.total ? (info.page - 1) * info.page_size + 1 : 0;
-  const to = info ? Math.min(info.total, info.page * info.page_size) : 0;
   return (
-    <Card title="Post Offices" icon={<MapPin />} body={false}
-      actions={<button className="btn primary sm" onClick={() => setEdit('new')}><Plus />Add Post Office</button>}>
-      <div className="toolbar po-toolbar">
-        <div className="input-wrap"><Search /><input className="input" placeholder="Pincode or office name" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-        <select className="select" value={stateId ?? ''} onChange={(e) => setStateId(Number(e.target.value) || null)}>
-          <option value="">All States</option>{(states.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.state_name}</option>)}
+    <Card body={false}>
+      <div className="toolbar">
+        <div className="input-wrap"><Search /><input className="input" placeholder="Pincode Or Office Name" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+        <select className="select" style={{ maxWidth: 170 }} value={stateId ?? ''} onChange={(e) => { setStateId(Number(e.target.value) || null); setDistrictId(null); setTalukaId(null); }}>
+          <option value="">All States</option>{c.states.map((s) => <option key={s.id} value={s.id}>{s.state_name}</option>)}
         </select>
-        <select className="select" value={districtId ?? ''} disabled={!stateId} onChange={(e) => setDistrictId(Number(e.target.value) || null)}>
-          <option value="">All Districts</option>{districts.map((d) => <option key={d.id} value={d.id}>{d.district_name}</option>)}
+        <select className="select" style={{ maxWidth: 170 }} value={districtId ?? ''} disabled={!stateId} onChange={(e) => { setDistrictId(Number(e.target.value) || null); setTalukaId(null); }}>
+          <option value="">All Districts</option>{c.districts.map((d) => <option key={d.id} value={d.id}>{d.district_name}</option>)}
         </select>
-        <select className="select" value={talukaId ?? ''} disabled={!districtId || unlinked} onChange={(e) => setTalukaId(Number(e.target.value) || null)}>
-          <option value="">All Talukas</option>{talukas.map((t) => <option key={t.id} value={t.id}>{t.taluka_name}</option>)}
+        <select className="select" style={{ maxWidth: 170 }} value={talukaId ?? ''} disabled={!districtId || unlinked} onChange={(e) => setTalukaId(Number(e.target.value) || null)}>
+          <option value="">All Talukas</option>{c.talukas.map((t) => <option key={t.id} value={t.id}>{t.taluka_name}</option>)}
         </select>
-        <select className="select" value={type} onChange={(e) => setType(e.target.value)}>
-          <option value="">Any Type</option>{TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+        <select className="select" style={{ maxWidth: 150 }} value={type} onChange={(e) => setType(e.target.value)}>
+          <option value="">All Types</option>{TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
         </select>
-        <select className="select" value={delivery} onChange={(e) => setDelivery(e.target.value)}>
-          <option value="">Delivery Or Not</option><option value="yes">Delivery</option><option value="no">Non-delivery</option>
-        </select>
-        <Switch checked={unlinked} onChange={(v) => { setUnlinked(v); if (v) setTalukaId(null); }} label={<span className="row gap-s"><Unlink size={14} />Not linked to a taluka</span>} />
+        <Switch checked={unlinked} onChange={(v) => { setUnlinked(v); if (v) setTalukaId(null); }} label="No Taluka" />
+        <button className="btn primary" style={{ marginLeft: 'auto' }} onClick={() => setEdit('new')}><Plus />Add Post Office</button>
       </div>
-      {list.error ? <div className="card-body"><div className="alert bad"><CircleAlert />{list.error}</div></div>
-        : !list.data ? <Loading />
-        : list.data.length === 0 ? <Empty icon={<MapPin />} title={unlinked ? 'Every post office has a taluka' : 'No post offices'} text={unlinked ? 'Nothing to clean up with these filters.' : 'Try other filters.'} />
-        : (
-          <div className="table-wrap" style={{ opacity: list.loading ? 0.6 : 1 }}>
+      {list.loading && !list.data ? <Loading /> : list.error ? <div className="card-body"><div className="alert bad">{list.error}</div></div> : rows.length === 0 ? (
+        <Empty icon={<MapPin />} title="No Post Offices" />
+      ) : (
+        <>
+          <div className="table-wrap">
             <table className="table">
-              <thead><tr><th>Pincode</th><th>Post Office</th><th>Type</th><th>Taluka</th><th>District / State</th><th className="act" /></tr></thead>
-              <tbody>{list.data.map((o) => (
+              <thead><tr><th>Pincode</th><th>Post Office</th><th>Type</th><th>Taluka</th><th>District</th><th /></tr></thead>
+              <tbody>{rows.map((o) => (
                 <tr key={o.id} className="click" onClick={() => setEdit(o)}>
                   <td className="mono">{o.pincode}</td>
-                  <td><div className="cell-main">{o.office_name}</div>{o.locality && o.locality !== o.office_name && <div className="cell-sub">{o.locality}</div>}</td>
+                  <td><div className="cell-main">{o.office_name}</div><div className="cell-sub">{o.locality}</div></td>
                   <td><Badge tone={o.is_delivery ? 'green' : 'grey'}>{o.office_type_label}</Badge></td>
-                  <td>{o.taluka_name || <Badge tone="amber">Not linked</Badge>}</td>
+                  <td>{o.taluka_name || <Badge tone="amber">Not Linked</Badge>}</td>
                   <td><div>{o.district_name || '–'}</div><div className="cell-sub">{o.state_name}</div></td>
-                  <td className="act">
-                    <button className="icon-btn" title="Edit" onClick={(e) => { e.stopPropagation(); setEdit(o); }}><Pencil /></button>
-                    <button className="icon-btn danger" title="Delete" onClick={(e) => { e.stopPropagation(); setDrop(o); }}><Trash2 /></button>
+                  <td className="act" onClick={(e) => e.stopPropagation()}>
+                    <button className="icon-btn" title="Edit" onClick={() => setEdit(o)}><Pencil /></button>
+                    <button className="icon-btn" title="Delete" onClick={() => setDrop(o)}><Trash2 /></button>
                   </td>
                 </tr>
               ))}</tbody>
             </table>
           </div>
-        )}
-      {info && info.total > info.page_size && (
-        <div className="pager">
-          <span>{from.toLocaleString('en-IN')}–{to.toLocaleString('en-IN')} of {info.total.toLocaleString('en-IN')}</span>
-          <div className="btns">
-            <button className="btn sm" disabled={page <= 1 || list.loading} onClick={() => setPage(page - 1)}>Previous</button>
-            <button className="btn sm" disabled={page >= info.total_pages || list.loading} onClick={() => setPage(page + 1)}>Next</button>
-          </div>
-        </div>
+          {pg && pg.total_pages > 1 && (
+            <div className="pager">
+              <span>Page {page} of {fmtNum(pg.total_pages)} · {fmtNum(pg.total)} offices</span>
+              <div className="btns">
+                <button className="btn sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
+                <button className="btn sm" disabled={page >= pg.total_pages} onClick={() => setPage(page + 1)}>Next</button>
+              </div>
+            </div>
+          )}
+        </>
       )}
-      {edit && <OfficeForm office={edit === 'new' ? null : edit} states={states.data ?? []} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); list.reload(); }} />}
-      <Confirm open={!!drop} onClose={() => setDrop(null)} onConfirm={remove} busy={busy} icon={<Trash2 />} title="Delete Post Office" confirmLabel="Delete"
-        text={<>“{drop?.office_name}” ({drop?.pincode}) is removed from the directory for good. Saved addresses keep their text.</>} />
+      <OfficeForm target={edit} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); reload(); }} />
+      <Confirm open={!!drop} onClose={() => setDrop(null)} onConfirm={remove} busy={busy} icon={<Trash2 />} confirmLabel="Delete"
+        title="Delete Post Office?" text={drop ? `${drop.office_name} (${drop.pincode}) is removed for good. Saved addresses keep their text.` : ''} />
     </Card>
   );
 }
 
-/** Add or edit one post office. Picking a taluka sets the district and state on the server. */
-function OfficeForm({ office, states, onClose, onSaved }: { office: PostOffice | null; states: State[]; onClose: () => void; onSaved: () => void }) {
+// ---------------------------------------------------------------- add / edit
+const BLANK = { pincode: '', office_name: '', locality: '', office_type: 'BO', is_delivery: true, state_id: '', district_id: '', taluka_id: '', head_office: '', division: '', region: '', circle: '', latitude: '', longitude: '' };
+type F = typeof BLANK;
+
+function OfficeForm({ target, onClose, onSaved }: { target: Office | 'new' | null; onClose: () => void; onSaved: () => void }) {
   const toast = useToast();
-  const [f, setF] = useState({
-    pincode: office?.pincode ?? '', office_name: office?.office_name ?? '', locality: office?.locality ?? '',
-    office_type: office?.office_type ?? 'BO', is_delivery: office?.is_delivery ?? true,
-    head_office: office?.head_office ?? '', division: office?.division ?? '', region: office?.region ?? '', circle: office?.circle ?? '',
-    latitude: office?.latitude != null ? String(office.latitude) : '', longitude: office?.longitude != null ? String(office.longitude) : '',
-  });
-  const [stateId, setStateId] = useState<number | null>(office?.state_id ?? null);
-  const [districtId, setDistrictId] = useState<number | null>(office?.district_id ?? null);
-  const [talukaId, setTalukaId] = useState<number | null>(office?.taluka_id ?? null);
-  const [districts, setDistricts] = useState<District[]>([]);
-  const [talukas, setTalukas] = useState<Taluka[]>([]);
+  const [f, setF] = useState<F>(BLANK);
+  const [orig, setOrig] = useState<F>(BLANK);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
-  useEffect(() => { if (stateId) api.districtList(stateId).then((r) => setDistricts(r.data ?? [])); else setDistricts([]); }, [stateId]);
-  useEffect(() => { if (districtId) api.talukaList(districtId).then((r) => setTalukas(r.data ?? [])); else setTalukas([]); }, [districtId]);
-  const set = (k: keyof typeof f) => (v: string | boolean) => setF((x) => ({ ...x, [k]: v }));
-  const err = (k: string) => errors[k]?.[0];
-
+  const c = useCascade(Number(f.state_id) || null, Number(f.district_id) || null);
+  const editing = target && target !== 'new' ? target : null;
+  useEffect(() => {
+    if (!target) return;
+    setErrors({}); setMsg('');
+    if (target === 'new') { setF(BLANK); setOrig(BLANK); return; }
+    const s = (v: unknown) => (v == null ? '' : String(v));
+    const v: F = {
+      pincode: target.pincode, office_name: target.office_name, locality: target.locality, office_type: target.office_type, is_delivery: target.is_delivery,
+      state_id: s(target.state_id), district_id: s(target.district_id), taluka_id: s(target.taluka_id), head_office: target.head_office, division: target.division,
+      region: target.region, circle: target.circle, latitude: s(target.latitude), longitude: s(target.longitude),
+    };
+    setF(v); setOrig(v);
+  }, [target]);
+  const set = <K extends keyof F>(k: K, v: F[K]) => setF((x) => ({ ...x, [k]: v }));
   const save = async () => {
     setBusy(true); setErrors({}); setMsg('');
-    const body: Record<string, unknown> = {
-      ...f, latitude: f.latitude === '' ? null : Number(f.latitude), longitude: f.longitude === '' ? null : Number(f.longitude),
-      // the most specific link wins on the server: taluka, then district, then state
-      ...(talukaId ? { taluka_id: talukaId } : districtId ? { district_id: districtId, taluka_id: null } : stateId ? { state_id: stateId, taluka_id: null } : { taluka_id: null }),
-    };
-    const r = office ? await api.officeUpdate(office.id, body) : await api.officeCreate(body);
+    const body: Record<string, unknown> = {};
+    (Object.keys(f) as (keyof F)[]).forEach((k) => {
+      if (editing && f[k] === orig[k]) return;
+      const v = f[k];
+      if (k === 'is_delivery') { body[k] = v; return; }
+      if (k === 'state_id' || k === 'district_id' || k === 'taluka_id') { body[k] = v ? Number(v) : null; return; }
+      if (k === 'latitude' || k === 'longitude') { body[k] = v === '' ? null : Number(v); return; }
+      body[k] = String(v).trim();
+    });
+    // the most specific link wins on the server; send only that one
+    if (body.taluka_id) { delete body.district_id; delete body.state_id; } else if (body.district_id) delete body.state_id;
+    if (editing && Object.keys(body).length === 0) { onClose(); return; }
+    const r = editing ? await api.officeUpdate(editing.id, body) : await api.officeCreate(body);
     setBusy(false);
-    if (!r.ok) { setErrors(r.errors); setMsg(r.message); return; }
-    const changed = (r.raw.changed as string[] | undefined) ?? [];
-    toast(true, office ? (changed.length ? `Saved: ${changed.map((c) => c.replace(/_/g, ' ')).join(', ')}.` : 'Nothing changed.') : (r.message || 'Post office added.'));
+    if (!r.ok) { setMsg(r.message); setErrors(r.errors); return; }
+    const changed = (r.raw as { changed?: string[] }).changed ?? (r.data as unknown as { changed?: string[] })?.changed;
+    toast(true, changed?.length ? `Saved: ${changed.join(', ')}.` : r.message || 'Saved.');
     onSaved();
   };
-
+  const e = (k: string) => errors[k]?.[0];
+  const inp = (k: keyof F, props: InputHTMLAttributes<HTMLInputElement> = {}) =>
+    <input className={`input ${e(k) ? 'err' : ''}`} value={String(f[k])} onChange={(ev) => set(k, ev.target.value as never)} {...props} />;
   return (
-    <Modal open wide onClose={onClose} title={office ? `Edit ${office.office_name}` : 'Add Post Office'} icon={office ? <Pencil /> : <Plus />}
-      footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={busy || !f.pincode || !f.office_name.trim()} onClick={save}>{busy && <Spinner />}{office ? 'Save' : 'Add'}</button></>}>
-      {msg && <div className="alert bad" style={{ marginBottom: 14 }}><CircleAlert />{msg}</div>}
-      <div className="form-grid g3">
-        <Field label="Pincode" required error={err('pincode')} hint="6 digits, not starting with 0">
-          <input className="input mono" inputMode="numeric" maxLength={6} value={f.pincode} onChange={(e) => set('pincode')(e.target.value.replace(/\D/g, ''))} autoFocus={!office} />
+    <Modal open={!!target} onClose={onClose} wide title={editing ? 'Edit Post Office' : 'Add Post Office'} icon={<MapPin />}
+      footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={busy} onClick={save}>{busy && <Spinner />}Save</button></>}>
+      {msg && <div className="alert bad mb"><CircleAlert />{msg}</div>}
+      <div className="form-grid">
+        <Field label="Pincode" required error={e('pincode')}>{inp('pincode', { inputMode: 'numeric', maxLength: 6 })}</Field>
+        <Field label="Office Name" required error={e('office_name')}>{inp('office_name')}</Field>
+        <Field label="Locality" error={e('locality')} hint="Empty uses the office name.">{inp('locality')}</Field>
+        <Field label="Type" error={e('office_type')}>
+          <Seg value={f.office_type} onChange={(v) => set('office_type', v)} items={TYPES.map((t) => ({ id: t.id, label: t.id }))} />
         </Field>
-        <Field label="Office Name" required error={err('office_name')}><input className="input" value={f.office_name} onChange={(e) => set('office_name')(e.target.value)} placeholder="e.g. Kothrud S.O" /></Field>
-        <Field label="Locality" error={err('locality')} hint="Empty = office name without B.O / S.O"><input className="input" value={f.locality} onChange={(e) => set('locality')(e.target.value)} /></Field>
-        <Field label="Office Type" error={err('office_type')}>
-          <select className="select" value={f.office_type} onChange={(e) => set('office_type')(e.target.value)}>{TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</select>
-        </Field>
-        <Field label="Delivery"><div style={{ paddingTop: 8 }}><Switch checked={f.is_delivery} onChange={set('is_delivery')} label={f.is_delivery ? 'Delivers mail' : 'Non-delivery'} /></div></Field>
-        <span />
-        <div className="section-title">Location</div>
-        <Field label="State" error={err('state_id')}>
-          <select className="select" value={stateId ?? ''} onChange={(e) => { setStateId(Number(e.target.value) || null); setDistrictId(null); setTalukaId(null); }}>
-            <option value="">Not linked</option>{states.map((s) => <option key={s.id} value={s.id}>{s.state_name}</option>)}
+        <div className="section-title">Link</div>
+        <Field label="State" error={e('state_id')}>
+          <select className="select" value={f.state_id} onChange={(ev) => setF((x) => ({ ...x, state_id: ev.target.value, district_id: '', taluka_id: '' }))}>
+            <option value="">Not Linked</option>{c.states.map((s: State) => <option key={s.id} value={s.id}>{s.state_name}</option>)}
           </select>
         </Field>
-        <Field label="District" error={err('district_id')}>
-          <select className="select" value={districtId ?? ''} disabled={!stateId} onChange={(e) => { setDistrictId(Number(e.target.value) || null); setTalukaId(null); }}>
-            <option value="">Not linked</option>{districts.map((d) => <option key={d.id} value={d.id}>{d.district_name}</option>)}
+        <Field label="District" error={e('district_id')}>
+          <select className="select" value={f.district_id} disabled={!f.state_id} onChange={(ev) => setF((x) => ({ ...x, district_id: ev.target.value, taluka_id: '' }))}>
+            <option value="">Not Linked</option>{c.districts.map((d) => <option key={d.id} value={d.id}>{d.district_name}</option>)}
           </select>
         </Field>
-        <Field label="Taluka" error={err('taluka_id')} hint="The district and state follow the taluka">
-          <select className="select" value={talukaId ?? ''} disabled={!districtId} onChange={(e) => setTalukaId(Number(e.target.value) || null)}>
-            <option value="">Not linked</option>{talukas.map((t) => <option key={t.id} value={t.id}>{t.taluka_name}</option>)}
+        <Field label="Taluka" error={e('taluka_id')} hint="District and state follow the taluka.">
+          <select className="select" value={f.taluka_id} disabled={!f.district_id} onChange={(ev) => set('taluka_id', ev.target.value)}>
+            <option value="">Not Linked</option>{c.talukas.map((t) => <option key={t.id} value={t.id}>{t.taluka_name}</option>)}
           </select>
         </Field>
-        <Field label="Latitude" error={err('latitude')}><input className="input" inputMode="decimal" value={f.latitude} onChange={(e) => set('latitude')(e.target.value)} placeholder="-90 to 90" /></Field>
-        <Field label="Longitude" error={err('longitude')}><input className="input" inputMode="decimal" value={f.longitude} onChange={(e) => set('longitude')(e.target.value)} placeholder="-180 to 180" /></Field>
-        <span />
-        <div className="section-title">Postal Hierarchy (optional)</div>
-        <Field label="Head Office" error={err('head_office')}><input className="input" value={f.head_office} onChange={(e) => set('head_office')(e.target.value)} /></Field>
-        <Field label="Division" error={err('division')}><input className="input" value={f.division} onChange={(e) => set('division')(e.target.value)} /></Field>
-        <Field label="Region" error={err('region')}><input className="input" value={f.region} onChange={(e) => set('region')(e.target.value)} /></Field>
-        <Field label="Circle" error={err('circle')}><input className="input" value={f.circle} onChange={(e) => set('circle')(e.target.value)} /></Field>
+        <div className="field"><label>Delivery</label><div className="row" style={{ height: 38 }}><Switch checked={f.is_delivery} onChange={(v) => set('is_delivery', v)} label="Delivers Mail" /></div></div>
+        <div className="section-title">Postal Details</div>
+        <Field label="Head Office" error={e('head_office')}>{inp('head_office')}</Field>
+        <Field label="Division" error={e('division')}>{inp('division')}</Field>
+        <Field label="Region" error={e('region')}>{inp('region')}</Field>
+        <Field label="Circle" error={e('circle')}>{inp('circle')}</Field>
+        <Field label="Latitude" error={e('latitude')}>{inp('latitude', { inputMode: 'decimal' })}</Field>
+        <Field label="Longitude" error={e('longitude')}>{inp('longitude', { inputMode: 'decimal' })}</Field>
+      </div>
+    </Modal>
+  );
+}
+
+// ---------------------------------------------------------------- export
+const PARTS = [{ id: 'states', label: 'States' }, { id: 'districts', label: 'Districts' }, { id: 'talukas', label: 'Talukas' }, { id: 'pincodes', label: 'Post Offices' }];
+
+export function ExportModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const toast = useToast();
+  const states = useLoad(() => api.stateList());
+  const [format, setFormat] = useState<'xlsx' | 'csv'>('xlsx');
+  const [parts, setParts] = useState<string[]>(['states', 'districts', 'talukas', 'pincodes']);
+  const [csvPart, setCsvPart] = useState('pincodes');
+  const [stateId, setStateId] = useState('');
+  const [inactive, setInactive] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  useEffect(() => { if (open) setMsg(''); }, [open]);
+  const go = async () => {
+    setBusy(true); setMsg('');
+    const body = { format, ...(format === 'xlsx' ? { parts } : { part: csvPart }), ...(stateId ? { state_id: Number(stateId) } : {}), ...(inactive ? { include_inactive: true } : {}) };
+    const day = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    const r = await api.locExport(body, `location_master_${day}.${format === 'csv' ? 'csv' : 'xlsx'}`);
+    setBusy(false);
+    if (!r.ok || !r.data) { setMsg(r.message); return; }
+    saveBlob(r.data.blob, r.data.filename);
+    toast(true, 'Download started.');
+    onClose();
+  };
+  const toggle = (p: string) => setParts((x) => (x.includes(p) ? x.filter((y) => y !== p) : [...x, p]));
+  return (
+    <Modal open={open} onClose={onClose} title="Export Locations" icon={<Download />}
+      footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={busy || (format === 'xlsx' && !parts.length)} onClick={go}>{busy ? <Spinner /> : <Download />}Download</button></>}>
+      <div className="stack" style={{ gap: 14 }}>
+        {msg && <div className="alert bad"><CircleAlert />{msg}</div>}
+        <Seg value={format} onChange={setFormat} items={[{ id: 'xlsx', label: 'Excel' }, { id: 'csv', label: 'CSV (Whole India)' }]} />
+        {format === 'xlsx' ? (
+          <Field label="Sheets" hint="Excel holds up to 50,000 post offices. Pick a state for one file of a state.">
+            <div className="chips">{PARTS.map((p) => <button type="button" key={p.id} className={`chip ${parts.includes(p.id) ? 'on' : ''}`} onClick={() => toggle(p.id)}>{p.label}</button>)}</div>
+          </Field>
+        ) : (
+          <Field label="Table"><select className="select" value={csvPart} onChange={(e) => setCsvPart(e.target.value)}>{PARTS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select></Field>
+        )}
+        <Field label="State">
+          <select className="select" value={stateId} onChange={(e) => setStateId(e.target.value)}>
+            <option value="">All States</option>{(states.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.state_name}</option>)}
+          </select>
+        </Field>
+        <Switch checked={inactive} onChange={setInactive} label="Include Inactive" />
+      </div>
+    </Modal>
+  );
+}
+
+// ---------------------------------------------------------------- import
+export function ImportModal({ open, onClose, onSaved }: { open: boolean; onClose: () => void; onSaved: () => void }) {
+  const toast = useToast();
+  const ref = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [res, setRes] = useState<ImportResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  useEffect(() => { if (open) { setFile(null); setRes(null); setMsg(''); } }, [open]);
+  const send = async (f: File, confirm: boolean) => {
+    setBusy(true); setMsg('');
+    const r = await api.locImport(f, confirm);
+    setBusy(false);
+    if (r.data) setRes(r.data);
+    if (!r.ok) { setMsg(r.message); return; }
+    if (confirm) { toast(true, r.message || 'Saved.'); onSaved(); onClose(); }
+  };
+  const pick = (f: File | null) => { setFile(f); setRes(null); if (f) send(f, false); };
+  const changes = res ? Object.values(res.counts).reduce((s, c) => s + c.created + c.updated, 0) : 0;
+  return (
+    <Modal open={open} onClose={onClose} wide title="Import Locations" icon={<Upload />}
+      footer={<><button className="btn" onClick={onClose}>Cancel</button>
+        <button className="btn primary" disabled={busy || !file || !res || res.errors_total > 0 || !changes} onClick={() => file && send(file, true)}>{busy && <Spinner />}Save {changes ? fmtNum(changes) : ''} Changes</button></>}>
+      <div className="stack" style={{ gap: 14 }}>
+        <div className="alert info"><CircleAlert />Upload an edited export. A row with an ID updates that row, a blank ID adds a new one. Nothing is ever deleted. Up to 5,000 rows.</div>
+        <input ref={ref} type="file" accept=".xlsx,.csv" hidden onChange={(e) => { pick(e.target.files?.[0] ?? null); e.target.value = ''; }} />
+        <div className="row">
+          <button className="btn" onClick={() => ref.current?.click()}><FileSpreadsheet />{file ? 'Choose Another File' : 'Choose File'}</button>
+          {file && <span className="cell-sub">{file.name}</span>}
+          {busy && <Spinner />}
+        </div>
+        {msg && <div className="alert bad"><CircleAlert />{msg}</div>}
+        {res && (
+          <>
+            <div className="table-wrap" style={{ border: '1px solid var(--line)', borderRadius: 10 }}>
+              <table className="table">
+                <thead><tr><th>Sheet</th><th className="num">New</th><th className="num">Updated</th><th className="num">Unchanged</th><th className="num">Errors</th></tr></thead>
+                <tbody>{Object.entries(res.counts).map(([k, v]) => (
+                  <tr key={k}><td>{PARTS.find((p) => p.id === k)?.label ?? k}</td><td className="num">{fmtNum(v.created)}</td><td className="num">{fmtNum(v.updated)}</td><td className="num muted">{fmtNum(v.unchanged)}</td>
+                    <td className="num">{v.errors ? <b style={{ color: 'var(--red)' }}>{fmtNum(v.errors)}</b> : 0}</td></tr>
+                ))}</tbody>
+              </table>
+            </div>
+            {res.errors_total > 0 && (
+              <Field label={`Errors (${fmtNum(res.errors_total)}) · fix the file and upload again`}>
+                <div className="table-wrap" style={{ maxHeight: 220, overflowY: 'auto', border: '1px solid var(--line)', borderRadius: 10 }}>
+                  <table className="table"><tbody>{res.errors.map((x, i) => <tr key={i}><td className="nowrap">{x.sheet} · Row {x.row}</td><td className="mono">{x.field}</td><td style={{ color: 'var(--red)' }}>{x.message}</td></tr>)}</tbody></table>
+                </div>
+              </Field>
+            )}
+            {res.changes_total > 0 && (
+              <Field label={`Changes (${fmtNum(res.changes_total)})`}>
+                <div className="table-wrap" style={{ maxHeight: 220, overflowY: 'auto', border: '1px solid var(--line)', borderRadius: 10 }}>
+                  <table className="table"><tbody>{res.changes.map((x, i) => (
+                    <tr key={i}><td className="nowrap">{x.sheet} · Row {x.row}</td><td><Badge tone={x.action === 'create' || x.action === 'created' ? 'green' : 'blue'}>{x.action}</Badge></td><td>{x.name}</td><td className="cell-sub">{x.fields?.join(', ')}</td></tr>
+                  ))}</tbody></table>
+                </div>
+              </Field>
+            )}
+            {res.errors_total === 0 && !changes && <div className="alert ok"><CircleAlert />The file matches what is saved. Nothing to change.</div>}
+          </>
+        )}
       </div>
     </Modal>
   );

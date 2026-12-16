@@ -20,6 +20,7 @@ import type { SalaryAssignment } from '../../models/payroll';
 import * as svc from '../../services/payroll';
 import { AssignDialog, BulkAssignDialog, PackageText, ReviseDialog } from './salaryShared';
 import './payroll.css';
+import { CapNote } from '../../components/CapNote';
 
 const today = apiDate(new Date());
 
@@ -78,7 +79,7 @@ export default function SalaryAssignments() {
             <EmployeeFilter value={emp} onChange={setEmp} />
             <FilterSelect value={view} onChange={setView} placeholder="" options={[{ value: 'current', label: 'Running today' }, { value: 'all', label: 'All history' }]} />
           </FilterBar>
-          <Async loading={list.loading} error={list.error} hasData={!!list.data} onRetry={list.retry}>
+          <Async loading={list.loading} error={list.error} hasData={!!list.data} onRetry={list.retry}><CapNote raw={list.raw} what="salary assignments" hint="Pick an employee or date to see the rest." />
             <DataTable rows={rows} rowKey={(a) => a.id} emptyTitle="No salary assignments" emptyHint={view === 'current' ? 'No one has a salary running today. Try "All history", or assign a salary.' : 'Assign a salary structure to an employee.'}
               columns={[
                 ...(canEdit ? [{ header: '', className: 'check-col', render: (a: SalaryAssignment) => <input type="checkbox" aria-label={`Select ${a.employee_name}`} checked={picked.includes(a.id)} disabled={!!a.effective_to && a.effective_to < today} onChange={() => toggle(a.id)} /> }] : []),

@@ -25,6 +25,7 @@ import * as svc from '../../services/business';
 import { opts, pretty, overdue, money } from './labels';
 import { useProjectOptions } from './useLookups';
 import { Stars } from '../performance/Stars';
+import { CapNote } from '../../components/CapNote';
 
 const blank = { project: '', title: '', description: '', priority: 'medium', assigned_to: '', due_date: '', estimated_hours: '', actual_hours: '' };
 const TEXT: Record<TaskStatus, string> = { TODO: 'To do', IN_PROGRESS: 'In progress', IN_REVIEW: 'In review', DONE: 'Done' };
@@ -122,7 +123,7 @@ export function TasksPanel({ projectId }: { projectId?: number }) {
         <FilterSelect value={prio} onChange={setPrio} placeholder="Any priority" options={opts(PRIORITIES)} />
         <button className="btn btn-primary" style={{ marginLeft: 'auto' }} onClick={() => open('new')}><Plus size={16} /> Add task</button>
       </FilterBar>
-      <Async loading={list.loading} error={list.error} hasData={!!list.data} onRetry={list.retry}>
+      <Async loading={list.loading} error={list.error} hasData={!!list.data} onRetry={list.retry}><CapNote raw={list.raw} what="tasks" />
         <DataTable rows={rows} rowKey={(t) => t.id} onRowClick={(t) => openMove(t)}
           emptyTitle="No tasks found" emptyHint="Add a task and give it to someone on the project team." emptyAction={{ label: 'Add task', onClick: () => open('new') }}
           columns={[

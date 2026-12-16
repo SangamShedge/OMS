@@ -10,6 +10,7 @@ import { fmtDateTime, fmtDays } from '../../core/format';
 import * as svc from '../../services/leave';
 import { TXN_TYPES } from '../../models/leave';
 import './leave.css';
+import { CapNote } from '../../components/CapNote';
 
 const pretty = (s: string) => s.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
 
@@ -29,7 +30,7 @@ export default function LeaveTransactions() {
           <FilterSelect value={type} onChange={setType} placeholder="All leave types" options={(types.data ?? []).map((t) => ({ value: String(t.id), label: t.name }))} />
           <FilterSelect value={txn} onChange={setTxn} placeholder="All changes" options={TXN_TYPES.map((t) => ({ value: t, label: pretty(t) }))} />
         </FilterBar>
-        <Async loading={list.loading} error={list.error} hasData={!!list.data} onRetry={list.retry}>
+        <Async loading={list.loading} error={list.error} hasData={!!list.data} onRetry={list.retry}><CapNote raw={list.raw} what="leave transactions" hint="Pick an employee or leave type to see the rest." />
           <DataTable rows={list.data ?? []} rowKey={(t) => t.id} emptyTitle="No balance changes yet"
             columns={[
               { header: 'When', render: (t) => fmtDateTime(t.created_at) },

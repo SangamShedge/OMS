@@ -255,7 +255,7 @@ export interface EffectiveRates {
   applies: { pf: boolean; esi: boolean; pt: boolean; lwf: boolean; tds: boolean };
   rates: { component_code: string; rate: string | null; wage_ceiling: string | null; calculation_base: string | null;
     effective_from: string | null; effective_to: string | null; set_by: 'organization' | 'platform' | null; notification_reference: string | null }[];
-  pt_slabs: { state: string | null; income_from: string; income_to: string | null; amount: string | null; february_override: boolean; additional_amount: string; effective_from: string }[];
+  pt_slabs: { state: string | null; income_from: string; income_to: string | null; amount: string | null; february_override: boolean; additional_amount: string; effective_from: string; gender?: '' | 'MALE' | 'FEMALE' | null }[];
   pt_default_state: string | null;
 }
 export interface ArrearPreviewRow { run_id: number; period: string; paid_gross?: string; revised_gross?: string; difference?: string; arrear_id?: number; skipped?: string }

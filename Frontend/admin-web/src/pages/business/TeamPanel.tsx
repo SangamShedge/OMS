@@ -18,6 +18,7 @@ import type { FieldErrors } from '../../models/common';
 import type { Allocation } from '../../models/business';
 import * as svc from '../../services/business';
 import { useProjectOptions } from './useLookups';
+import { CapNote } from '../../components/CapNote';
 
 const blank = { project: '', employee: '', project_role: '', allocation_percentage: '100', start_date: '', end_date: '', notes: '' };
 
@@ -74,7 +75,7 @@ export function TeamPanel({ projectId, onChanged }: { projectId?: number; onChan
         <FilterSelect value={active} onChange={setActive} placeholder="Active and removed" options={[{ value: 'true', label: 'Active only' }, { value: 'false', label: 'Removed only' }]} />
         {manage && <button className="btn btn-primary" style={{ marginLeft: 'auto' }} onClick={() => open('new')}><Plus size={16} /> Add team member</button>}
       </FilterBar>
-      <Async loading={list.loading} error={list.error} hasData={!!list.data} onRetry={list.retry}>
+      <Async loading={list.loading} error={list.error} hasData={!!list.data} onRetry={list.retry}><CapNote raw={list.raw} what="team allocations" />
         <DataTable rows={list.data ?? []} rowKey={(a) => a.id}
           emptyTitle="No team members yet" emptyHint={manage ? 'Add people to the project so tasks can be given to them.' : undefined}
           columns={[

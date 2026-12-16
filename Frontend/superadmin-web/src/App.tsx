@@ -16,8 +16,8 @@ import TaxRules from './pages/TaxRules';
 import Backups from './pages/Backups';
 import AuditLog from './pages/AuditLog';
 import ProfilePage from './pages/Profile';
-import CompanyRequests from './pages/CompanyRequests';
 import Storage from './pages/Storage';
+import PlatformSetup from './pages/PlatformSetup';
 
 export default function App() {
   const { ready, profile } = useAuth();
@@ -37,8 +37,6 @@ export default function App() {
         <Route index element={<Overview />} />
         <Route path="organizations" element={<Organizations />} />
         <Route path="organizations/:id" element={<OrganizationDetail />} />
-        <Route path="company-requests" element={<CompanyRequests />} />
-        <Route path="storage" element={<Storage />} />
         <Route path="users" element={<Users />} />
         <Route path="roles" element={<Roles />} />
         <Route path="support" element={<Support />} />
@@ -48,6 +46,8 @@ export default function App() {
         <Route path="tax-rules" element={<TaxRules />} />
         <Route path="audit" element={<AuditLog />} />
         <Route path="backups" element={<Backups />} />
+        <Route path="storage" element={<Storage />} />
+        <Route path="setup" element={<PlatformSetup />} />
         <Route path="profile" element={<ProfilePage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

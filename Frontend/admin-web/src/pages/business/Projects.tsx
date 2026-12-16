@@ -23,6 +23,7 @@ import type { Project } from '../../models/business';
 import * as svc from '../../services/business';
 import { opts, pretty, money, overdue } from './labels';
 import { useClientOptions } from './useLookups';
+import { CapNote } from '../../components/CapNote';
 
 const blank = { project_name: '', client: '', project_type: '', description: '', start_date: '', end_date: '', deadline: '', priority: 'medium', status: 'new', total_cost: '', live_url: '' };
 
@@ -81,7 +82,7 @@ export default function Projects() {
           <FilterSelect value={priority} onChange={(v) => setQ('priority', v)} placeholder="Any priority" options={opts(PRIORITIES)} />
           <FilterSelect value={client} onChange={(v) => setQ('client', v)} placeholder="Any client" options={clients} />
         </FilterBar>
-        <Async loading={list.loading} error={list.error} hasData={!!list.data} onRetry={list.retry}>
+        <Async loading={list.loading} error={list.error} hasData={!!list.data} onRetry={list.retry}><CapNote raw={list.raw} what="projects" />
           <DataTable rows={list.data ?? []} rowKey={(p) => p.id} onRowClick={open}
             emptyTitle="No projects found" emptyHint={manage ? 'Add a project, or clear the filters.' : 'Try clearing the filters.'} emptyAction={manage ? { label: 'Add project', onClick: () => openForm('new') } : undefined}
             columns={[

@@ -18,6 +18,7 @@ import type { ApplicantRow, AStatus } from '../../models/recruitment';
 import { StatusDialog } from './StatusDialog';
 import { STAGE_TEXT, position, pretty, statusMoves } from './recruitLabels';
 import './recruitment.css';
+import { CapNote } from '../../components/CapNote';
 
 /** Recruitment → Applicants. Filters live in the address (?stage=…) so the dashboard tiles can link here. */
 export default function ApplicantList() {
@@ -51,7 +52,7 @@ export default function ApplicantList() {
           <FilterSelect value={source} onChange={(v) => set('source', v)} placeholder="Any source" options={SOURCES.map((s) => ({ value: s, label: pretty(s) }))} />
           <CheckField label="Assigned to me" checked={mine} onChange={(v) => set('mine', v ? '1' : '')} />
         </FilterBar>
-        <Async loading={list.loading} error={list.error} hasData={!!list.data} onRetry={list.retry}>
+        <Async loading={list.loading} error={list.error} hasData={!!list.data} onRetry={list.retry}><CapNote raw={list.raw} what="applicants" />
           <DataTable rows={rows} rowKey={(a) => a.id} onRowClick={open}
             emptyTitle="No applicants found" emptyHint={can('applicant.create') ? 'Add the first applicant, or clear the filters.' : 'Try clearing the filters.'}
             emptyAction={can('applicant.create') ? { label: 'Add applicant', onClick: () => nav('/recruitment/applicants/new') } : undefined}

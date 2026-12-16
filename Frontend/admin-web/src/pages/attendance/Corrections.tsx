@@ -22,6 +22,7 @@ import { apiDate, fmtDate, fmtDateTime, fmtTime } from '../../core/format';
 import * as svc from '../../services/attendance';
 import type { Correction } from '../../models/attendance';
 import './attendance.css';
+import { CapNote } from '../../components/CapNote';
 
 const FIELD: Record<string, string> = { CHECK_IN: 'Check in time', CHECK_OUT: 'Check out time', STATUS: 'Attendance status' };
 const pretty = (s: string) => s.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
@@ -113,7 +114,7 @@ export default function Corrections() {
           {useDates && <DateRangeBar value={range} onChange={setRange} />}
           <EmployeeFilter value={emp} onChange={setEmp} />
         </FilterBar>
-        <Async loading={list.loading} error={list.error} hasData={!!list.data} onRetry={list.retry}>
+        <Async loading={list.loading} error={list.error} hasData={!!list.data} onRetry={list.retry}><CapNote raw={list.raw} what="corrections" hint="Narrow the dates, status or employee to see the rest." />
           <DataTable rows={rows} rowKey={(r) => r.main.id} onRowClick={(r) => { setOpen(r); setNote(''); }}
             emptyTitle={status === 'PENDING' ? 'Nothing waiting for review' : 'No corrections found'} emptyHint="Employees send corrections from the mobile app."
             columns={[

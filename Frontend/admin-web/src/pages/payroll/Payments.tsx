@@ -16,6 +16,7 @@ import * as svc from '../../services/payroll';
 import { PAY_MODES } from '../../models/payroll';
 import type { Payment } from '../../models/payroll';
 import './payroll.css';
+import { CapNote } from '../../components/CapNote';
 
 /** Payroll → Payments: every salary payment recorded. Run and employee are filtered by the server; mode and dates here in the browser. */
 export default function Payments() {
@@ -48,7 +49,7 @@ export default function Payments() {
             <DateField label="" value={from} onChange={setFrom} max={to || undefined} />
             <DateField label="" value={to} onChange={setTo} min={from || undefined} />
           </FilterBar>
-          <Async loading={list.loading} error={null} hasData={!!list.data} onRetry={list.retry}>
+          <Async loading={list.loading} error={null} hasData={!!list.data} onRetry={list.retry}><CapNote raw={list.raw} what="payments" hint="Pick a payroll run to see the rest." />
             <DataTable rows={rows} rowKey={(p) => p.id} emptyTitle="No payments found" emptyHint="Payments appear here after you record them on a finalized pay run."
               columns={[
                 { header: 'Date', render: (p) => fmtDate(p.payment_date) },

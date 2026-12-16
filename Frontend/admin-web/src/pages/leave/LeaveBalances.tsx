@@ -18,6 +18,7 @@ import type { CarryReport, CarryResult, LeaveBalance } from '../../models/leave'
 import { ToneBadge } from '../../components/Badge';
 import * as svc from '../../services/leave';
 import './leave.css';
+import { CapNote } from '../../components/CapNote';
 
 const d = (v: string) => fmtDays(Number(v));
 const thisYear = new Date().getFullYear();
@@ -103,7 +104,7 @@ export default function LeaveBalances() {
           <FilterSelect value={type} onChange={setType} placeholder="All leave types" options={typeOpts} />
           <select className="select" aria-label="Year" value={year} onChange={(e) => setYear(e.target.value)} style={{ width: 110 }}>{YEARS.map((y) => <option key={y.value} value={y.value}>{y.label}</option>)}</select>
         </FilterBar>
-        <Async loading={list.loading} error={list.error} hasData={!!list.data} onRetry={list.retry}>
+        <Async loading={list.loading} error={list.error} hasData={!!list.data} onRetry={list.retry}><CapNote raw={list.raw} what="leave balances" hint="Pick a year, leave type or employee to see the rest." />
           <BalanceTable rows={list.data?.items ?? []} onAdjust={canManage ? (b) => { setAdj(b); setDays(''); setRemarks(''); setErrs({}); } : undefined} />
         </Async>
       </Card>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlarmClock, ArrowRight, Building2, CircleCheck, DatabaseBackup, Gauge, LifeBuoy, MapPinned, Star, Timer, UserX, Users } from 'lucide-react';
+import { AlarmClock, ArrowRight, Building2, CircleCheck, DatabaseBackup, Gauge, Inbox, LifeBuoy, MapPinned, Star, Timer, UserX, Users } from 'lucide-react';
 import { useAuth } from '../core/auth';
 import { ago, fmtDate, fmtNum, fullName } from '../core/format';
 import { Avatar, Badge, Card, Empty, Loading, PageHead, Stat } from '../components/ui';
@@ -15,9 +15,11 @@ export default function Overview() {
   const [sum, setSum] = useState<SupportSummary | null>(null);
   const [pin, setPin] = useState<PincodeStatus | null>(null);
   const [backups, setBackups] = useState<Backup[] | null>(null);
+  const [requests, setRequests] = useState(0);
 
   useEffect(() => {
-    api.orgList().then((r) => setOrgs(r.data ?? []));
+    api.orgList('ACTIVE').then((r) => setOrgs(r.data ?? []));
+    api.statusRequests({ status: 'PENDING' }).then((r) => setRequests(r.data?.length ?? 0));
     api.userList().then((r) => setUsers(r.data ?? []));
     api.supportSummary().then((r) => r.ok && setSum(r.data));
     api.pincodeStatus().then((r) => r.ok && setPin(r.data));
@@ -33,9 +35,10 @@ export default function Overview() {
   return (
     <>
       <PageHead icon={<Gauge />} title={`${greet}, ${profile?.first_name || fullName(profile)}`} sub="Platform health at a glance." />
+      {requests > 0 && <Link to="/organizations?tab=requests" className="alert warn mb" style={{ textDecoration: 'none' }}><Inbox />{requests} company status request{requests > 1 ? 's' : ''} waiting for review.</Link>}
 
       <div className="grid g4 mb">
-        <Stat icon={<Building2 />} tone="blue" value={orgs ? fmtNum(orgs.length) : '–'} label="Organizations" href="/organizations" />
+        <Stat icon={<Building2 />} tone="blue" value={orgs ? fmtNum(orgs.length) : '–'} label="Active Organizations" href="/organizations" />
         <Stat icon={<Users />} tone="violet" value={users ? fmtNum(users.length) : '–'} label="Active Users" href="/users" />
         <Stat icon={<LifeBuoy />} tone="cyan" value={sum ? fmtNum(sum.open) : '–'} label="Open Tickets" href="/support" />
         <Stat icon={<AlarmClock />} tone={sum?.overdue ? 'red' : 'green'} value={sum ? fmtNum(sum.overdue) : '–'} label="Overdue Tickets" href="/support" />

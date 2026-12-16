@@ -19,6 +19,7 @@ import { fmtDateTime } from '../../core/format';
 import type { FieldErrors } from '../../models/common';
 import type { Announcement } from '../../models/communications';
 import * as svc from '../../services/communications';
+import { CapNote } from '../../components/CapNote';
 
 const PRI = ['NORMAL', 'HIGH', 'URGENT'];
 const tone = (p: string) => (p === 'URGENT' ? 'bad' : p === 'HIGH' ? 'pending' : 'neutral') as 'bad' | 'pending' | 'neutral';
@@ -83,7 +84,7 @@ export default function Announcements() {
           {manage && <FilterSelect value={state} onChange={setState} placeholder="Active and removed" options={[{ value: 'true', label: 'Active only' }, { value: 'false', label: 'Removed only' }]} />}
         </FilterBar>
       </Card>
-      <Async loading={list.loading} error={list.error} hasData={!!list.data} onRetry={list.retry}>
+      <Async loading={list.loading} error={list.error} hasData={!!list.data} onRetry={list.retry}><CapNote raw={list.raw} what="announcements" />
         {rows.length === 0 ? <Card><EmptyState title="No announcements" hint={manage ? 'Post the first one.' : 'Nothing new right now.'} icon={<Megaphone size={28} />} /></Card> : (
           <div className="stack">{rows.map((a) => (
             <Card key={a.id} className="ann-card"><div id={`ann-${a.id}`}>

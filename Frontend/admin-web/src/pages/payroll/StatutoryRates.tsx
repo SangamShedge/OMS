@@ -7,6 +7,9 @@ import { apiDate, fmtDate, fmtInr } from '../../core/format';
 import { useApi } from '../../core/useApi';
 import * as svc from '../../services/payroll';
 
+/** Batch 52: PT slabs can differ by gender (blank = everyone). */
+const GENDER_LABEL: Record<string, string> = { '': 'Everyone', MALE: 'Men', FEMALE: 'Women' };
+
 const NAMES: Record<string, string> = {
   PF_EMPLOYEE: 'PF (employee)', PF_EMPLOYER: 'PF (employer)', EPS: 'Pension (EPS)', EDLI: 'EDLI',
   ESI_EMPLOYEE: 'ESI (employee)', ESI_EMPLOYER: 'ESI (employer)', LWF_EMPLOYEE: 'LWF (employee)', LWF_EMPLOYER: 'LWF (employer)',
@@ -41,14 +44,16 @@ export default function StatutoryRates() {
             {x.pt_default_state && <div className="small muted">Default state: {x.pt_default_state}</div>}</div>
           {x.pt_slabs.length === 0 ? <div className="muted small" style={{ padding: 16 }}>No PT slabs apply on this date.</div> :
             <div className="table-wrap"><table className="table">
-              <thead><tr><th>State</th><th>Monthly income</th><th>PT</th><th>From</th></tr></thead>
+              <thead><tr><th>State</th><th>Applies to</th><th>Monthly income</th><th>PT</th><th>From</th></tr></thead>
               <tbody>{x.pt_slabs.map((s, i) => <tr key={i}>
                 <td>{s.state ?? '—'}</td>
+                <td>{GENDER_LABEL[s.gender ?? ''] ?? 'Everyone'}</td>
                 <td>{fmtInr(s.income_from)} – {s.income_to != null ? fmtInr(s.income_to) : 'and above'}{s.february_override && <div className="small muted">February</div>}</td>
                 <td>{s.amount != null ? fmtInr(s.amount) : '—'}{Number(s.additional_amount) > 0 && <span className="small muted"> + {fmtInr(s.additional_amount)}</span>}</td>
                 <td>{fmtDate(s.effective_from)}</td>
               </tr>)}</tbody>
             </table></div>}
+          {x.pt_slabs.some((s) => s.gender) && <div className="small muted" style={{ padding: '10px 16px 14px' }}>Where a state has separate slabs for men and women, each employee is taxed by the gender on their profile. Everyone else uses the “Everyone” slabs.</div>}
         </Card>
       </>}
     </Async>

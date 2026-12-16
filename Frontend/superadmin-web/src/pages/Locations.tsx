@@ -1,36 +1,36 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Ban, ChevronRight, CircleAlert, Database, Download, Hash, Map as MapIcon, MapPin, MapPinned, Mailbox, Pencil, Plus, RotateCcw, Search, Upload } from 'lucide-react';
-import PostOffices from './PostOffices';
-import { ExportDialog, ImportDialog } from './LocationTransfer';
+import { Ban, ChevronRight, CircleAlert, Database, Hash, Map as MapIcon, MapPin, MapPinned, Pencil, Plus, RotateCcw, Search, Download, Upload } from 'lucide-react';
 import { fmtDateTime, fmtNum } from '../core/format';
 import { useLoad } from '../core/useLoad';
 import { useToast } from '../components/toast';
 import { Badge, Card, Confirm, Empty, Field, Loading, Modal, PageHead, Spinner, Stat, Switch, Tabs } from '../components/ui';
 import * as api from '../services/api';
 import type { District, PincodeLookup, PincodeRow, State, Taluka } from '../services/models';
+import PostOffices, { ExportModal, ImportModal } from './PostOffices';
 
 type Tab = 'master' | 'offices' | 'pincodes';
 
 export default function Locations() {
   const [params, setParams] = useSearchParams();
   const tab = (params.get('tab') as Tab) || 'master';
-  const [dlg, setDlg] = useState<null | 'export' | 'import'>(null);
-  const [rev, setRev] = useState(0);
-  const states = useLoad(() => api.stateList(), [rev]);
+  const [io, setIo] = useState<'' | 'export' | 'import'>('');
+  const [gen, setGen] = useState(0);
   return (
     <>
-      <PageHead icon={<MapPinned />} title="Locations" sub="Address lists used by every app"
-        actions={<><button className="btn" onClick={() => setDlg('export')}><Download />Export</button><button className="btn" onClick={() => setDlg('import')}><Upload />Import</button></>} />
-      {dlg === 'export' && <ExportDialog states={states.data ?? []} onClose={() => setDlg(null)} />}
-      {dlg === 'import' && <ImportDialog onClose={() => setDlg(null)} onDone={() => setRev((n) => n + 1)} />}
+      <PageHead icon={<MapPinned />} title="Locations" sub="Address lists used by every app" actions={<>
+        <button className="btn" onClick={() => setIo('import')}><Upload />Import</button>
+        <button className="btn" onClick={() => setIo('export')}><Download />Export</button>
+      </>} />
       <Tabs value={tab} onChange={(t) => setParams({ tab: t }, { replace: true })} items={[
         { id: 'master', label: 'States, Districts, Talukas', icon: <MapIcon /> },
-        { id: 'offices', label: 'Post Offices', icon: <Mailbox /> },
-        { id: 'pincodes', label: 'Pincodes', icon: <Hash /> },
+        { id: 'offices', label: 'Post Offices', icon: <MapPin /> },
+        { id: 'pincodes', label: 'Pincode Directory', icon: <Hash /> },
       ]} />
-      <div key={rev}>{tab === 'master' ? <Master /> : tab === 'offices' ? <PostOffices /> : <Pincodes />}</div>
+      <div key={gen}>{tab === 'master' ? <Master /> : tab === 'offices' ? <PostOffices /> : <Pincodes />}</div>
+      <ExportModal open={io === 'export'} onClose={() => setIo('')} />
+      <ImportModal open={io === 'import'} onClose={() => setIo('')} onSaved={() => setGen((g) => g + 1)} />
     </>
   );
 }

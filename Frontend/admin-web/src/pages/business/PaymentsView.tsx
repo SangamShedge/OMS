@@ -22,6 +22,7 @@ import type { ProjectPayment } from '../../models/business';
 import * as svc from '../../services/business';
 import { opts, pretty, today, money } from './labels';
 import { useProjectOptions } from './useLookups';
+import { CapNote } from '../../components/CapNote';
 
 const STATUS = ['PENDING', 'PARTIALLY_PAID', 'PAID', 'OVERDUE', 'CANCELLED'];
 const blank = { project: '', payment_type: 'INSTALLMENT', installment_number: '', title: '', amount: '', due_date: '', notes: '' };
@@ -109,7 +110,7 @@ export function PaymentsView({ projectId }: { projectId?: number }) {
         <FilterSelect value={status} onChange={setStatus} placeholder="Any status" options={opts(STATUS)} />
         {manage && <button className="btn btn-primary" style={{ marginLeft: 'auto' }} onClick={() => open('new')}><Plus size={16} /> Add payment</button>}
       </FilterBar>
-      <Async loading={list.loading} error={list.error} hasData={!!list.data} onRetry={list.retry}>
+      <Async loading={list.loading} error={list.error} hasData={!!list.data} onRetry={list.retry}><CapNote raw={list.raw} what="payments" />
         <DataTable rows={rows} rowKey={(p) => p.id} onRowClick={(p) => setView(p.id)}
           emptyTitle="No payments yet" emptyHint={manage ? 'Add the advance first, then instalments.' : undefined} emptyAction={manage ? { label: 'Add payment', onClick: () => open('new') } : undefined}
           columns={[

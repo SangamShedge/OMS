@@ -13,6 +13,7 @@ import type { SalaryAssignment } from '../../../models/payroll';
 import { AssignDialog, PackageText, ReviseDialog } from '../../payroll/salaryShared';
 import { usePayslip } from '../../payroll/usePayslip';
 import '../../payroll/payroll.css';
+import { CapNote } from '../../../components/CapNote';
 
 const today = apiDate(new Date());
 
@@ -75,7 +76,7 @@ export function SalaryTab({ employee }: { employee: { id: number; full_name: str
       {canSeePay && (
         <Card flush>
           <div className="card-head"><h3>Payslips</h3></div>
-          <Async loading={records.loading} error={records.error} hasData={!!records.data} onRetry={records.retry}>
+          <Async loading={records.loading} error={records.error} hasData={!!records.data} onRetry={records.retry}><CapNote raw={records.raw} what="payroll records" />
             <DataTable rows={recs} rowKey={(r) => r.id} emptyTitle="No payslips yet" emptyHint="Payslips appear here once a pay run that includes this employee is generated."
               columns={[
                 { header: 'Month', render: (r) => <div><b>{r.payroll_month}</b><div className="small muted">{fmtDate(r.period_start)} – {fmtDate(r.period_end)}</div></div> },

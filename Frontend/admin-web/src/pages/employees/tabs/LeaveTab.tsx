@@ -6,6 +6,7 @@ import { useApi } from '../../../core/useApi';
 import * as svc from '../../../services/leave';
 import type { LeaveApplication } from '../../../models/leave';
 import { ApplicationTable, ReviewDialog } from '../../leave/LeaveApplications';
+import { CapNote } from '../../../components/CapNote';
 
 /** Employee page → Leave tab: this year's balances and every application of this employee. */
 export function LeaveTab({ employeeId }: { employeeId: number }) {
@@ -18,7 +19,7 @@ export function LeaveTab({ employeeId }: { employeeId: number }) {
   const canReview = can('leave.approve');
   return (
     <div className="stack">
-      <Async loading={bal.loading} error={bal.error} hasData={!!bal.data} onRetry={bal.retry}>
+      <Async loading={bal.loading} error={bal.error} hasData={!!bal.data} onRetry={bal.retry}><CapNote raw={bal.raw} what="leave balances" hint="Pick a year to see the rest." />
         <div className="section-title"><h3>Leave balances {year}</h3></div>
         {(bal.data?.items ?? []).length === 0 ? <Card><div className="muted">No leave balances for {year} yet. Use More › Set up leave balances.</div></Card> :
         <div className="bal-grid">

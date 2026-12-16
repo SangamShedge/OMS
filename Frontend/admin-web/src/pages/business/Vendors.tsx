@@ -18,6 +18,7 @@ import type { Vendor } from '../../models/business';
 import * as svc from '../../services/business';
 import { LocationPicker } from '../../components/LocationPicker';
 import './vendors.css';
+import { CapNote } from '../../components/CapNote';
 
 const blank = { vendor_name: '', company_name: '', email: '', phone: '', address_line: '', state: '', district: '', taluka: '', pincode: '', tax_number: '', notes: '' };
 
@@ -83,7 +84,7 @@ export default function Vendors() {
         actions={manage ? <button className="btn btn-primary" onClick={() => open('new')}><Plus size={16} /> Add vendor</button> : undefined} />
       <Card flush>
         <FilterBar><SearchBox onSearch={setSearch} placeholder="Search name, company, phone, email" /></FilterBar>
-        <Async loading={list.loading} error={list.error} hasData={!!list.data} onRetry={list.retry}>
+        <Async loading={list.loading} error={list.error} hasData={!!list.data} onRetry={list.retry}><CapNote raw={list.raw} what="vendors" hint="Search by name to find the rest." />
           <DataTable rows={list.data ?? []} rowKey={(v) => v.id} onRowClick={(vendor) => void open(vendor, true)}
             emptyTitle="No vendors yet" emptyAction={manage ? { label: 'Add vendor', onClick: () => open('new') } : undefined}
             columns={[

@@ -5,7 +5,7 @@ import { fmtDate, fmtMoney, fmtNum } from '../core/format';
 import { useLoad } from '../core/useLoad';
 import { useToast } from '../components/toast';
 import { Badge, Card, Empty, Field, Loading, Modal, PageHead, Spinner, Switch, Tabs } from '../components/ui';
-import { CALC_BASES, COMPONENTS, FREQUENCIES, SLAB_TYPES, labelOf } from '../config/labels';
+import { CALC_BASES, COMPONENTS, FREQUENCIES, GENDERS, SLAB_TYPES, labelOf } from '../config/labels';
 import * as api from '../services/api';
 import type { Organization, RateConfig, Slab, State } from '../services/models';
 
@@ -198,13 +198,14 @@ function Slabs({ states, initialType }: { states: State[]; initialType: string }
       ) : (
         <div className="table-wrap">
           <table className="table">
-            <thead><tr>{meta.stateWise && <th>State</th>}<th className="num">Income From</th><th className="num">Income To</th><th className="num">{type.startsWith('TDS') ? 'Tax Rate' : 'Amount'}</th><th>Frequency</th><th>Effective</th><th /></tr></thead>
+            <thead><tr>{meta.stateWise && <th>State</th>}{type === 'PT' && <th>Applies To</th>}<th className="num">Income From</th><th className="num">Income To</th><th className="num">{type.startsWith('TDS') ? 'Tax Rate' : 'Amount'}</th><th>Frequency</th><th>Effective</th><th /></tr></thead>
             <tbody>
               {slabs.data.map((s) => {
                 const a = active(s.effective_from, s.effective_to);
                 return (
                   <tr key={s.id}>
                     {meta.stateWise && <td>{s.state_name || <span className="muted">All</span>}</td>}
+                    {type === 'PT' && <td>{s.gender ? <Badge tone={s.gender === 'FEMALE' ? 'violet' : 'blue'}>{labelOf(GENDERS, s.gender)}</Badge> : <span className="muted">Everyone</span>}</td>}
                     <td className="num">{fmtMoney(s.income_from)}</td>
                     <td className="num">{s.income_to ? fmtMoney(s.income_to) : <span className="muted">And Above</span>}</td>
                     <td className="num">
@@ -231,7 +232,7 @@ function SlabForm({ open, slab, type, states, defaultState, onClose, onSaved }: 
   open: boolean; slab: Slab | null; type: string; states: State[]; defaultState: number | null; onClose: () => void; onSaved: () => void;
 }) {
   const toast = useToast();
-  const blank = { slab_type: type, state: '', income_from: '', income_to: '', mode: 'amount', fixed_amount: '', rate_percentage: '', is_february_override: false, additional_amount: '0', frequency: 'MONTHLY', effective_from: '', effective_to: '', notes: '' };
+  const blank = { slab_type: type, state: '', income_from: '', income_to: '', mode: 'amount', fixed_amount: '', rate_percentage: '', is_february_override: false, additional_amount: '0', frequency: 'MONTHLY', effective_from: '', effective_to: '', notes: '', gender: '' };
   const [f, setF] = useState(blank);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [msg, setMsg] = useState('');
@@ -246,7 +247,7 @@ function SlabForm({ open, slab, type, states, defaultState, onClose, onSaved }: 
         slab_type: slab.slab_type, state: slab.state ? String(slab.state) : '', income_from: slab.income_from, income_to: slab.income_to ?? '',
         mode: slab.rate_percentage != null ? 'rate' : 'amount', fixed_amount: slab.fixed_amount ?? '', rate_percentage: slab.rate_percentage ?? '',
         is_february_override: slab.is_february_override, additional_amount: slab.additional_amount ?? '0', frequency: slab.frequency,
-        effective_from: slab.effective_from, effective_to: slab.effective_to ?? '', notes: slab.notes ?? '',
+        effective_from: slab.effective_from, effective_to: slab.effective_to ?? '', notes: slab.notes ?? '', gender: slab.gender ?? '',
       } : { ...blank, slab_type: type, state: defaultState ? String(defaultState) : '', mode: type.startsWith('TDS') ? 'rate' : 'amount', frequency: type.startsWith('TDS') ? 'ANNUAL' : 'MONTHLY' });
     }
   }
@@ -260,6 +261,7 @@ function SlabForm({ open, slab, type, states, defaultState, onClose, onSaved }: 
       fixed_amount: f.mode === 'amount' ? f.fixed_amount || null : null, rate_percentage: f.mode === 'rate' ? f.rate_percentage || null : null,
       is_february_override: f.is_february_override, additional_amount: f.is_february_override ? f.additional_amount || '0' : '0',
       frequency: f.frequency, effective_from: f.effective_from, effective_to: f.effective_to || null, notes: f.notes || null,
+      ...(f.slab_type === 'PT' ? { gender: f.gender } : {}),
     };
     const r = slab ? await api.slabUpdate(slab.id, body) : await api.slabCreate(body);
     setBusy(false);
@@ -285,6 +287,12 @@ function SlabForm({ open, slab, type, states, defaultState, onClose, onSaved }: 
             </select>
           </Field>
         ) : <div />}
+        {f.slab_type === 'PT' && (
+          <Field label="Applies To" error={e('gender')}>
+            <div className="seg">{GENDERS.map((g) => <button type="button" key={g.id} className={f.gender === g.id ? 'on' : ''} onClick={() => set('gender', g.id)}>{g.label}</button>)}</div>
+          </Field>
+        )}
+        {f.slab_type === 'PT' && <div />}
         <Field label="Income From" required error={e('income_from')}>
           <div className="input-group"><input className="input" type="number" min={0} step="0.01" value={f.income_from} onChange={(ev) => set('income_from', ev.target.value)} /><span className="addon">₹</span></div>
         </Field>

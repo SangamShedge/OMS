@@ -58,83 +58,16 @@ export interface Organization {
   status?: OrgStatus;
   status_reason?: string | null;
   status_changed_at?: string | null;
-  /** batch 51: only in the create response (the detail sends organization_code) */
+  /** batch 51: 2-4 letters (not every backend version returns it) */
   code_prefix?: string | null;
   created_at: string;
   updated_at: string;
-}
-
-// ---------------------------------------------------------------- batch 50: company status
-export type OrgStatus = 'ACTIVE' | 'SUSPENDED' | 'CLOSED';
-export type StatusRequestType = 'DEACTIVATE' | 'CLOSE' | 'REACTIVATE';
-export interface StatusRequest {
-  id: number; request_type: StatusRequestType; request_type_label: string; reason: string; document: string | null; effective_date: string | null;
-  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED'; requested_by_name: string | null; review_note: string | null; reviewed_by_name: string | null;
-  reviewed_at: string | null; applied_at: string | null; created_at: string;
-  organization?: { id: number; name: string; status: OrgStatus; owner_name: string | null; owner_email: string | null };
-}
-export interface StatusChange { id: number; from_status: OrgStatus; to_status: OrgStatus; reason: string | null; request_id: number | null; changed_by_name: string | null; created_at: string }
-export interface OrgStatusHistory {
-  id: number; name: string; status: OrgStatus; reason: string | null; changed_at: string | null; message: string | null; open_request: StatusRequest | null;
-  impact: { active_employees: number; people_with_login: number }; history: StatusChange[]; requests: StatusRequest[];
-}
-
-// ---------------------------------------------------------------- batch 51: company codes
-export interface CodeCheck { letters: string | null; available: boolean; reason: string | null; suggestion: string | null }
-export interface CodeSetPreview {
-  organization_id: number; old_letters: string | null; letters: string; old_company_code: string | null; company_code: string;
-  employees_keeping_old_codes: number; next_employee_code: string | null; warning: string | null;
-}
-export interface RenumberPreview { letters: string; employees: { id: number; name: string; old_code: string; new_code: string }[]; count?: number }
-
-// ---------------------------------------------------------------- batch 48: storage
-export interface StorageCategory { category: string; label: string; deletable: boolean; bytes: number; size: string; files: number }
-export interface StorageOrgUsage { organization_id: number | null; name: string; bytes: number; size: string; files: number; unlinked?: boolean }
-export interface StorageScan {
-  id: number; status: 'RUNNING' | 'DONE' | 'FAILED'; total_bytes: number; total_size: string; total_files: number; orphan_files: number; orphan_bytes: number;
-  orphan_size: string; started_at: string; finished_at: string | null; requested_by_name: string | null; error: string | null;
-  by_category: StorageCategory[]; by_organization: StorageOrgUsage[];
-}
-export interface StorageUsage {
-  latest: StorageScan | null; running: Partial<StorageScan> | null;
-  history: { id: number; finished_at: string; total_bytes: number; total_size: string; total_files: number }[];
-}
-export interface StoragePolicy {
-  category: string; label: string; rule: string; enabled: boolean; unit: 'days' | 'backups'; retention_days: number | null; keep_last: number | null;
-  default_enabled: boolean; default_value: number; last_run_at: string | null; last_run_files: number | null; updated_at: string | null;
-}
-export interface CleanupPreview {
-  category: string; label: string; rule: string; older_than_days: number | null; keep_last: number | null; organization_id: number | null; files: number;
-  estimated_bytes: number | null; estimated_size: string | null; by_organization: { organization_id: number | null; name: string; files: number }[]; sample: string[];
-}
-export interface StorageLog {
-  id: number; run_type: 'AUTO' | 'MANUAL' | 'ORPHAN'; run_type_label: string; category: string | null; category_label: string | null; organization: { id: number; name: string } | null;
-  older_than_days: number | null; keep_last: number | null; status: 'RUNNING' | 'DONE' | 'FAILED'; files_deleted: number; bytes_freed: number; size_freed: string;
-  bytes_estimated: boolean; files_failed: number; error: string | null; started_by_name: string | null; started_at: string; finished_at: string | null;
-}
-export interface Orphans {
-  scanned_at: string | null; files: number; bytes: number; size: string; by_folder: { folder: string; files: number; bytes: number; size: string }[];
-  sample: string[]; min_age_days: number; note: string; running: StorageLog | null;
 }
 
 export interface Backup { id: number; file_name: string; storage_key: string | null; file_size: number; file_size_mb: number; created_by: number | null; created_at: string }
 
 export interface State { id: number; state_code: string; state_name: string; is_active?: boolean }
 export interface District { id: number; state_id: number; district_name: string; is_active?: boolean }
-/** Batch 43: one post office (locality) row. */
-export interface PostOffice {
-  id: number; pincode: string; office_name: string; locality: string; office_type: 'HO' | 'PO' | 'BO'; office_type_label: string; is_delivery: boolean;
-  taluka_id: number | null; taluka_name: string; district_id: number | null; district_name: string; state_id: number | null; state_name: string;
-  head_office: string; division: string; region: string; circle: string; latitude: number | null; longitude: number | null; created_at: string;
-}
-export interface PageInfo { page: number; page_size: number; total: number; total_pages: number }
-export interface ImportCounts { created: number; updated: number; unchanged: number; errors: number }
-export interface ImportResult {
-  applied: boolean; rows: number; counts: Record<string, ImportCounts>;
-  changes: { sheet: string; row: number; action: string; id: number | null; name: string; fields: string[] }[];
-  errors: { sheet: string; row: number; field: string; message: string }[];
-  changes_total: number; errors_total: number;
-}
 export interface Taluka { id: number; state_id: number; district_id: number; taluka_name: string; is_active?: boolean }
 
 export interface PincodeLookup {
@@ -186,6 +119,8 @@ export interface Slab {
   effective_from: string;
   effective_to: string | null;
   notes: string | null;
+  /** batch 52: "" everyone, MALE, FEMALE */
+  gender?: string;
 }
 
 export interface TaxRule {
@@ -283,4 +218,75 @@ export interface AuditRow {
   device: string | null;
   has_changes: boolean;
   organization: { id: number; name: string } | null;
+}
+
+// ---------------------------------------------------------------- batch 43: post offices
+export interface Office {
+  id: number; pincode: string; office_name: string; locality: string; office_type: string; office_type_label: string;
+  is_delivery: boolean; taluka_id: number | null; taluka_name: string; district_id: number | null; district_name: string;
+  state_id: number | null; state_name: string; head_office: string; division: string; region: string; circle: string;
+  latitude: number | null; longitude: number | null; created_at?: string;
+}
+export interface ImportResult {
+  applied: boolean; rows: number;
+  counts: Record<string, { created: number; updated: number; unchanged: number; errors: number }>;
+  changes: { sheet: string; row: number; action: string; id: number | null; name: string; fields?: string[] }[];
+  errors: { sheet: string; row: number; field: string; message: string }[];
+  changes_total: number; errors_total: number;
+}
+
+// ---------------------------------------------------------------- batch 48: storage
+export interface StScan {
+  id: number; status: string; total_bytes: number; total_size: string; total_files: number; orphan_files: number; orphan_bytes: number;
+  orphan_size: string; started_at: string; finished_at: string | null; requested_by_name: string | null; error: string | null;
+  by_category: { category: string; label: string; deletable: boolean; bytes: number; size: string; files: number }[];
+  by_organization: { organization_id: number | null; name: string; bytes: number; size: string; files: number; unlinked?: boolean }[];
+}
+export interface StUsage {
+  latest: StScan | null; running: Partial<StScan> | null;
+  history: { id: number; finished_at: string; total_bytes: number; total_size: string; total_files: number }[];
+}
+export interface StPolicy {
+  category: string; label: string; rule: string; enabled: boolean; unit: 'days' | 'backups'; retention_days: number | null; keep_last: number | null;
+  default_enabled: boolean; default_value: number; last_run_at: string | null; last_run_files: number; updated_at: string;
+}
+export interface StPreview {
+  category: string; label: string; rule: string; older_than_days: number | null; keep_last: number | null; organization_id: number | null;
+  files: number; estimated_bytes: number | null; estimated_size: string | null; by_organization: { organization_id: number | null; name: string; files: number }[]; sample: string[];
+}
+export interface StLog {
+  id: number; run_type: string; run_type_label: string; category: string | null; category_label: string | null; organization: { id: number; name: string } | null;
+  older_than_days: number | null; keep_last: number | null; status: string; files_deleted: number; bytes_freed: number; size_freed: string;
+  bytes_estimated: boolean; files_failed: number; error: string | null; started_by_name: string | null; started_at: string; finished_at: string | null;
+}
+export interface StOrphans {
+  scanned_at: string | null; files: number; bytes: number; size: string; by_folder: { folder: string; files: number; bytes: number; size: string }[];
+  sample: string[]; min_age_days: number; note: string; running: StLog | null;
+}
+
+// ---------------------------------------------------------------- batch 50-52: company status, letters, setup
+export type OrgStatus = 'ACTIVE' | 'SUSPENDED' | 'CLOSED';
+export interface StatusRequest {
+  id: number; request_type: 'DEACTIVATE' | 'CLOSE' | 'REACTIVATE'; request_type_label: string; reason: string; document: string | null;
+  effective_date: string | null; status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED'; requested_by_name: string | null; review_note: string | null;
+  reviewed_by_name: string | null; reviewed_at: string | null; applied_at: string | null; created_at: string;
+  organization?: { id: number; name: string; status: OrgStatus; owner_name: string | null; owner_email: string | null };
+}
+export interface StatusLog { id: number; from_status: string; to_status: string; reason: string | null; request_id: number | null; changed_by_name: string | null; created_at: string }
+export interface StatusHistory {
+  id: number; name: string; status: OrgStatus; reason: string | null; changed_at: string | null;
+  impact: { active_employees: number; people_with_login: number }; history: StatusLog[]; requests: StatusRequest[];
+}
+export interface CodeCheck { letters: string | null; available: boolean; reason?: string; suggestion?: string }
+export interface SetCodePreview {
+  organization_id: number; old_letters: string | null; letters: string; old_company_code?: string; company_code?: string; organization_code?: string;
+  employees_keeping_old_codes: number; next_employee_code?: string | null; warning: string | null;
+}
+export interface RenumberPreview { letters?: string; employees: { id: number; name: string; old_code: string; new_code: string }[]; count?: number }
+export interface DefaultsResult { organization_id: number; settings: string[]; starter_data: string[] | null; applied: boolean }
+export interface SetupItem { key: string; label: string; status: 'ok' | 'missing' | 'added' | 'warning' | 'info'; detail: string; added: string[] }
+export interface SetupResult { applied: boolean; items: SetupItem[]; to_add?: number; added?: number; warnings?: string[] | number }
+export interface RenumberTables {
+  tables: { table: string; rows: number; max_id: number; ids_changing: number }[]; references: { table: string; column: string; rows: number }[];
+  changes: number; applied: boolean;
 }

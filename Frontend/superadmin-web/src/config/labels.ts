@@ -17,10 +17,10 @@ export const PRIORITIES: { id: string; label: string; tone: Tone }[] = [
 export const CATEGORIES: { id: string; label: string }[] = [
   { id: 'BUG', label: 'Something Is Not Working' },
   { id: 'ACCESS', label: 'Access / Login' },
+  { id: 'COMPANY_SETTINGS', label: 'Company Settings' },
   { id: 'BILLING', label: 'Billing / Subscription' },
   { id: 'DATA_CORRECTION', label: 'Data Correction' },
   { id: 'FEATURE_REQUEST', label: 'Feature Request' },
-  { id: 'COMPANY_SETTINGS', label: 'Company Settings' },
   { id: 'OTHER', label: 'Other' },
 ];
 export const statusOf = (id: string) => TICKET_STATUS.find((s) => s.id === id) ?? { id, label: id, tone: 'grey' as Tone };
@@ -71,17 +71,18 @@ export const DEDUCTION_KEYS: { id: string; label: string; hint: string }[] = [
   { id: 'HOME_LOAN_INTEREST', label: 'Home Loan Interest', hint: 'Self-occupied' },
 ];
 
-/** Batch 50: company status. */
-export const ORG_STATUS: { id: string; label: string; tone: Tone }[] = [
+// ---------------------------------------------------------------- company status (batch 50)
+export const ORG_STATUS: { id: 'ACTIVE' | 'SUSPENDED' | 'CLOSED'; label: string; tone: Tone }[] = [
   { id: 'ACTIVE', label: 'Active', tone: 'green' },
   { id: 'SUSPENDED', label: 'Suspended', tone: 'amber' },
   { id: 'CLOSED', label: 'Closed', tone: 'red' },
 ];
-export const orgStatusOf = (id?: string | null) => ORG_STATUS.find((s) => s.id === id) ?? { id: id ?? '', label: id ?? '', tone: 'grey' as Tone };
-export const REQUEST_STATUS: { id: string; label: string; tone: Tone }[] = [
-  { id: 'PENDING', label: 'Pending', tone: 'amber' },
-  { id: 'APPROVED', label: 'Approved', tone: 'green' },
-  { id: 'REJECTED', label: 'Rejected', tone: 'red' },
-  { id: 'CANCELLED', label: 'Cancelled', tone: 'grey' },
-];
-export const requestStatusOf = (id: string) => REQUEST_STATUS.find((s) => s.id === id) ?? { id, label: id, tone: 'grey' as Tone };
+export const orgStatusOf = (id?: string | null) => ORG_STATUS.find((s) => s.id === (id || 'ACTIVE')) ?? { id, label: id ?? '', tone: 'grey' as Tone };
+export const REQUEST_STATUS: Record<string, Tone> = { PENDING: 'amber', APPROVED: 'green', REJECTED: 'red', CANCELLED: 'grey' };
+export const REQUEST_TYPE: Record<string, { label: string; tone: Tone }> = {
+  DEACTIVATE: { label: 'Deactivate', tone: 'amber' }, CLOSE: { label: 'Close', tone: 'red' }, REACTIVATE: { label: 'Reactivate', tone: 'green' },
+};
+/** Company letters: code_prefix when the backend sends it, else read from a new-style code (QS261023). */
+export const orgLetters = (o: { code_prefix?: string | null; organization_code?: string | null }) =>
+  o.code_prefix || (/^([A-Z]{2,4})\d{6}$/.exec(o.organization_code ?? '')?.[1] ?? null);
+export const GENDERS = [{ id: '', label: 'Everyone' }, { id: 'MALE', label: 'Men' }, { id: 'FEMALE', label: 'Women' }];

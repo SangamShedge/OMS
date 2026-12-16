@@ -18,6 +18,7 @@ import { checkEmail, checkGst, checkMobile, checkPincode, checkRequired } from '
 import type { FieldErrors } from '../../models/common';
 import type { Client } from '../../models/business';
 import * as svc from '../../services/business';
+import { CapNote } from '../../components/CapNote';
 
 const blank = { client_name: '', company_name: '', mobile: '', email: '', gst_number: '', address: '', state: '', district: '', taluka: '', pincode: '', notes: '' };
 
@@ -63,7 +64,7 @@ export default function Clients() {
         actions={manage ? <button className="btn btn-primary" onClick={() => open('new')}><Plus size={16} /> Add client</button> : undefined} />
       <Card flush>
         <FilterBar><SearchBox onSearch={setSearch} placeholder="Search name, company, mobile, email" /></FilterBar>
-        <Async loading={list.loading} error={list.error} hasData={!!list.data} onRetry={list.retry}>
+        <Async loading={list.loading} error={list.error} hasData={!!list.data} onRetry={list.retry}><CapNote raw={list.raw} what="clients" hint="Search by name to find the rest." />
           <DataTable rows={list.data ?? []} rowKey={(c) => c.id} onRowClick={manage ? open : undefined}
             emptyTitle="No clients yet" emptyHint={manage ? 'Add your first client.' : undefined} emptyAction={manage ? { label: 'Add client', onClick: () => open('new') } : undefined}
             columns={[

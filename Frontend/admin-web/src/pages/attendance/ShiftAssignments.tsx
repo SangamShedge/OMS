@@ -16,6 +16,7 @@ import type { ApiResult, FieldErrors } from '../../models/common';
 import type { ShiftAssignment } from '../../models/attendance';
 import * as svc from '../../services/attendance';
 import './attendance.css';
+import { CapNote } from '../../components/CapNote';
 
 type Mode = null | 'one' | 'bulk' | 'pattern' | 'close';
 const today = apiDate(new Date());
@@ -136,7 +137,7 @@ export default function ShiftAssignments() {
           {onDate && <button className="btn btn-sm" onClick={() => setOnDate('')}>Clear date</button>}
           {picked.length > 0 && <button className="btn btn-sm" onClick={() => { setErrs({}); setCloseOn(today); setMode('close'); }}><Lock size={14} /> End {picked.length} selected</button>}
         </FilterBar>
-        <Async loading={list.loading} error={list.error} hasData={!!list.data} onRetry={list.retry}>
+        <Async loading={list.loading} error={list.error} hasData={!!list.data} onRetry={list.retry}><CapNote raw={list.raw} what="shift assignments" hint="Pick an employee or shift to see the rest." />
           <DataTable rows={rows} rowKey={(a) => a.id}
             emptyTitle="No assignments" emptyHint="Without an assignment an employee's days show as “no shift” and cannot be marked present."
             columns={[

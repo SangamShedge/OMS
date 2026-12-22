@@ -69,6 +69,7 @@ export function AttendanceView({ employeeId, defaultRange = 'today' }: { employe
   const [registerRange, setRegisterRange] = useState<DateRange>(() => rangeOf('lastSevenDays'));
   const [emp, setEmp] = useState('');
   const [status, setStatus] = useState('');
+  const [statFilter, setStatFilter] = useState<'present' | 'late' | 'half' | 'absent' | 'leave' | 'attention' | ''>('');
   const [view, setView] = useState<'table' | 'cards' | 'register'>(employeeId ? 'table' : 'register');
   const [open, setOpen] = useState<AttendanceRecord | null>(null);
 
@@ -90,6 +91,19 @@ export function AttendanceView({ employeeId, defaultRange = 'today' }: { employe
     };
   }, [rows]);
   const multiDay = range.from_date !== range.to_date;
+  const shown = useMemo(() => {
+    if (!statFilter) return rows;
+    switch (statFilter) {
+      case 'present': return rows.filter((r) => r.status === 'PRESENT');
+      case 'late': return rows.filter((r) => r.late_minutes > 0);
+      case 'half': return rows.filter((r) => r.status === 'HALF_DAY');
+      case 'absent': return rows.filter((r) => r.status === 'ABSENT');
+      case 'leave': return rows.filter((r) => r.status === 'ON_LEAVE');
+      case 'attention': return rows.filter((r) => r.status === 'INCOMPLETE' || r.status === 'PENDING_REVIEW');
+      default: return rows;
+    }
+  }, [rows, statFilter]);
+  const pickStat = (key: typeof statFilter) => setStatFilter((cur) => (cur === key ? '' : key));
 
   return (
     <div className="att-view">
@@ -112,19 +126,19 @@ export function AttendanceView({ employeeId, defaultRange = 'today' }: { employe
       {register ? <AttendanceMatrix key={JSON.stringify([scope, scopedEmployee, range.from_date, range.to_date])}
         range={range} scope={scope} employeeId={scopedEmployee} /> : <Async loading={list.loading} error={list.error} hasData={!!list.data} onRetry={list.retry}>
         <div className="stat-grid">
-          <StatCard icon={UserCheck} label="Present" value={n.present} tone="ok" />
-          <StatCard icon={Clock} label="Late" value={n.late} tone="warn" />
-          <StatCard icon={FileClock} label="Half day" value={n.half} tone="warn" />
-          <StatCard icon={UserX} label="Absent" value={n.absent} tone="danger" />
-          <StatCard icon={Palmtree} label="On leave" value={n.leave} tone="info" />
-          <StatCard icon={CalendarX2} label="Needs attention" value={n.attention} tone={n.attention ? 'danger' : 'info'} />
+          <div role="button" tabIndex={0} className={statFilter === 'present' ? 'stat-picked' : ''} onClick={() => pickStat('present')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickStat('present'); } }}><StatCard icon={UserCheck} label="Present" value={n.present} tone="ok" /></div>
+          <div role="button" tabIndex={0} className={statFilter === 'late' ? 'stat-picked' : ''} onClick={() => pickStat('late')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickStat('late'); } }}><StatCard icon={Clock} label="Late" value={n.late} tone="warn" /></div>
+          <div role="button" tabIndex={0} className={statFilter === 'half' ? 'stat-picked' : ''} onClick={() => pickStat('half')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickStat('half'); } }}><StatCard icon={FileClock} label="Half day" value={n.half} tone="warn" /></div>
+          <div role="button" tabIndex={0} className={statFilter === 'absent' ? 'stat-picked' : ''} onClick={() => pickStat('absent')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickStat('absent'); } }}><StatCard icon={UserX} label="Absent" value={n.absent} tone="danger" /></div>
+          <div role="button" tabIndex={0} className={statFilter === 'leave' ? 'stat-picked' : ''} onClick={() => pickStat('leave')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickStat('leave'); } }}><StatCard icon={Palmtree} label="On leave" value={n.leave} tone="info" /></div>
+          <div role="button" tabIndex={0} className={statFilter === 'attention' ? 'stat-picked' : ''} onClick={() => pickStat('attention')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickStat('attention'); } }}><StatCard icon={CalendarX2} label="Needs attention" value={n.attention} tone={n.attention ? 'danger' : 'info'} /></div>
         </div>
-        {!employeeId && view === 'cards' && rows.length > 0 ? (
+        {!employeeId && view === 'cards' && shown.length > 0 ? (
           <div className="att-record-grid">
-            {rows.map((row) => <AttendanceCard key={row.id} row={row} onOpen={() => setOpen(row)} />)}
+            {shown.map((row) => <AttendanceCard key={row.id} row={row} onOpen={() => setOpen(row)} />)}
           </div>
         ) : <Card flush>
-          {view === 'cards' && !employeeId ? <EmptyState title={emptyTitle} hint={emptyHint} /> : <DataTable rows={rows} rowKey={(r) => r.id} onRowClick={setOpen}
+          {view === 'cards' && !employeeId ? <EmptyState title={emptyTitle} hint={emptyHint} /> : <DataTable rows={shown} rowKey={(r) => r.id} onRowClick={setOpen}
             emptyTitle={emptyTitle} emptyHint={emptyHint}
             columns={[
               ...(employeeId ? [] : [{ header: 'Employee', render: (r: AttendanceRecord) => <><b>{r.employee_name}</b><div className="small muted">{r.employee_code}</div></> }]),

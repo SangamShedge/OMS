@@ -9,8 +9,9 @@
 .rep-wrap.busy { opacity: .55; transition: opacity .15s; }
 .rep-scroll { overflow: auto; max-height: 70vh; }
 .rep-table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px; }
-.rep-table th { position: sticky; top: 0; z-index: 1; background: var(--surface-2); text-align: left; padding: 10px 12px; font-weight: 700; white-space: nowrap; border-bottom: 1px solid var(--border); }
+.rep-table th { position: sticky; top: 0; z-index: 1; background: var(--surface-2); color: var(--text-2, var(--text)); text-align: left; padding: 10px 12px; font-weight: 650; white-space: nowrap; border-bottom: 1px solid var(--border-strong); }
 .rep-table td { padding: 9px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.rep-table tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--surface-2) 55%, var(--surface)); }
 .rep-table tbody tr:hover td { background: var(--accent-soft); }
 .rep-table .r { text-align: right; font-variant-numeric: tabular-nums; }
 .rep-table tfoot td { position: sticky; bottom: 0; background: var(--surface-2); font-weight: 800; border-top: 2px solid var(--border-strong); }
@@ -20,7 +21,7 @@
 .rep-pager select.select { height: 30px; padding: 0 6px; width: auto; margin-left: 6px; }
 /* ---- Reports landing ---- */
 .rep-hub { display: flex; flex-direction: column; gap: 22px; }
-.hub-hero { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; padding: 16px 24px; border-radius: 16px; color: #fff; background: var(--bar-gradient); box-shadow: var(--shadow-md); }
+.hub-hero { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; padding: 18px 24px; border-radius: var(--r-modal, 16px); color: #fff; background: linear-gradient(135deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 76%, #0b1220) 100%); box-shadow: 0 10px 28px -10px color-mix(in srgb, var(--accent) 55%, rgba(11, 18, 32, .4)); }
 .hub-hero::before { content: ''; position: absolute; right: -70px; top: -90px; width: 300px; height: 300px; border-radius: 50%; background: rgba(255, 255, 255, 0.12); }
 .hub-hero::after { content: ''; position: absolute; right: 150px; bottom: -120px; width: 240px; height: 240px; border-radius: 50%; background: rgba(255, 255, 255, 0.08); }
 .hub-text, .hub-search { position: relative; z-index: 1; }
@@ -41,9 +42,9 @@
 .rep-group::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--border-strong), transparent); }
 .rep-group em { order: 2; font-style: normal; min-width: 22px; height: 22px; padding: 0 7px; display: inline-grid; place-items: center; border-radius: 99px; background: var(--tint); color: var(--tint-ink); font-size: 11.5px; letter-spacing: 0; }
 .rep-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
-.rep-card { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-sm); transition: transform var(--dur) var(--ease), box-shadow var(--dur), border-color var(--dur); }
-.rep-card::before { content: ''; position: absolute; left: 0; top: 0; right: 0; height: 4px; background: var(--accent); opacity: 0; transition: opacity var(--dur); }
-.rep-card:hover { transform: translateY(-4px); box-shadow: var(--soft-shadow-lg); }
+.rep-card { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: var(--r-card, 14px); background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-sm); transition: transform var(--dur) var(--ease), box-shadow var(--dur), border-color var(--dur); }
+.rep-card::before { content: ''; position: absolute; left: 0; top: 0; right: 0; height: 3px; background: var(--accent); opacity: 0; transition: opacity var(--dur); }
+.rep-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); box-shadow: var(--shadow-md); }
 .rep-card:hover::before { opacity: 1; }
 .rep-card-main { display: flex; gap: 14px; align-items: flex-start; color: inherit; text-decoration: none !important; }
 .rep-ic { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--tint); color: var(--tint-ink); transition: background var(--dur), color var(--dur), transform var(--dur) var(--ease); }

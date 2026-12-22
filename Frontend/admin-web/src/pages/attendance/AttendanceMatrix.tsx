@@ -1,8 +1,9 @@
-import { useState } from 'react';
-import { CalendarDays, Download } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { CalendarDays, Download, Maximize2, Minimize2 } from 'lucide-react';
 import { Card } from '../../components/Page';
 import { Async, EmptyState } from '../../components/EmptyState';
 import { Modal } from '../../components/Modal';
+import { Pager } from '../../components/ServerPager';
 import type { DateRange } from '../../components/DateRangeBar';
 import type { AttendanceStatus, RegisterCell, RegisterPagination } from '../../models/attendance';
 
@@ -36,6 +37,15 @@ export function AttendanceMatrix({ range, scope, employeeId }: {
 }) {
   const toast = useToast();
   const [page, setPage] = useState(1);
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => {
+    if (!expanded) return undefined;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('.overlay, .cp-back')) setExpanded(false); };
+    window.addEventListener('keydown', onKey);
+    return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', onKey); };
+  }, [expanded]);
   const [highlighted, setHighlighted] = useState<number | null>(null);
   const [exporting, setExporting] = useState(false);
   const [selected, setSelected] = useState<{ name: string; date: string; cell?: RegisterCell } | null>(null);
@@ -65,7 +75,7 @@ export function AttendanceMatrix({ range, scope, employeeId }: {
   const last = days[days.length - 1];
 
   return (
-    <Card className="att-matrix" flush>
+    <Card className={`att-matrix ${expanded ? 'maximized' : ''}`} flush>
       <header className="att-matrix-header">
         <div className="att-matrix-title">
           <span className="att-matrix-icon"><CalendarDays size={22} aria-hidden="true" /></span>
@@ -79,6 +89,16 @@ export function AttendanceMatrix({ range, scope, employeeId }: {
           <button type="button" className="btn btn-sm" disabled={exporting || register.loading || !!register.error || !pagination?.total}
             onClick={() => void download()} title="Download all employees in the selected range and scope">
             <Download size={15} aria-hidden="true" /> {exporting ? 'Exporting…' : 'Download Excel'}
+          </button>
+          <button
+            type="button"
+            className={`btn btn-sm ${expanded ? 'btn-primary' : ''}`}
+            onClick={() => setExpanded((v) => !v)}
+            title={expanded ? 'Minimize (Esc)' : 'Maximize attendance register'}
+            aria-label={expanded ? 'Minimize attendance register' : 'Maximize attendance register'}
+          >
+            {expanded ? <Minimize2 size={15} aria-hidden="true" /> : <Maximize2 size={15} aria-hidden="true" />}
+            <span>{expanded ? 'Minimize' : 'Maximize'}</span>
           </button>
         </div>
       </header>
@@ -129,13 +149,9 @@ export function AttendanceMatrix({ range, scope, employeeId }: {
           </table>
         </div>
       )}
-      {pagination && pagination.total_pages > 1 && <div className="att-matrix-header">
-        <span className="small muted">Page {pagination.page} of {pagination.total_pages}</span>
-        <div className="row-actions">
-          <button type="button" className="btn btn-sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
-          <button type="button" className="btn btn-sm" disabled={page >= pagination.total_pages} onClick={() => setPage(page + 1)}>Next</button>
-        </div>
-      </div>}
+      {pagination && pagination.total_pages > 1 && (
+        <Pager page={page} totalPages={pagination.total_pages} total={pagination.total} pageSize={pagination.page_size} onPage={setPage} noun="employees" />
+      )}
       </Async>
       {selected?.cell?.record_id ? <RegisterRecord id={selected.cell.record_id} onClose={() => setSelected(null)} /> : selected && (
         <Modal open title={selected.cell ? badges[selected.cell.status].label : 'Missing attendance record'}

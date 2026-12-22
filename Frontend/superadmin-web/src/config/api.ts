@@ -5,7 +5,7 @@
 const env = import.meta.env;
 
 /** Backend root WITH a trailing slash. Set VITE_API_BASE_URL in .env.local. */
-export const API_BASE_URL: string = withSlash(env.VITE_API_BASE_URL || 'https://crummy-gestation-unrigged.ngrok-free.dev/');
+export const API_BASE_URL: string = withSlash(env.VITE_API_BASE_URL || 'https://api.myofficehrms.com/');
 
 /** Prefix for file paths such as "users/profile/abc.jpg" (S3 bucket or CDN). Full URLs are used as they are. */
 export const MEDIA_BASE_URL: string = env.VITE_MEDIA_BASE_URL ? withSlash(env.VITE_MEDIA_BASE_URL) : '';
@@ -126,7 +126,6 @@ export const EP = {
   // batch 52: platform setup
   setupStatus: 'accounts/platform/setup/status/',
   setupRun: 'accounts/platform/setup/run/',
-  platformRenumber: 'accounts/platform/renumber/',
 } as const;
 
 /** Paths sent without the Authorization header. */

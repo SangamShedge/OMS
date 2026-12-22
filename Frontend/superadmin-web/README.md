@@ -18,7 +18,7 @@ Deploy `dist/` as a single-page app (send unknown paths to `index.html`).
 Sign in with a user that has `is_superuser = true`. The login response doesn't say whether someone is a super admin,
 so after login the console calls `support/su/settings/` (read only) and signs anyone else out.
 
-## Screens and APIs (87)
+## Screens and APIs (86)
 
 | Screen | Endpoints |
 | --- | --- |
@@ -36,7 +36,7 @@ so after login the console calls `support/su/settings/` (read only) and signs an
 | Audit Log | `audit/su/list` (every company or platform only, user, action, module, dates, paging) |
 | Backups | `database/backup/create|list|download|restore` |
 | Storage | `storage/su/usage`, `usage/refresh`, `policies` (get and save), `cleanup/preview`, `cleanup/run`, `orphans`, `orphans/delete`, `logs` |
-| Platform Setup | `accounts/platform/setup/status`, `setup/run` (fill in missing, PF ceiling update), `platform/renumber` (developer PC only) |
+| Platform Setup | `accounts/platform/setup/status`, `setup/run` (fill in missing, PF ceiling update) |
 | My Profile | `my-profile`, `my-profile/update`, `change-password`, `logout-all`, `organization/my-organizations` |
 
 All paths live in `src/config/api.ts`; one function per endpoint in `src/services/api.ts`.

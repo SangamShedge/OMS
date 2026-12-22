@@ -1,131 +1,189 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
-import { ChevronDown, ChevronsLeft, ChevronsRight, LifeBuoy, Search, Settings, X } from 'lucide-react';
-import { MENU, itemAllowed } from '../config/menu';
-import type { MenuGroup } from '../config/menu';
-import { HUB_PATHS } from '../config/settingsHub';
+import { Fragment, useEffect, useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
+import { ChevronDown, ChevronsLeft, ChevronsRight, LifeBuoy, Settings } from 'lucide-react';
+import { useNav } from '../core/useNav';
 import { useSettingsHub } from '../core/useSettingsHub';
 import { useTeamCount } from '../pages/team/teamCount';
 import { useAuth } from '../core/auth';
-import { useReportCatalog } from '../core/reportCatalog';
+
+const GROUP_LABEL: Record<number, string> = { 1: 'Work', 2: 'Company' };
 
 /**
- * Sidebar: groups with their own icon, in blocks (Workspace / Business / Admin).
- * One group is open at a time; the group that holds the current page opens by itself.
+ * Expanded tree sidebar: uses the exact same `useNav()` modules, order, permissions,
+ * and section dividers as the Popup menu sidebar (`SideNav.tsx`).
+ * Displays inline collapsible groups with vertical guide lines and no internal search box.
  */
-export function Sidebar({ open, onNavigate, mini, onToggleMini }: { open: boolean; onNavigate: () => void; mini: boolean; onToggleMini: () => void }) {
-  const { profile, canAny } = useAuth();
-  const { reports } = useReportCatalog();
-  const isManager = !!profile?.reporting_manager?.is_reporting_manager;
-  const { pathname } = useLocation();
-
-  const [search, setSearch] = useState('');
-  const query = search.trim().toLowerCase();
-  const allowedGroups = MENU.filter((g) => !g.hidden).map((g) => ({
-    ...g,
-    items: g.items.filter((i) => (!i.devOnly || import.meta.env.DEV) && itemAllowed(i, { canAny, isManager, hasEmployee: !!profile?.employee }) && (i.path !== '/reports' || reports.length > 0)),
-  })).filter((g) => g.items.length > 0);
-  // Module settings live in the settings hub: the sidebar shows one "Settings" link (end of Administration) instead of
-  // a settings block in every module group. Administration keeps its own pages. The page search still finds everything.
+export function Sidebar({ open, onNavigate, mini, onToggleMini }: {
+  open: boolean;
+  onNavigate: () => void;
+  mini: boolean;
+  onToggleMini: () => void;
+}) {
+  const { modules, ownerOf } = useNav();
   const hub = useSettingsHub();
-  const settingsLink: MenuGroup = { title: 'Settings', icon: Settings, section: 'Administration', direct: true, tone: 'blue', items: [{ label: 'Settings', path: '/settings', icon: Settings }] };
-  const groups = [
-    ...allowedGroups.map((g) => (g.section === 'Administration' ? g : { ...g, items: g.items.filter((i) => !HUB_PATHS.has(i.path)) })).filter((g) => g.items.length > 0),
-    ...(hub.hasAdmin ? [settingsLink] : []),
-  ];
+  const { profile } = useAuth();
+  const { pathname } = useLocation();
+  const owner = ownerOf(pathname);
+  const inHub = !owner && hub.hasAdmin && (pathname === '/settings' || pathname.startsWith('/settings/'));
+  const teamCount = useTeamCount(
+    modules.some((m) => m.entries.some((en) => en.tabs.some((t) => t.path === '/team-approvals'))),
+    profile?.reporting_manager?.pending_approvals ?? 0,
+  );
 
-  const teamCount = useTeamCount(groups.some((g) => g.items.some((i) => i.path === '/team-approvals')), profile?.reporting_manager?.pending_approvals ?? 0);
-  const allItems = groups.flatMap((g) => g.items.map((i) => ({ g: g.title, path: i.path })));
-  const inHub = hub.hasAdmin && [...HUB_PATHS].some((p) => pathname === p || pathname.startsWith(p + '/'));
-  const here = allItems.filter((i) => pathname === i.path || pathname.startsWith(i.path + '/')).sort((a, b) => b.path.length - a.path.length)[0]?.g ?? (inHub ? 'Settings' : undefined);
-  const [openGroup, setOpenGroup] = useState<string | null>(here ?? null);
-  useEffect(() => { if (here) setOpenGroup(here); }, [here]);
+  // Build the exact same ordered list of rows as SideNav.tsx
+  type Row =
+    | { kind: 'link'; key: string; label: string; icon: (typeof modules)[number]['icon']; to: string; active: boolean; badge?: number; group: number; tone: string }
+    | { kind: 'section'; key: string; label: string; icon: (typeof modules)[number]['icon']; module: (typeof modules)[number]; active: boolean; group: number; tone: string };
 
-  // icon-only mode: hovering a group icon opens a flyout with its name and pages
-  const [fly, setFly] = useState<{ title: string; anchor: number } | null>(null);
-  const flyPanel = useRef<HTMLDivElement>(null);
-  const showFly = (title: string, el: HTMLElement) => {
-    if (mini) setFly({ title, anchor: el.getBoundingClientRect().top });
-  };
-  useLayoutEffect(() => {
-    const panel = flyPanel.current;
-    if (!mini || !fly || !panel) return;
-    const place = () => {
-      panel.style.top = `${Math.max(8, Math.min(fly.anchor, window.innerHeight - panel.offsetHeight - 8))}px`;
-    };
-    place();
-    window.addEventListener('resize', place);
-    return () => window.removeEventListener('resize', place);
-  }, [fly, mini]);
-  useEffect(() => { setFly(null); }, [pathname, mini]);
-
-  function navigate() {
-    setSearch('');
-    onNavigate();
+  const TONE_MAP = ['blue', 'teal', 'violet', 'amber', 'green', 'rose', 'slate'];
+  const rows: Row[] = [];
+  let tIdx = 0;
+  modules.forEach((m) => {
+    const tone = TONE_MAP[tIdx++ % TONE_MAP.length];
+    if (m.flat) {
+      m.entries.forEach((en, i) => rows.push({
+        kind: 'link',
+        key: `${m.id}:${en.to}`,
+        label: en.label,
+        icon: en.icon,
+        to: en.to,
+        active: owner?.module === m.id && owner.entry === i,
+        badge: en.badge === 'team' ? teamCount : undefined,
+        group: m.group,
+        tone,
+      }));
+      return;
+    }
+    const count = m.entries.length + m.settings.length;
+    if (count === 1) {
+      const only = m.entries[0] ?? null;
+      const to = only ? only.to : m.settings[0].path;
+      rows.push({
+        kind: 'link',
+        key: m.id,
+        label: only ? only.label : m.settings[0].label,
+        icon: only ? only.icon : m.icon,
+        to,
+        active: owner?.module === m.id,
+        group: m.group,
+        tone,
+      });
+    } else {
+      rows.push({
+        kind: 'section',
+        key: m.id,
+        label: m.title,
+        icon: m.icon,
+        module: m,
+        active: owner?.module === m.id,
+        group: m.group,
+        tone,
+      });
+    }
+  });
+  if (hub.hasAdmin) {
+    rows.push({ kind: 'link', key: 'settings', label: 'Settings', icon: Settings, to: '/settings', active: inHub || pathname === '/settings', group: 9, tone: 'slate' });
   }
-  const visibleGroups = query ? allowedGroups.map((group) => ({
-    ...group, items: group.items.filter((item) => `${item.label} ${group.title} ${group.section}`.toLowerCase().includes(query)),
-  })).filter((group) => group.items.length > 0) : groups;
 
-  let lastSection = '';
+  const activeSection = rows.find((r) => r.active && r.kind === 'section')?.key ?? null;
+  const [openKey, setOpenKey] = useState<string | null>(activeSection);
+  useEffect(() => {
+    if (activeSection) setOpenKey(activeSection);
+  }, [activeSection]);
+
   return (
-    <aside className={`sidebar ${open ? 'open' : ''} ${mini ? 'mini' : ''}`} aria-label="Main navigation">
+    <aside className={`sidebar tree-sidebar ${open ? 'open' : ''} ${mini ? 'mini' : ''}`} aria-label="Main navigation">
       <div className="platform-brand" title={mini ? 'My Office HRMS' : undefined}>
         <span className="platform-mark"><img src="/brand/mo-mark.webp" alt="" /></span>
-        <b>My Office <span>HRMS</span></b>
+        <div className="platform-meta">
+          <b>My Office <span className="platform-sub">HRMS</span></b>
+        </div>
       </div>
-      {mini ? <button className="sidebar-search-mini" type="button" onClick={onToggleMini} aria-label="Expand sidebar to find pages"><Search size={17} /></button>
-        : <div className="sidebar-search">
-          <Search size={14} aria-hidden="true" />
-          <input aria-label="Find a page" placeholder="Find a page…" value={search} onChange={(event) => setSearch(event.target.value)}
-            onKeyDown={(event) => { if (event.key === 'Escape') setSearch(''); }} />
-          {query && <button type="button" aria-label="Clear page search" onClick={() => setSearch('')}><X size={15} /></button>}
-        </div>}
-      <nav className="sidebar-nav" onScroll={() => { if (mini) setFly(null); }}>
-        {!visibleGroups.length && <p className="sidebar-search-empty">No matching pages</p>}
-        {visibleGroups.map((g) => {
-          const isOpen = (!mini && !!query) || openGroup === g.title;
-          const showSection = g.section !== lastSection; lastSection = g.section;
+
+      <nav className="sidebar-nav" aria-label="Sections">
+        {rows.map((r, i) => {
+          const showGroup = i > 0 && rows[i - 1].group !== r.group;
+          const isOpen = !mini && openKey === r.key;
           return (
-            <div key={g.title} data-section={g.section} data-group={g.title} data-tone={g.tone ?? 'slate'} className={`nav-block ${isOpen ? 'open' : ''} ${here === g.title ? 'current' : ''} ${mini && fly?.title === g.title ? 'fly' : ''}`}
-              onMouseEnter={(e) => showFly(g.title, e.currentTarget)} onMouseLeave={(e) => { if (!e.currentTarget.contains(document.activeElement)) setFly(null); }}
-              onFocus={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) showFly(g.title, e.currentTarget); }}
-              onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setFly(null); }}
-              onKeyDown={(e) => { if (e.key === 'Escape') { e.currentTarget.querySelector('button')?.focus(); setFly(null); } }}>
-              {showSection && <div className="nav-section"><span>{g.section}</span></div>}
-              {g.direct && !query ? <NavLink to={g.items[0].path} end={allItems.some((o) => o.path !== g.items[0].path && o.path.startsWith(g.items[0].path + "/"))} className={({ isActive }) => `nav-group-title nav-direct ${isActive ? 'active' : ''}`} onClick={navigate} aria-label={g.title} title={mini ? g.title : undefined}>
-                <span className="gi"><g.icon size={17} /></span>
-                <span className="gt">{g.title}</span>
-                {g.items[0].path === '/team-approvals' && teamCount > 0 && <span className="nav-count" aria-label={`${teamCount} waiting`}>{teamCount > 99 ? '99+' : teamCount}</span>}
-              </NavLink> : <>
-              <button className={`nav-group-title ${isOpen ? '' : 'closed'}`} aria-expanded={mini ? fly?.title === g.title : isOpen} aria-label={g.title} onClick={(e) => { if (mini) showFly(g.title, e.currentTarget); else setOpenGroup(isOpen ? null : g.title); }}>
-                <span className="gi"><g.icon size={17} /></span>
-                <span className="gt">{g.title}</span>
-                <ChevronDown size={15} className="chev" />
-              </button>
-              <div className={`nav-group ${isOpen ? '' : 'closed'}`} ref={mini && fly?.title === g.title ? flyPanel : undefined}>
-                {mini && <div className="fly-title">{g.title}</div>}
-                <div className="nav-list">
-                  {g.items.map((i, index) => (
-                    <div key={i.path} className="nav-entry">
-                    {i.divider && i.divider !== g.items[index - 1]?.divider && <div className="nav-divider"><span>{i.divider}</span></div>}
-                    <NavLink to={i.path} end={allItems.some((o) => o.path !== i.path && o.path.startsWith(i.path + '/'))} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`} onClick={navigate}>
-                      <i.icon size={16} /><span>{i.label}</span>
-                    </NavLink>
-                    </div>
-                  ))}
+            <Fragment key={r.key}>
+              {showGroup && (GROUP_LABEL[r.group] && !mini
+                ? <div className="nav-section"><span>{GROUP_LABEL[r.group]}</span></div>
+                : <div className="sn-sep" role="separator" />)}
+              {r.kind === 'link' ? (
+                <div className={`nav-block ${r.active ? 'current' : ''}`} data-section={r.group} data-tone={r.tone}>
+                  <Link
+                    to={r.to}
+                    className={`nav-group-title nav-direct ${r.active ? 'active' : ''}`}
+                    aria-current={r.active ? 'page' : undefined}
+                    title={mini ? r.label : undefined}
+                    onClick={onNavigate}
+                  >
+                    <span className="gi"><r.icon size={17} /></span>
+                    <span className="gt">{r.label}</span>
+                    {!!r.badge && <span className="nav-count" aria-label={`${r.badge} waiting`}>{r.badge > 99 ? '99+' : r.badge}</span>}
+                  </Link>
                 </div>
-              </div>
-              </>}
-            </div>
+              ) : (
+                <div className={`nav-block ${isOpen ? 'open' : ''} ${r.active ? 'current' : ''}`} data-section={r.group} data-tone={r.tone}>
+                  <button
+                    type="button"
+                    className={`nav-group-title ${isOpen ? '' : 'closed'}`}
+                    aria-expanded={isOpen}
+                    title={mini ? r.label : undefined}
+                    onClick={() => setOpenKey((cur) => (cur === r.key ? null : r.key))}
+                  >
+                    <span className="gi"><r.icon size={17} /></span>
+                    <span className="gt">{r.label}</span>
+                    <ChevronDown size={15} className="chev" aria-hidden="true" />
+                  </button>
+                  {isOpen && (
+                    <div className="nav-list">
+                      {r.module.entries.map((en, idx) => {
+                        const on = owner?.module === r.module.id && owner.entry === idx;
+                        return (
+                          <Link
+                            key={en.label}
+                            to={en.to}
+                            className={`nav-item ${on ? 'active' : ''}`}
+                            aria-current={on ? 'page' : undefined}
+                            onClick={onNavigate}
+                          >
+                            <en.icon size={16} aria-hidden="true" />
+                            <span>{en.label}</span>
+                            {en.badge === 'team' && teamCount > 0 && <span className="nav-count">{teamCount > 99 ? '99+' : teamCount}</span>}
+                          </Link>
+                        );
+                      })}
+                      {r.module.settings.length > 0 && <div className="nav-divider"><span>Setup</span></div>}
+                      {r.module.settings.map((s) => {
+                        const on = pathname === s.path || pathname.startsWith(s.path + '/');
+                        return (
+                          <Link
+                            key={s.path}
+                            to={s.path}
+                            className={`nav-item ${on ? 'active' : ''}`}
+                            aria-current={on ? 'page' : undefined}
+                            onClick={onNavigate}
+                          >
+                            <s.icon size={16} aria-hidden="true" />
+                            <span>{s.label}</span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+            </Fragment>
           );
         })}
       </nav>
-      <NavLink to="/help" className={({ isActive }) => `side-help ${isActive ? 'active' : ''}`} onClick={navigate} title={mini ? 'Need help?' : undefined} aria-label="Need help?">
+
+      <NavLink to="/help" className={({ isActive }) => `side-help ${isActive ? 'active' : ''}`} onClick={onNavigate} title={mini ? 'Need help?' : undefined} aria-label="Need help?">
         <span className="side-help-ico"><LifeBuoy size={17} /></span>
         <span className="side-help-text"><b>Need help?</b><span>Answers and support</span></span>
       </NavLink>
-      <button className="side-toggle" onClick={() => { setSearch(''); onToggleMini(); }} aria-label={mini ? 'Expand sidebar' : 'Collapse sidebar'} title={mini ? 'Expand sidebar' : 'Collapse sidebar'}>
+      <button type="button" className="side-toggle" onClick={onToggleMini} aria-label={mini ? 'Expand sidebar' : 'Collapse sidebar'} title={mini ? 'Expand sidebar' : 'Collapse sidebar'}>
         {mini ? <ChevronsRight size={18} /> : <><ChevronsLeft size={18} /><span>Collapse</span></>}
       </button>
     </aside>

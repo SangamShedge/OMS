@@ -14,7 +14,7 @@
 
 /* ---- at a glance tiles ---- */
 .glance-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
-.glance { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; position: relative; overflow: hidden; }
+.glance { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card, 14px); box-shadow: var(--shadow-sm); position: relative; overflow: hidden; }
 .glance::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--tone-c); }
 .glance-ico { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--tone-bg); color: var(--tone-c); flex: none; }
 .glance > div { display: flex; flex-direction: column; min-width: 0; }

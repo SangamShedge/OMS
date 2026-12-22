@@ -2,6 +2,8 @@ import { Suspense, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { SideNav } from './SideNav';
+import { Sidebar } from './Sidebar';
+import { useTheme } from '../core/theme';
 import { TabStrip } from './TabStrip';
 import { CommandPalette } from './CommandPalette';
 import { Topbar } from './Topbar';
@@ -12,6 +14,7 @@ import { Skeleton } from './EmptyState';
 const PageLoading = () => <div className="card" aria-busy="true" aria-label="Loading page"><Skeleton lines={6} /></div>;
 
 export function AppShell({ children }: { children: ReactNode }) {
+  const { navStyle } = useTheme();
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
   const [wide, setWide] = useState(() => window.innerWidth > 900);
@@ -32,7 +35,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="shell">
       <CommandPalette />
-      <SideNav open={open} onNavigate={() => setOpen(false)} mini={(mini || chatOpen) && wide} mobile={!wide} onToggleMini={() => setMini((v) => !v)} />
+      {navStyle === 'expanded'
+        ? <Sidebar open={open} onNavigate={() => setOpen(false)} mini={(mini || chatOpen) && wide} onToggleMini={() => setMini((v) => !v)} />
+        : <SideNav open={open} onNavigate={() => setOpen(false)} mini={(mini || chatOpen) && wide} mobile={!wide} onToggleMini={() => setMini((v) => !v)} />}
       <div className={`backdrop ${open ? 'open' : ''}`} onClick={() => setOpen(false)} />
       <div className="main">
         <Topbar onMenu={() => setOpen(true)} />

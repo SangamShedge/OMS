@@ -11,6 +11,7 @@ import { FilterBar, FilterSelect, SearchBox } from '../../components/FilterBar';
 import { Modal } from '../../components/Modal';
 import { FileLink } from '../../components/FileLink';
 import { Banner, Card, KeyValues, PageHeader } from '../../components/Page';
+import { Pager } from '../../components/ServerPager';
 import { Tabs } from '../../components/Tabs';
 import { TextField } from '../../components/Field';
 import { useToast } from '../../components/Toast';
@@ -116,13 +117,9 @@ function Entries({ filters, page, setPage, id, open, close }: {
           { header: 'Hours', render: (row) => fmtMinutes(Math.round(row.hours * 60)) },
           { header: 'Status', render: (row) => <><ToneBadge tone={row.status === 'APPROVED' ? 'good' : row.status === 'SUBMITTED' ? 'pending' : 'neutral'}>{row.status_display}</ToneBadge>{approvalHint(row.approval) && <div className="small muted">{approvalHint(row.approval)}</div>}</> },
         ]} />
-      {(page > 1 || (pagination?.total_pages ?? 0) > 1) && <div className="record-pagination row-between">
-        <span className="small muted">Page {page} · {pagination?.total ?? 0} entries</span>
-        <div className="row-actions">
-          <button className="btn btn-sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
-          <button className="btn btn-sm" disabled={page >= (pagination?.total_pages ?? 0)} onClick={() => setPage(page + 1)}>Next</button>
-        </div>
-      </div>}
+      {(page > 1 || (pagination?.total_pages ?? 0) > 1) && (
+        <Pager page={page} totalPages={Math.max(page, pagination?.total_pages ?? 1)} total={pagination?.total} onPage={setPage} noun="entries" />
+      )}
     </Async>
     {id && <EntryDialog key={id} id={id} close={close} refreshed={() => void entries.retry()} />}
   </Card>;

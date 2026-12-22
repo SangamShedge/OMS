@@ -4,7 +4,8 @@
  */
 
 /** Backend root WITH a trailing slash. */
-export const API_BASE_URL: string = 'https://crummy-gestation-unrigged.ngrok-free.dev/';
+// export const API_BASE_URL: string = 'https://crummy-gestation-unrigged.ngrok-free.dev/';
+export const API_BASE_URL: string = 'https://api.myofficehrms.com/';
 
 /**
  * Prefix for file paths such as "users/profile/abc.jpg" (S3 bucket or CDN), with trailing slash.

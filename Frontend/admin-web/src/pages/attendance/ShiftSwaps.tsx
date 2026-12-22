@@ -9,6 +9,7 @@ import { TextField } from '../../components/Field';
 import { FilterSelect, ScopeSwitch } from '../../components/FilterBar';
 import { Modal } from '../../components/Modal';
 import { Banner, Card, PageHeader } from '../../components/Page';
+import { ServerPager } from '../../components/ServerPager';
 import { useToast } from '../../components/Toast';
 import { useAuth } from '../../core/auth';
 import { fmtDate } from '../../core/format';
@@ -97,13 +98,7 @@ export default function ShiftSwaps() {
             { label: 'Reject', icon: <X size={16} />, hidden: (row) => !pending(row), onClick: open('Reject') },
             { label: 'Revoke', icon: <Repeat size={16} />, danger: true, hidden: (row) => !eligible(row) || !['PENDING_PEER', 'PENDING_APPROVAL', 'APPROVED'].includes(row.status), onClick: open('Revoke') },
           ] : []} />
-        {pagination && pagination.total_pages > 1 && <div className="record-pagination row-between">
-          <span className="small muted">Page {page} of {pagination.total_pages} · {pagination.total} requests</span>
-          <div className="row-actions">
-            <button className="btn btn-sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
-            <button className="btn btn-sm" disabled={page >= pagination.total_pages} onClick={() => setPage(page + 1)}>Next</button>
-          </div>
-        </div>}
+        <ServerPager pagination={pagination} page={page} onPage={setPage} noun="requests" />
       </Async>
     </Card>
     {dialog && <SwapAction {...dialog} onClose={() => setDialog(null)} onDone={() => {

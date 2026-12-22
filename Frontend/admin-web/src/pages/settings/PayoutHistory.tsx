@@ -9,6 +9,7 @@ import { SelectField, TextField } from '../../components/Field';
 import { FilterBar, FilterSelect } from '../../components/FilterBar';
 import { Modal } from '../../components/Modal';
 import { Banner, Card, PageHeader } from '../../components/Page';
+import { Pager } from '../../components/ServerPager';
 import { useToast } from '../../components/Toast';
 import { useAuth } from '../../core/auth';
 import { fmtDateTime, fmtInr } from '../../core/format';
@@ -117,13 +118,9 @@ function History() {
               // batch 28: the maker withdraws a payout held for a checker; the checker approves in the Approvals inbox
               { label: 'Withdraw payout', danger: true, hidden: (row: PayoutHistoryRow) => row.status !== 'AWAITING_APPROVAL' || !row.approval?.request_id, onClick: (row: PayoutHistoryRow) => void withdraw(row) },
             ]} />
-          {!!pagination?.total && <div className="row-between">
-            <span className="small muted">Page {pagination.page} of {pagination.total_pages} · {pagination.total} payouts</span>
-            <div className="row-actions">
-              <button type="button" className="btn btn-sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
-              <button type="button" className="btn btn-sm" disabled={page >= pagination.total_pages} onClick={() => setPage(page + 1)}>Next</button>
-            </div>
-          </div>}
+          {!!pagination?.total && (
+            <Pager page={page} totalPages={pagination.total_pages} total={pagination.total} pageSize={pagination.page_size} onPage={setPage} noun="payouts" alwaysShow />
+          )}
         </Card>}
       </Async>
       {review && canResolve(review) && <ReviewDialog row={review} onClose={() => setReview(null)}

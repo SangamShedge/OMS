@@ -1,7 +1,7 @@
 /* ---- Need help? page ---- */
 .help-page { display: flex; flex-direction: column; gap: 16px; }
 /* compact banner, same look as the Reports hub */
-.help-bar { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; padding: 14px 22px; border-radius: 16px; color: #fff; background: var(--bar-gradient, var(--accent)); box-shadow: var(--shadow-md); }
+.help-bar { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; padding: 16px 24px; border-radius: var(--r-modal, 16px); color: #fff; background: linear-gradient(135deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 76%, #0b1220) 100%); box-shadow: 0 10px 28px -10px color-mix(in srgb, var(--accent) 55%, rgba(11, 18, 32, .4)); }
 .help-bar::before { content: ''; position: absolute; right: -70px; top: -90px; width: 300px; height: 300px; border-radius: 50%; background: rgba(255,255,255,.12); }
 .help-bar::after { content: ''; position: absolute; right: 150px; bottom: -120px; width: 240px; height: 240px; border-radius: 50%; background: rgba(255,255,255,.08); }
 .help-bar-text, .help-bar-side { position: relative; z-index: 1; }
@@ -13,10 +13,10 @@
 .help-search input { width: 100%; height: 42px; padding: 0 16px 0 44px; border-radius: 99px; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.16); color: #fff; font: inherit; outline: none; backdrop-filter: blur(6px); transition: background var(--dur), box-shadow var(--dur); }
 .help-search input::placeholder { color: rgba(255,255,255,.8); }
 .help-search input:focus { background: rgba(255,255,255,.26); box-shadow: 0 0 0 4px rgba(255,255,255,.2); }
-.help-bar-btn { background: #fff !important; color: var(--accent-ink) !important; border-color: transparent !important; font-weight: 600; }
+.help-bar-btn { background: var(--surface) !important; color: var(--accent-ink) !important; border-color: transparent !important; font-weight: 600; box-shadow: var(--shadow-sm); }
 
 /* two tabs */
-.help-tabs { display: flex; gap: 6px; padding: 4px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); align-self: flex-start; max-width: 100%; overflow-x: auto; }
+.help-tabs { display: flex; gap: 6px; padding: 4px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border-strong); align-self: flex-start; max-width: 100%; overflow-x: auto; }
 .help-tabs button { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border: 0; border-radius: 9px; background: transparent; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; transition: background var(--dur), color var(--dur); }
 .help-tabs button.on { background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm); }
 .help-tabs em { font-style: normal; font-size: 11.5px; font-weight: 700; padding: 1px 8px; border-radius: 99px; background: var(--surface-2); color: var(--muted); }
@@ -41,7 +41,7 @@
 .help-q > button:hover { background: var(--surface-2); }
 .help-q > button svg { flex: none; color: var(--muted); transition: transform .2s ease; }
 .help-q.open > button svg { transform: rotate(180deg); }
-.help-a { padding: 0 18px 16px; color: var(--text); opacity: .85; font-size: 13.5px; line-height: 1.6; animation: help-in .2s ease; }
+.help-a { padding: 0 18px 16px; color: var(--text-2, var(--text)); font-size: 13.5px; line-height: 1.6; animation: help-in .2s ease; }
 .help-a p { margin: 0 0 8px; }
 .help-link { font-weight: 600; font-size: 13px; }
 @keyframes help-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
@@ -61,7 +61,7 @@
 .help-ticket-list button { cursor: pointer; transition: background var(--dur); }
 .help-ticket-list button:hover { background: var(--surface-2); }
 .help-ticket-list button:hover .help-t-go { color: var(--accent); transform: translateX(2px); }
-.help-t-head { padding-top: 9px; padding-bottom: 9px; font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); background: var(--surface-2); }
+.help-t-head { padding-top: 9px; padding-bottom: 9px; font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-2, var(--muted)); background: var(--surface-2); border-bottom: 1px solid var(--border-strong); }
 .help-t-subject { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .help-t-subject b { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .help-t-status { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }

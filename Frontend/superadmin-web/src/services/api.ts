@@ -5,7 +5,7 @@ import type { UploadPart } from '../core/http';
 import type {
   AuditRow, Backup, District, Organization, PincodeLookup, PincodeRow, PincodeStatus, Profile, RateConfig, Role, Slab, State,
   SupportSettings, SupportSummary, Taluka, TaxRule, TicketDetail, TicketRow, User,
-  CodeCheck, DefaultsResult, ImportResult, Office, OrgStatus, RenumberPreview, RenumberTables, SetCodePreview, SetupResult,
+  CodeCheck, DefaultsResult, ImportResult, Office, OrgStatus, RenumberPreview, SetCodePreview, SetupResult,
   StatusHistory, StatusRequest, StLog, StOrphans, StPolicy, StPreview, StUsage,
 } from './models';
 
@@ -136,4 +136,3 @@ export const applyDefaults = (organization_id: number, starter_data: boolean, co
 // ---------------------------------------------------------------- platform setup (batch 52)
 export const setupStatus = (fix_outdated = false) => post<SetupResult>(EP.setupStatus, fix_outdated ? { fix_outdated } : {});
 export const setupRun = (fix_outdated = false) => post<SetupResult>(EP.setupRun, { confirm: true, ...(fix_outdated ? { fix_outdated } : {}) });
-export const platformRenumber = (tables: string, confirm = false) => post<RenumberTables>(EP.platformRenumber, { tables, ...(confirm ? { confirm: true } : {}) });

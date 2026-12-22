@@ -3,9 +3,26 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#1b2a4a" />
+    <meta name="theme-color" content="#0f172a" />
     <link rel="icon" type="image/png" href="/brand/mo-favicon.png" />
     <title>My Office HRMS</title>
+    <script>
+      (function () {
+        try {
+          var mode = localStorage.getItem('om_mode_v3') === 'dark' ? 'dark' : 'light';
+          var side = localStorage.getItem('om_sidebar_mode_v3') === 'light' ? 'light' : 'dark';
+          var accent = localStorage.getItem('om_accent_v3') || 'indigo';
+          var brandLine = localStorage.getItem('om_brand_line') === 'off' ? 'off' : 'on';
+          var r = document.documentElement;
+          r.dataset.mode = mode;
+          r.dataset.sidebar = side;
+          r.dataset.accent = accent;
+          r.dataset.brandLine = brandLine;
+          r.style.colorScheme = mode;
+          r.style.backgroundColor = mode === 'dark' ? '#0c0f16' : '#f4f6fb';
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

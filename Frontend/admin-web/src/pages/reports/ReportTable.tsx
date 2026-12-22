@@ -1,4 +1,5 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Pager } from '../../components/ServerPager';
+import { useRegisterCardTable } from '../../components/Page';
 import { fmtDate, fmtTime } from '../../core/format';
 import type { ReportColumn, ReportData } from '../../models/reports';
 
@@ -21,6 +22,7 @@ const right = (c: ReportColumn) => c.type === 'money' || c.type === 'number';
 
 /** The report table: horizontal scroll, sticky header, totals row, and a pager (the server does the paging). */
 export function ReportTable({ data, onPage, onSize, busy }: { data: ReportData; onPage: (p: number) => void; onSize: (n: number) => void; busy: boolean }) {
+  useRegisterCardTable();
   const { columns, rows, totals, pagination: pg } = data;
   const hasTotals = totals && Object.keys(totals).length > 0;
   return (
@@ -37,15 +39,24 @@ export function ReportTable({ data, onPage, onSize, busy }: { data: ReportData; 
           )}
         </table>
       </div>
-      <div className="rep-pager">
-        <span className="muted small">{pg.total_rows} row{pg.total_rows === 1 ? '' : 's'}</span>
-        <span className="rep-pager-right">
-          <label className="small muted">Rows per page <select className="select" value={pg.page_size} onChange={(e) => onSize(Number(e.target.value))}>{[25, 50, 100, 200, 500].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
-          <button className="icon-btn" aria-label="Previous page" disabled={pg.page <= 1 || busy} onClick={() => onPage(pg.page - 1)}><ChevronLeft size={18} /></button>
-          <span className="small">Page {pg.page} of {Math.max(pg.total_pages, 1)}</span>
-          <button className="icon-btn" aria-label="Next page" disabled={pg.page >= pg.total_pages || busy} onClick={() => onPage(pg.page + 1)}><ChevronRight size={18} /></button>
-        </span>
-      </div>
+      <Pager
+        page={pg.page}
+        totalPages={Math.max(pg.total_pages, 1)}
+        total={pg.total_rows}
+        pageSize={pg.page_size}
+        onPage={onPage}
+        noun={pg.total_rows === 1 ? 'row' : 'rows'}
+        busy={busy}
+        alwaysShow
+        extra={
+          <label className="pager-size">
+            <span>Rows</span>
+            <select className="select" value={pg.page_size} onChange={(e) => onSize(Number(e.target.value))}>
+              {[25, 50, 100, 200, 500].map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </label>
+        }
+      />
     </div>
   );
 }

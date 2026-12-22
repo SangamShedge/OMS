@@ -1,9 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, ChevronLeft, ChevronRight, MoreVertical } from 'lucide-react';
+import { ChevronDown, MoreVertical } from 'lucide-react';
 import { DEFAULT_PAGE_SIZE } from '../config/appConfig';
 import { EmptyState } from './EmptyState';
+import { Pager } from './ServerPager';
+import { useRegisterCardTable } from './Page';
 
 export interface Column<T> {
   header: string;
@@ -94,6 +96,7 @@ export function DataTable<T>({
   emptyAction?: { label: string; onClick: () => void };
 }) {
   const [page, setPage] = useState(0);
+  useRegisterCardTable();
   const pages = Math.max(1, Math.ceil(rows.length / pageSize));
   useEffect(() => { if (page > pages - 1) setPage(pages - 1); }, [page, pages]);
 
@@ -139,11 +142,7 @@ export function DataTable<T>({
         </table>
       </div>
       {rows.length > pageSize && (
-        <div className="table-foot">
-          <span className="small">{start + 1}–{Math.min(rows.length, start + pageSize)} of {rows.length}</span>
-          <button className="icon-btn" aria-label="Previous page" disabled={page === 0} onClick={() => setPage(page - 1)}><ChevronLeft size={18} /></button>
-          <button className="icon-btn" aria-label="Next page" disabled={page >= pages - 1} onClick={() => setPage(page + 1)}><ChevronRight size={18} /></button>
-        </div>
+        <Pager page={page + 1} totalPages={pages} total={rows.length} pageSize={pageSize} onPage={(p) => setPage(p - 1)} />
       )}
     </>
   );

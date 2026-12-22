@@ -286,7 +286,3 @@ export interface RenumberPreview { letters?: string; employees: { id: number; na
 export interface DefaultsResult { organization_id: number; settings: string[]; starter_data: string[] | null; applied: boolean }
 export interface SetupItem { key: string; label: string; status: 'ok' | 'missing' | 'added' | 'warning' | 'info'; detail: string; added: string[] }
 export interface SetupResult { applied: boolean; items: SetupItem[]; to_add?: number; added?: number; warnings?: string[] | number }
-export interface RenumberTables {
-  tables: { table: string; rows: number; max_id: number; ids_changing: number }[]; references: { table: string; column: string; rows: number }[];
-  changes: number; applied: boolean;
-}

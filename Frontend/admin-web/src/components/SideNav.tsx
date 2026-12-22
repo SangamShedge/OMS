@@ -107,8 +107,8 @@ export function SideNav({ open, onNavigate, mini, onToggleMini, mobile }: Props)
   return (
     <aside className={`sn ${open ? 'open' : ''} ${mini && !mobile ? 'mini' : ''}`} aria-label="Main navigation">
       <div className="sn-brand">
-        <NavLink to="/dashboard" className="sn-logo" aria-label="My Office home" onClick={onNavigate}><img src="/brand/mo-mark.webp" alt="" /></NavLink>
-        <span className="sn-name"><b>My Office <small>HRMS</small></b>{profile?.organization?.name && <i title={profile.organization.name}>{profile.organization.name}</i>}</span>
+        <NavLink to="/dashboard" className="sn-logo" aria-label="My Office HRMS home" onClick={onNavigate}><img src="/brand/mo-mark.webp" alt="" /></NavLink>
+        <span className="sn-name"><b>My Office <small>HRMS</small></b></span>
         {mobile && <button type="button" className="icon-btn sn-close" onClick={onNavigate} aria-label="Close menu"><X size={18} /></button>}
       </div>
       <nav className="sn-body" aria-label="Sections">
@@ -149,7 +149,7 @@ export function SideNav({ open, onNavigate, mini, onToggleMini, mobile }: Props)
       </div>
       {!mobile && card && cardRow?.kind === 'section' && createPortal(
         <SectionCard top={card.top} m={cardRow.module} owner={owner} pathname={pathname} teamCount={teamCount}
-          onEnter={hold} onLeave={hide} onGo={(to) => { clear(); keepForCardNavigation.current = to !== pathname; setCard((current) => current ? { ...current, pinned: true } : current); }} />, document.body)}
+          onEnter={hold} onLeave={hide} onGo={(to) => { clear(); keepForCardNavigation.current = to !== pathname; setCard((current) => current ? { ...current, pinned: false } : current); }} />, document.body)}
     </aside>
   );
 }

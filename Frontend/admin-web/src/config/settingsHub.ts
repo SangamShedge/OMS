@@ -24,6 +24,8 @@ export const SETTINGS_HUB: HubArea[] = [
   {
     title: 'Company', tone: 'blue', entries: [
       { path: '/organization', text: 'Name, logo, address, GST, PAN and office location.', keywords: 'logo gst pan cin address profile' },
+      { path: '/settings/plan', text: 'Subscription plan, modules, limits, and upgrade requests.', keywords: 'plan billing subscription trial upgrade' },
+      { path: '/settings/storage', text: 'File storage usage, breakdown by type, and largest files.', keywords: 'storage quota files disk' },
       { path: '/organizations', text: 'Every organization you can open, and switching between them.', keywords: 'switch company' },
       { path: '/branches', text: 'Office branches and their locations.', keywords: 'office location' },
       { path: '/departments', text: 'Departments that employees belong to.' },
@@ -32,6 +34,7 @@ export const SETTINGS_HUB: HubArea[] = [
   },
   {
     title: 'Security and access', tone: 'slate', entries: [
+      { path: '/settings/security', text: '2-step sign-in, password rules, account lockout, and idle timeouts.', keywords: '2fa otp security password lockout timeout' },
       { path: '/access-roles', text: 'Roles and what each role can see and do.', keywords: 'permission role rights' },
       { path: '/approvals/workflows', text: 'How many approval levels each request type needs.', keywords: 'approval levels workflow' },
       { path: '/imports', text: 'Bring in employees, leave balances and salaries from Excel; see past imports.', keywords: 'import excel csv upload bulk' },

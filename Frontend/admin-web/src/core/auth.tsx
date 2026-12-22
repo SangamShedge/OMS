@@ -25,6 +25,10 @@ import { clearWebPushToken } from './webPush';
 
 export type AuthStatus = 'booting' | 'out' | 'needOrg' | 'noAccess' | 'ready' | 'stopped';
 
+const TRUST_KEY = 'om_trusted_device';
+const getTrusted = () => { try { return window.localStorage.getItem(TRUST_KEY); } catch { return null; } };
+const setTrusted = (t?: string) => { if (!t) return; try { window.localStorage.setItem(TRUST_KEY, t); } catch { /* ignore */ } };
+
 interface AuthValue {
   status: AuthStatus;
   profile: Profile | null;
@@ -35,7 +39,8 @@ interface AuthValue {
   notice: string | null;
   clearNotice: () => void;
   /** remember = keep the login after the browser is closed */
-  login: (username: string, password: string, remember: boolean) => Promise<ApiResult<unknown>>;
+  login: (username: string, password: string, remember: boolean) => Promise<ApiResult<accounts.LoginSuccess | accounts.TwoFactorChallenge>>;
+  verify2fa: (challenge_token: string, code: string, trust_device: boolean, remember: boolean) => Promise<ApiResult<accounts.LoginSuccess>>;
   logout: () => Promise<void>;
   logoutAll: typeof accounts.logoutAllSessions;
   selectOrganization: (id: number) => Promise<string | null>;
@@ -114,20 +119,47 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void bootstrap().then((err) => { if (err) reset(err); });
   }, [bootstrap, reset, loadProfile]);
 
-  const login = useCallback(async (username: string, password: string, remember: boolean) => {
-    const r = await accounts.login(username, password);
-    if (!r.ok || !r.data) return r;
-    setTokens(r.data.access, r.data.refresh, remember);
+  const finishTokens = useCallback(async (data: accounts.LoginSuccess, remember: boolean) => {
+    setTrusted(data.trusted_device_token);
+    setTokens(data.access, data.refresh, remember);
     saveOrg(null);
     setNotice(null);
-    const err = await bootstrap();
+    return bootstrap();
+  }, [bootstrap]);
+
+  const login = useCallback(async (username: string, password: string, remember: boolean) => {
+    const r = await accounts.login(username, password, getTrusted());
+    if (!r.ok || !r.data) return r;
+    if ('two_factor_required' in r.data && r.data.two_factor_required) {
+      return r;
+    }
+    const data = r.data as accounts.LoginSuccess;
+    if (!data.access || !data.refresh) {
+      return { ...r, ok: false, message: 'Sign-in failed: missing tokens.', data: null };
+    }
+    const err = await finishTokens(data, remember);
     if (err) {
       clearTokens();
       reset(null);
       return { ...r, ok: false, message: err, data: null };
     }
     return r;
-  }, [bootstrap, reset]);
+  }, [finishTokens, reset]);
+
+  const verify2fa = useCallback(async (challenge_token: string, code: string, trust_device: boolean, remember: boolean) => {
+    const r = await accounts.verify2fa(challenge_token, code, trust_device);
+    if (!r.ok || !r.data) return r;
+    if (!r.data.access || !r.data.refresh) {
+      return { ...r, ok: false, message: 'Verification failed: missing tokens.', data: null };
+    }
+    const err = await finishTokens(r.data, remember);
+    if (err) {
+      clearTokens();
+      reset(null);
+      return { ...r, ok: false, message: err, data: null };
+    }
+    return r;
+  }, [finishTokens, reset]);
 
   const logout = useCallback(async () => {
     const result = await endDeviceSession();
@@ -166,11 +198,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return {
       status, profile, organizations, org, notice,
       clearNotice: () => setNotice(null),
-      login, logout, logoutAll, selectOrganization, refresh,
+      login, verify2fa, logout, logoutAll, selectOrganization, refresh,
       can,
       canAny: (codes) => !codes || codes.length === 0 || codes.some(can),
     };
-  }, [status, profile, organizations, notice, login, logout, logoutAll, selectOrganization, refresh]);
+  }, [status, profile, organizations, notice, login, verify2fa, logout, logoutAll, selectOrganization, refresh]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

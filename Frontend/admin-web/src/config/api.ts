@@ -4,8 +4,8 @@
  */
 
 /** Backend root WITH a trailing slash. */
-// export const API_BASE_URL: string = 'https://crummy-gestation-unrigged.ngrok-free.dev/';
-export const API_BASE_URL: string = 'https://api.myofficehrms.com/';
+export const API_BASE_URL: string = 'https://crummy-gestation-unrigged.ngrok-free.dev/';
+// export const API_BASE_URL: string = 'https://api.myofficehrms.com/';
 
 /**
  * Prefix for file paths such as "users/profile/abc.jpg" (S3 bucket or CDN), with trailing slash.
@@ -32,6 +32,8 @@ export const NO_ORG_ID_PREFIXES = [
 /** Paths that never get a Bearer token and never trigger a refresh. */
 export const PUBLIC_PATHS = [
   'accounts/login/',
+  'accounts/login/verify-2fa/',
+  'accounts/login/resend-2fa/',
   'accounts/refresh-token/',
   'accounts/logout/',
   'accounts/send-otp/',
@@ -259,6 +261,9 @@ export const EP = {
   taxSettings: 'tax/settings/', taxDeclList: 'tax/declarations/list/', taxDeclDetail: 'tax/declarations/detail/',
   taxProofReview: 'tax/proofs/review/', taxRegimeSet: 'tax/regime/set/', taxWorksheet: 'tax/worksheet/',
   taxStatement: 'tax/statement/', taxForm138: 'tax/form138/',
+  // batch 58: TDS challans, quarterly return, bulk statements
+  taxChallansList: 'tax/challans/list/', taxChallansSave: 'tax/challans/save/', taxChallansDelete: 'tax/challans/delete/',
+  taxReturn: 'tax/form138/return/', taxStatementsBulk: 'tax/statements/bulk/', taxStatementsEmail: 'tax/statements/email/',
   // batch 31: statutory returns from a pay run
   payrollVariance: 'payroll/reports/variance/', accountingJournal: 'payroll/accounting/journal/', accountingSettings: 'payroll/accounting/settings/',
   perfSettings: 'performance/settings/', perfCycleList: 'performance/cycles/list/', perfCycleSave: 'performance/cycles/save/', perfCycleActivate: 'performance/cycles/activate/', perfCycleClose: 'performance/cycles/close/',
@@ -300,4 +305,33 @@ export const EP = {
   wlList: 'worklog/list/', wlSummary: 'worklog/summary/', wlDetail: 'worklog/detail/', wlReview: 'worklog/review/', wlSettings: 'worklog/settings/', wlCatList: 'worklog/categories/list/', wlCatOptions: 'worklog/categories/options/', wlCatCreate: 'worklog/categories/create/', wlCatUpdate: 'worklog/categories/update/', wlCatDeactivate: 'worklog/categories/deactivate/',
   // reports: the page calls reportBase + key + '/'; listed here so the coverage tool sees them
   report_attendance: 'reports/attendance/', report_leave: 'reports/leave/', report_payroll: 'reports/payroll/', report_recruitment: 'reports/recruitment/', report_employees: 'reports/employees/', report_expenses: 'reports/expenses/', report_receivables: 'reports/receivables/', report_projects: 'reports/projects/', report_helpdesk: 'reports/helpdesk/', report_assets: 'reports/assets/', report_visitors: 'reports/visitors/', report_worklog: 'reports/worklog/', report_gatepass: 'reports/gatepass/',
+  // batch 53: gap fixes + bulk tools
+  empBulkTransfer: 'employees/bulk-transfer/', empManagerHandover: 'employees/manager-handover/',
+  empBulkCreateLogins: 'employees/bulk-create-logins/', empBulkResendLogin: 'employees/bulk-resend-login/',
+  empExport: 'employees/export/',
+  teamBulkCreate: 'projects/team-allocation/bulk-create/',
+  assetBulkAssign: 'assets/asset/bulk-assign/', assetBulkReturn: 'assets/asset/bulk-return/',
+  engSurveyAdminDetail: 'engagement/surveys/admin-detail/',
+  orgAssignUser: 'accounts/organization/assign-user/',
+  // batch 54: plans, module lock, limits, trial, storage
+  subMyAccess: 'subscriptions/my-access/', subMyPlan: 'subscriptions/my-plan/',
+  subPlansCompare: 'subscriptions/plans/compare/', subHistory: 'subscriptions/history/',
+  subRequestChange: 'subscriptions/request-change/',
+  subStorageSummary: 'subscriptions/storage/summary/', subStorageBreakdown: 'subscriptions/storage/breakdown/',
+  subStorageLargest: 'subscriptions/storage/largest-files/', subStorageHistory: 'subscriptions/storage/history/',
+  // batch 55: billing (Razorpay, GST invoices, payments)
+  billDetails: 'subscriptions/billing/details/', billQuote: 'subscriptions/billing/quote/',
+  billCheckout: 'subscriptions/billing/checkout/', billPayInvoice: 'subscriptions/billing/pay-invoice/',
+  billVerify: 'subscriptions/billing/verify/', billFailed: 'subscriptions/billing/failed/',
+  billInvList: 'subscriptions/billing/invoices/list/', billInvDetail: 'subscriptions/billing/invoices/detail/',
+  billInvPdf: 'subscriptions/billing/invoices/pdf/', billPayList: 'subscriptions/billing/payments/list/',
+  billDowngradeCancel: 'subscriptions/billing/downgrade/cancel/', billCancel: 'subscriptions/billing/cancel/',
+  billResume: 'subscriptions/billing/resume/',
+  // batch 56: legal acceptance + data export
+  pubLegal: 'subscriptions/public/legal/', legalAccept: 'subscriptions/legal/accept/',
+  dataExportReq: 'subscriptions/data-export/request/', dataExportList: 'subscriptions/data-export/list/',
+  dataExportDl: 'subscriptions/data-export/download/',
+  // batch 57: security settings, unlock, 2FA login
+  secSettings: 'accounts/security/settings/', secUnlock: 'accounts/security/unlock/',
+  loginVerify2fa: 'accounts/login/verify-2fa/', loginResend2fa: 'accounts/login/resend-2fa/',
 } as const;

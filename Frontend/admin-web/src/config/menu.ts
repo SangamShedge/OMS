@@ -3,7 +3,7 @@ import {
   LayoutDashboard, BarChart3, TabletSmartphone, Users, Building2, GitBranch, Network, BadgeCheck, ShieldCheck,
   UserCircle, KeyRound, Palette, Shapes, CalendarCheck, FileClock, Clock, CalendarRange, Settings2,
   Palmtree, CalendarDays, Wallet, ScrollText, CalendarOff, PartyPopper,
-  IndianRupee, Play, Banknote, UserCog, Layers, Calculator, SlidersHorizontal,
+  IndianRupee, Play, Banknote, UserCog, Layers, Calculator, SlidersHorizontal, CreditCard, HardDrive,
   UserPlus, Contact, Hourglass, Gift, Sparkles, LogOut, ClipboardCheck, Workflow, History, Landmark, DoorClosed, Briefcase, ListChecks, UsersRound, MessagesSquare, Building, Truck, Receipt, Repeat, HandCoins, FileText, Megaphone, Bell, LifeBuoy, Inbox, Tags, Laptop, Boxes, DoorOpen, UserCheck, UserMinus, FileSpreadsheet, Percent, PiggyBank, ListPlus, ShieldEllipsis, Target, Smile, ClipboardList, Heart, CalendarClock, FileWarning, UserPen,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -186,6 +186,7 @@ export const MENU: MenuGroup[] = [
     items: [
       { label: 'Tax declarations', path: '/tax', icon: FileText, anyOf: ['tax.manage', 'tax.review_proofs'] },
       { label: 'Form 138 (TDS return)', path: '/tax/form-138', icon: FileSpreadsheet, anyOf: ['tax.manage'] },
+      { label: 'Challans & statements', path: '/tax/challans', icon: FileText, anyOf: ['tax.manage'] },
       { divider: 'Settings', label: 'Income tax settings', path: '/tax/settings', icon: Percent, anyOf: ['tax.manage'] },
     ],
   },
@@ -251,6 +252,9 @@ export const MENU: MenuGroup[] = [
     title: 'Organization', icon: Building2, section: 'Administration', tone: 'slate',
     items: [
       { label: 'Company details', path: '/organization', icon: Building2, navAnyOf: ['org.manage', 'settings.manage', 'access.manage', 'calendar.manage'] }, // everyone may read it (header button); listed in the sidebar for admins
+      { label: 'Plan & billing', path: '/settings/plan', icon: CreditCard, anyOf: ['settings.manage'] },
+      { label: 'Storage', path: '/settings/storage', icon: HardDrive, anyOf: ['settings.manage'] },
+      { label: 'Security settings', path: '/settings/security', icon: ShieldCheck, anyOf: ['settings.manage'] },
       { label: 'All organizations', path: '/organizations', icon: Building },
       { label: 'Branches', path: '/branches', icon: GitBranch, anyOf: ['org.manage'] },
       { label: 'Departments', path: '/departments', icon: Network, anyOf: ['org.manage'] },

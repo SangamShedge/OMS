@@ -286,3 +286,125 @@ export interface RenumberPreview { letters?: string; employees: { id: number; na
 export interface DefaultsResult { organization_id: number; settings: string[]; starter_data: string[] | null; applied: boolean }
 export interface SetupItem { key: string; label: string; status: 'ok' | 'missing' | 'added' | 'warning' | 'info'; detail: string; added: string[] }
 export interface SetupResult { applied: boolean; items: SetupItem[]; to_add?: number; added?: number; warnings?: string[] | number }
+
+// ---------------------------------------------------------------- batch 53: login lookup
+export interface UserLookupResult {
+  user?: User;
+  id?: number;
+  username?: string;
+  email?: string;
+  mobile?: string;
+  is_active?: boolean;
+  companies?: { organization_id?: number; id?: number; name?: string; organization_name?: string; status?: string; is_owner?: boolean; role?: string }[];
+  organizations?: { organization_id?: number; id?: number; name?: string; organization_name?: string; status?: string; is_owner?: boolean; role?: string }[];
+  employees?: { id?: number; employee_code?: string; name?: string; organization_name?: string; employment_status?: string }[];
+}
+
+// ---------------------------------------------------------------- batch 54: plans & subscriptions
+export interface PlanModule {
+  code: string;
+  label: string;
+  url_prefixes?: string[];
+}
+export interface SubModulesResponse {
+  core: string[];
+  modules: PlanModule[];
+}
+export interface SubPlan {
+  id: number;
+  code: string;
+  name: string;
+  description?: string;
+  is_active: boolean;
+  is_public?: boolean;
+  billing_cycle?: 'MONTHLY' | 'YEARLY' | string;
+  base_price?: string | number | null;
+  price_per_employee?: string | number | null;
+  employee_limit?: number | null;
+  storage_quota_mb?: number | null;
+  modules: PlanModule[];
+  companies?: number;
+  sort_order?: number;
+  updated_at?: string;
+}
+export interface SubSettings {
+  default_plan?: SubPlan | null;
+  new_company_trial?: boolean;
+  trial_days?: number;
+  grace_days?: number;
+  trial_reminder_days?: number;
+  updated_at?: string | null;
+}
+export interface SubCompanyRow {
+  organization_id: number;
+  organization_name: string;
+  organization_code?: string;
+  company_status?: string;
+  plan?: { id?: number; code?: string; name?: string } | null;
+  status?: string;
+  read_only?: boolean;
+  trial_ends_on?: string | null;
+  trial_days_left?: number | null;
+  current_period_end?: string | null;
+  employees?: { active: number; limit: number | null };
+  over_employee_limit?: boolean;
+  storage_mb?: number;
+  storage_quota_mb?: number | null;
+  over_storage?: boolean;
+  overrides?: number;
+}
+export interface SubOverride {
+  id: number;
+  kind: string;
+  kind_label?: string;
+  module?: string | null;
+  module_label?: string | null;
+  value?: string | number | boolean | null;
+  ends_on?: string | null;
+  reason?: string | null;
+  is_active?: boolean;
+  in_force?: boolean;
+  created_at?: string;
+  created_by?: string | null;
+}
+export interface SubHistoryItem {
+  id?: number;
+  event_type?: string;
+  event_label?: string;
+  message?: string;
+  created_at?: string;
+  by?: string | null;
+}
+export interface SubCompanyDetail {
+  has_plan?: boolean;
+  organization_id?: number;
+  organization_name?: string;
+  plan?: { id?: number; code?: string; name?: string } | null;
+  status?: string | null;
+  effective_status?: string | null;
+  read_only?: boolean;
+  trial_ends_on?: string | null;
+  trial_days_left?: number | null;
+  current_period_end?: string | null;
+  grace_ends_on?: string | null;
+  employees?: { active: number; limit: number | null; room?: number | null; level?: string };
+  storage_quota_mb?: number | null;
+  modules?: { code: string; label: string; source: string; enabled: boolean }[];
+  overrides?: SubOverride[];
+  all_overrides?: SubOverride[];
+  history?: SubHistoryItem[];
+  storage?: SubCompanyStorage;
+}
+export interface SubCompanyStorage {
+  used_mb?: number;
+  used_bytes?: number;
+  quota_mb?: number | null;
+  level?: 'OK' | 'WARNING' | 'FULL' | string;
+  by_category?: { category: string; label?: string; bytes: number; size?: string; files: number }[];
+}
+export interface SubDashboard {
+  by_status?: Record<string, number>;
+  by_plan?: { plan_id?: number | null; plan_name?: string; name?: string; count: number }[] | Record<string, number>;
+  trials_ending?: SubCompanyRow[] | number;
+  over_limits?: SubCompanyRow[] | number;
+}

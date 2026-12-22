@@ -22,6 +22,7 @@ import type { Employee } from '../../models/employees';
 import type { LocationValue } from '../../models/location';
 import { checkAccount, checkEmail, checkIfsc, checkMobile, checkName, checkPan, checkPincode, checkUan, checkUpi, compact } from '../../core/validate';
 import type { InputKind } from '../../core/validate';
+import { SIMPLE_MODE_HINT, usePayslipMode } from '../payroll/usePayslipMode';
 import './employees.css';
 
 type F = Record<string, string>;
@@ -53,6 +54,7 @@ export default function EmployeeForm() {
   const nav = useNavigate();
   const toast = useToast();
   const { can } = useAuth();
+  const { isSimple } = usePayslipMode();
   const detail = useApi(() => (editing ? (id ? svc.employeeDetail(id) : Promise.resolve({ ok: false, status: 404, message: 'This employee link is not valid.', data: null, errors: {}, raw: {} })) : Promise.resolve({ ok: true, status: 200, message: '', data: null, errors: {}, raw: {} })), [id]);
   const branches = useApi(() => accounts.branchList({ is_active: true }), []);
   const depts = useApi(() => svc.departmentList({ is_active: true }), []);
@@ -76,7 +78,7 @@ export default function EmployeeForm() {
 
   useEffect(() => { if (emp) { setF(blank(emp)); setRemote(emp.attendance_location_exempt); } }, [emp]);
   const set = (k: string) => (v: string) => setF((p) => ({ ...p, [k]: v }));
-  const T = (k: string, label: string, x: { required?: boolean; type?: string; kind?: InputKind; maxLength?: number; multiline?: boolean } = {}) =>
+  const T = (k: string, label: string, x: { required?: boolean; type?: string; kind?: InputKind; maxLength?: number; multiline?: boolean; disabled?: boolean; hint?: string } = {}) =>
     <TextField label={label} value={f[k] ?? ''} onChange={set(k)} error={errs[k]} {...x} />;
   const S = (k: string, label: string, options: { value: string; label: string }[], required = false, disabled = false) =>
     <SelectField label={label} value={f[k] ?? ''} onChange={set(k)} options={options} error={errs[k]} required={required} disabled={disabled} />;
@@ -197,8 +199,9 @@ export default function EmployeeForm() {
             </>}
             {tab === 'bank' && <>
               <div className="section-title">Statutory</div>
-              <div className="three-col">{T('pf_uan', 'PF UAN', { kind: 'digits', maxLength: 12 })}{T('esi_ip_number', 'ESI IP number', { kind: 'digits', maxLength: 17 })}{T('pan_number', 'PAN', { kind: 'upper-alnum', maxLength: 10 })}</div>
-              <div className="two-col">{T('vpf_percentage', 'Voluntary PF %', { kind: 'percent', maxLength: 5 })}</div>
+              {isSimple && <Banner kind="info">PF UAN, ESI IP number and Voluntary PF are disabled in <b>Simple</b> payslip mode. Switch to <b>Full</b> in Payroll settings to edit them. PAN and Tax regime still apply for TDS.</Banner>}
+              <div className="three-col">{T('pf_uan', 'PF UAN', { kind: 'digits', maxLength: 12, disabled: isSimple, hint: isSimple ? SIMPLE_MODE_HINT : undefined })}{T('esi_ip_number', 'ESI IP number', { kind: 'digits', maxLength: 17, disabled: isSimple, hint: isSimple ? SIMPLE_MODE_HINT : undefined })}{T('pan_number', 'PAN', { kind: 'upper-alnum', maxLength: 10 })}</div>
+              <div className="two-col">{T('vpf_percentage', 'Voluntary PF %', { kind: 'percent', maxLength: 5, disabled: isSimple, hint: isSimple ? SIMPLE_MODE_HINT : undefined })}</div>
               <div className="hint small muted" style={{ marginTop: -6 }}>Extra PF the employee chooses to pay, 0 to 88 percent of the PF wage. It is deducted only when the payroll PF type (Payroll → Settings) is “Voluntary PF”. Leave 0 otherwise.</div>
               {S('tax_regime', 'Tax regime', [{ value: 'OLD', label: 'Old regime' }, { value: 'NEW', label: 'New regime' }])}
               <div className="section-title">Bank</div>

@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
-  ArrowLeft, Building2, Calendar, CircleAlert, Crown, FileText, Globe, Hash, LifeBuoy, Mail, MapPin, Phone, Power, UserPlus,
+  ArrowLeft, Building2, Calendar, CircleAlert, Crown, FileText, Globe, Hash, KeyRound, LifeBuoy, Mail, MapPin, Phone, Power, UserPlus,
 } from 'lucide-react';
 import { orgStatusOf } from '../config/labels';
 import { CodeCard, DefaultsCard, StatusCard, StatusModal } from './OrgAdmin';
 import { fmtDate, fullName } from '../core/format';
 import { useLoad } from '../core/useLoad';
 import { useToast } from '../components/toast';
-import { Avatar, Badge, Card, Empty, Field, Loading, Modal, Spinner } from '../components/ui';
+import { Avatar, Badge, Card, Confirm, Empty, Field, Loading, Modal, Spinner } from '../components/ui';
 import UserPicker from '../components/UserPicker';
 import * as api from '../services/api';
 import type { User } from '../services/models';
@@ -20,9 +20,20 @@ export default function OrganizationDetail() {
   const users = useLoad(api.userList);
   const roles = useLoad(api.roleList);
   const [ownerOpen, setOwnerOpen] = useState(false);
+  const [ownerResetOpen, setOwnerResetOpen] = useState(false);
+  const [ownerResetBusy, setOwnerResetBusy] = useState(false);
   const [memberOpen, setMemberOpen] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
   const history = useLoad(() => api.statusHistory(orgId), [orgId]);
+  const toast = useToast();
+
+  const sendOwnerLogin = async () => {
+    setOwnerResetBusy(true);
+    const r = await api.orgOwnerLogin(orgId);
+    setOwnerResetBusy(false);
+    toast(r.ok, r.message || (r.ok ? 'New sign-in details emailed to owner.' : 'Failed.'));
+    if (r.ok) setOwnerResetOpen(false);
+  };
 
   if (org.loading && !org.data) return <Loading />;
   if (!org.data) return <Empty icon={<Building2 />} title="Organization Not Found" text={org.error} action={<Link className="btn" to="/organizations">Back</Link>} />;
@@ -50,6 +61,7 @@ export default function OrganizationDetail() {
             <Link className="btn" to={`/support?organization_id=${o.id}`}><LifeBuoy />Tickets</Link>
             <button className="btn" onClick={() => setStatusOpen(true)}><Power />Change Status</button>
             <button className="btn" onClick={() => setMemberOpen(true)}><UserPlus />Add Member</button>
+            {o.owner && <button className="btn" onClick={() => setOwnerResetOpen(true)}><KeyRound />Send Owner Sign-In</button>}
             <button className="btn primary" onClick={() => setOwnerOpen(true)}><Crown />{o.owner ? 'Change Owner' : 'Assign Owner'}</button>
           </div>
         </div>
@@ -110,6 +122,9 @@ export default function OrganizationDetail() {
 
       <OwnerModal open={ownerOpen} onClose={() => setOwnerOpen(false)} orgId={o.id} orgName={o.organization_name} current={o.owner}
         users={users.data ?? []} onDone={() => { org.reload(); users.reload(); }} />
+      <Confirm open={ownerResetOpen} onClose={() => setOwnerResetOpen(false)} onConfirm={sendOwnerLogin} busy={ownerResetBusy} icon={<KeyRound />}
+        title="Send Owner New Sign-In Details" confirmLabel="Send Now"
+        text="A temporary password and link will be emailed to the owner, and they will be signed out everywhere." />
       <StatusModal open={statusOpen} onClose={() => setStatusOpen(false)} org={o} impact={history.data?.impact}
         onDone={() => { org.reload(); history.reload(); }} />
       <MemberModal open={memberOpen} onClose={() => setMemberOpen(false)} orgId={o.id} orgName={o.organization_name} owner={o.owner}
@@ -153,17 +168,21 @@ function MemberModal({ open, onClose, orgId, orgName, owner, users, roles }: {
   open: boolean; onClose: () => void; orgId: number; orgName: string; owner: number | null; users: User[]; roles: { id: number; name: string }[];
 }) {
   const toast = useToast();
+  const [mode, setMode] = useState<'pick' | 'email' | 'mobile'>('pick');
   const [uid, setUid] = useState<number | null>(null);
+  const [contact, setContact] = useState('');
   const employee = useMemo(() => roles.find((r) => r.name.toLowerCase() === 'employee')?.id ?? null, [roles]);
   const [rid, setRid] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const role = rid ?? employee;
-  const close = () => { setUid(null); setRid(null); setMsg(''); onClose(); };
+  const close = () => { setMode('pick'); setUid(null); setContact(''); setRid(null); setMsg(''); onClose(); };
+  const ready = mode === 'pick' ? !!uid : !!contact.trim();
   const save = async () => {
-    if (!uid || !role) return;
+    if (!ready) return;
     setBusy(true); setMsg('');
-    const r = await api.orgAssignUser(orgId, uid, role);
+    const target = mode === 'pick' ? { user_id: uid! } : mode === 'email' ? { email: contact.trim() } : { mobile: contact.trim() };
+    const r = await api.orgAssignUser(orgId, target, role);
     setBusy(false);
     if (!r.ok) { setMsg(r.message); return; }
     toast(true, r.message || 'Member added.');
@@ -171,16 +190,27 @@ function MemberModal({ open, onClose, orgId, orgName, owner, users, roles }: {
   };
   return (
     <Modal open={open} onClose={close} title="Add Member" icon={<UserPlus />}
-      footer={<><button className="btn" onClick={close}>Cancel</button><button className="btn primary" disabled={!uid || !role || busy} onClick={save}>{busy && <Spinner />}Add</button></>}>
+      footer={<><button className="btn" onClick={close}>Cancel</button><button className="btn primary" disabled={!ready || busy} onClick={save}>{busy && <Spinner />}Add</button></>}>
       <div className="stack" style={{ gap: 14 }}>
         {msg && <div className="alert bad"><CircleAlert />{msg}</div>}
         <Field label="Organization"><input className="input" readOnly value={orgName} /></Field>
-        <Field label="User" hint="A user can belong to one active organization.">
-          <UserPicker users={users} value={uid} onChange={setUid} exclude={owner ? [owner] : []} />
-        </Field>
-        <Field label="Role">
+        <div className="chips">
+          <button className={`chip ${mode === 'pick' ? 'on' : ''}`} onClick={() => setMode('pick')}>Pick User</button>
+          <button className={`chip ${mode === 'email' ? 'on' : ''}`} onClick={() => setMode('email')}>By Email</button>
+          <button className={`chip ${mode === 'mobile' ? 'on' : ''}`} onClick={() => setMode('mobile')}>By Mobile</button>
+        </div>
+        {mode === 'pick' ? (
+          <Field label="User" hint="A user can belong to one active organization.">
+            <UserPicker users={users} value={uid} onChange={setUid} exclude={owner ? [owner] : []} />
+          </Field>
+        ) : (
+          <Field label={mode === 'email' ? 'Email' : 'Mobile'}>
+            <input className="input" value={contact} onChange={(e) => setContact(e.target.value)} placeholder={mode === 'email' ? 'user@example.com' : '10-digit mobile'} />
+          </Field>
+        )}
+        <Field label="Role (optional)">
           <select className="select" value={role ?? ''} onChange={(e) => setRid(Number(e.target.value) || null)}>
-            <option value="">Select Role</option>
+            <option value="">Default (Employee)</option>
             {roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
           </select>
         </Field>

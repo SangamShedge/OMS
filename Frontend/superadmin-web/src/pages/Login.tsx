@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ArrowLeft, Building2, CircleAlert, CircleCheck, DatabaseBackup, Eye, EyeOff, KeyRound, LifeBuoy, Lock, Mail, MapPinned, User } from 'lucide-react';
 import { useAuth } from '../core/auth';
 import { Field, Spinner } from '../components/ui';
 import * as api from '../services/api';
+import type { TwoFactorChallenge } from '../services/api';
 
 export default function Login() {
   const [mode, setMode] = useState<'login' | 'forgot'>('login');
@@ -30,22 +31,95 @@ export default function Login() {
 }
 
 function SignIn({ onForgot }: { onForgot: () => void }) {
-  const { signIn, notice } = useAuth();
+  const { signIn, complete2fa, notice } = useAuth();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(true);
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [info, setInfo] = useState('');
+  const [challenge, setChallenge] = useState<TwoFactorChallenge | null>(null);
+  const [code, setCode] = useState('');
+  const [trust, setTrust] = useState(true);
+  const [cooldown, setCooldown] = useState(0);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!username.trim() || !password) { setError('Enter your username and password.'); return; }
-    setBusy(true); setError('');
-    const err = await signIn(username, password, remember);
+    setBusy(true); setError(''); setInfo('');
+    const res = await signIn(username, password, remember);
     setBusy(false);
-    if (err) setError(err);
+    if (!res.ok) {
+      if ('challenge' in res) {
+        setChallenge(res.challenge);
+        setInfo(res.message);
+        setCode('');
+        setTrust((res.challenge.trust_device_days ?? 0) > 0);
+        setCooldown(60);
+      } else {
+        setError(res.error);
+      }
+    }
   };
+
+  const submit2fa = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!challenge || code.trim().length < 4) { setError('Enter the verification code.'); return; }
+    setBusy(true); setError('');
+    const res = await complete2fa(challenge.challenge_token, code.trim(), trust, remember);
+    setBusy(false);
+    if (!res.ok) {
+      if (res.status === 410) { setChallenge(null); setCode(''); }
+      setError(res.error || 'Verification failed.');
+    }
+  };
+
+  const resend = async () => {
+    if (!challenge || cooldown > 0) return;
+    setBusy(true); setError('');
+    const r = await api.resend2fa(challenge.challenge_token);
+    setBusy(false);
+    if (r.ok) { setInfo(r.message || 'A new code was sent.'); setCooldown(60); }
+    else if (r.status === 410) { setChallenge(null); setError(r.message || 'Code expired. Sign in again.'); }
+    else setError(r.message || 'Could not resend code.');
+  };
+
+  if (challenge) {
+    return (
+      <form onSubmit={submit2fa}>
+        <a href="#" className="back-link" onClick={(e) => { e.preventDefault(); setChallenge(null); setError(''); }}><ArrowLeft size={14} />Back To Sign In</a>
+        <h1>Verify Sign In</h1>
+        <p className="sub">
+          {info || `Enter the code sent to ${challenge.sent_to || 'your email'}.`}
+          {challenge.expires_in_minutes ? ` Expires in ${challenge.expires_in_minutes} min.` : ''}
+        </p>
+        {error && <div className="alert bad mb"><CircleAlert />{error}</div>}
+        <div className="stack" style={{ gap: 14 }}>
+          <Field label="Verification Code">
+            <div className="input-wrap"><KeyRound /><input className="input" inputMode="numeric" maxLength={6} autoFocus value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder="6-digit code" /></div>
+          </Field>
+        </div>
+        {(challenge.trust_device_days ?? 0) > 0 && (
+          <div className="row">
+            <label className="check"><input type="checkbox" checked={trust} onChange={(e) => setTrust(e.target.checked)} />Trust this device for {challenge.trust_device_days} days</label>
+          </div>
+        )}
+        <button className="btn primary" disabled={busy || code.trim().length < 4}>{busy && <Spinner />}Verify &amp; Sign In</button>
+        <div style={{ marginTop: 12, textAlign: 'center' }}>
+          <button type="button" className="btn ghost sm" disabled={busy || cooldown > 0} onClick={() => void resend()}>
+            {cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend code'}
+          </button>
+        </div>
+      </form>
+    );
+  }
 
   return (
     <form onSubmit={submit}>

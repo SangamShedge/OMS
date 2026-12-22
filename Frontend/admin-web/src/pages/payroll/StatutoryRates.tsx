@@ -1,11 +1,13 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Async } from '../../components/EmptyState';
 import { DateField } from '../../components/Field';
-import { Card, PageHeader } from '../../components/Page';
+import { Banner, Card, PageHeader } from '../../components/Page';
 import { ToneBadge } from '../../components/Badge';
 import { apiDate, fmtDate, fmtInr } from '../../core/format';
 import { useApi } from '../../core/useApi';
 import * as svc from '../../services/payroll';
+import { usePayslipMode } from './usePayslipMode';
 
 /** Batch 52: PT slabs can differ by gender (blank = everyone). */
 const GENDER_LABEL: Record<string, string> = { '': 'Everyone', MALE: 'Men', FEMALE: 'Women' };
@@ -18,11 +20,13 @@ const NAMES: Record<string, string> = {
 /** Statutory rates in effect (batch 29): read-only, with a date picker. */
 export default function StatutoryRates() {
   const [date, setDate] = useState(apiDate(new Date()));
+  const { isSimple } = usePayslipMode();
   const d = useApi(() => svc.statutoryEffective(date || undefined), [date]);
   const x = d.data;
   return <div className="page stack">
     <PageHeader title="Statutory rates in effect" subtitle="The PF, ESI, LWF rates and PT slabs payroll uses for your organization on a date. Rates are set by the platform unless your organization overrides them." />
-    <Card><div style={{ maxWidth: 240 }}><DateField label="As of" value={date} onChange={setDate} /></div></Card>
+    {isSimple && <Banner kind="warn">Your organization is in <b>Simple</b> payslip mode, so PF, ESI, PT and LWF rates below are not applied during payroll. Switch to <b>Full</b> in <Link to="/payroll/settings">Payroll settings</Link> to use them.</Banner>}
+    <Card><div style={{ maxWidth: 240 }}><DateField label="As of" value={date} onChange={setDate} disabled={isSimple} /></div></Card>
     <Async loading={d.loading} error={d.error} hasData={!!x} onRetry={d.retry}>
       {x && <>
         <Card><div className="row">

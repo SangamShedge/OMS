@@ -6,8 +6,24 @@ import type { AccessRole, Branch, Organization, PermissionItem, Profile } from '
 /** accounts app: login, OTP, password, profile, organization, branches, access roles. */
 
 // ---------------------------------------------------------------- auth
-export const login = (username: string, password: string) =>
-  post<{ access: string; refresh: string }>(EP.login, { username, password });
+export interface TwoFactorChallenge {
+  two_factor_required: true;
+  challenge_token: string;
+  channel?: string;
+  sent_to?: string;
+  expires_in_minutes?: number;
+  trust_device_days?: number;
+}
+export interface LoginSuccess { access: string; refresh: string; trusted_device_token?: string }
+
+export const login = (username: string, password: string, trusted_device_token?: string | null) =>
+  post<LoginSuccess | TwoFactorChallenge>(EP.login, { username, password, ...(trusted_device_token ? { trusted_device_token } : {}) });
+
+export const verify2fa = (challenge_token: string, code: string, trust_device: boolean) =>
+  post<LoginSuccess>(EP.loginVerify2fa, { challenge_token, code, trust_device });
+
+export const resend2fa = (challenge_token: string) =>
+  post(EP.loginResend2fa, { challenge_token });
 
 /** purpose: EMAIL_VERIFICATION | FORGOT_PASSWORD | LOGIN | CHANGE_EMAIL */
 export const sendOtp = (email: string, purpose: string) =>

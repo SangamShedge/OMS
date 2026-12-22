@@ -27,6 +27,8 @@ export interface Profile {
   password_is_temporary?: boolean;
   /** batch 50 */
   organization_status?: OrgStatusBrief | null;
+  /** batch 54: plan & module access */
+  plan_access?: PlanAccess | null;
   /** batch 32: people report to this user and reporting-manager rights are on */
   reporting_manager?: ReportingManagerInfo;
 }
@@ -112,4 +114,27 @@ export interface OrgStatusBrief { id: number; name: string; status: OrgStatusCod
 export interface OrgStatusInfo extends OrgStatusBrief {
   impact: { active_employees: number; people_with_login: number };
   requests: OrgStatusRequest[]; history: OrgStatusChange[]; can_request: OrgRequestType[];
+}
+
+// ---------------------------------------------------------------- batch 54-55: plans & billing access
+export interface PlanPaymentDue {
+  invoice_id: number;
+  kind?: string;
+  total: string | number;
+  due_on?: string | null;
+  overdue_days?: number;
+}
+export interface PlanAccess {
+  has_plan: boolean;
+  plan: { id?: number; code?: string; name?: string } | string | null;
+  status: 'TRIAL' | 'ACTIVE' | 'PAST_DUE' | 'EXPIRED' | 'SUSPENDED' | 'CANCELLED' | string | null;
+  read_only: boolean;
+  modules: string[];
+  trial_days_left?: number | null;
+  trial_ends_on?: string | null;
+  grace_ends_on?: string | null;
+  payment_due?: PlanPaymentDue | null;
+  cancel_at_period_end?: boolean;
+  scheduled_plan?: { id?: number; code?: string; name?: string; takes_effect_on?: string | null } | string | null;
+  legal_to_accept?: (string | { kind: string; version?: string; title?: string; url?: string })[] | null;
 }

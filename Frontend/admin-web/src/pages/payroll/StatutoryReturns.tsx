@@ -18,10 +18,11 @@ const RETURNS: { kind: StatutoryReturn; title: string; help: string; txt?: boole
 ];
 
 /** Batch 31: monthly statutory returns (PF ECR, ESI, PT, LWF) from a generated or finalised pay run. */
-export function StatutoryReturns({ runId }: { runId: number }) {
+export function StatutoryReturns({ runId, isSimple = false }: { runId: number; isSimple?: boolean }) {
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
   const [view, setView] = useState<StatutoryReport | null>(null);
+  const off = isSimple || !!busy;
 
   async function file(kind: StatutoryReturn, format: 'xlsx' | 'txt') {
     setBusy(`${kind}-${format}`);
@@ -41,13 +42,14 @@ export function StatutoryReturns({ runId }: { runId: number }) {
 
   return <Card>
     <h3>Statutory returns <InfoTip>Files for the monthly PF, ESI, PT and LWF filings, made from this run. Check the warnings before you upload. Generate the run again if you change salaries.</InfoTip></h3>
+    {isSimple && <Banner kind="warn">Statutory returns (PF ECR, ESI, PT and LWF) are not available in <b>Simple</b> payslip mode. Switch to <b>Full</b> in Payroll settings to generate them.</Banner>}
     <div className="table-wrap"><table className="table">
-      <tbody>{RETURNS.map((x) => <tr key={x.kind}>
+      <tbody>{RETURNS.map((x) => <tr key={x.kind} style={isSimple ? { opacity: 0.6 } : undefined}>
         <td><b>{x.title}</b> <InfoTip label={`About ${x.title}`}>{x.help}</InfoTip></td>
         <td><div className="row-actions" style={{ justifyContent: 'flex-end' }}>
-          <button className="btn btn-sm" disabled={!!busy} onClick={() => void preview(x.kind)}><Eye size={14} /> View</button>
-          {x.txt && <button className="btn btn-sm" disabled={!!busy} onClick={() => void file(x.kind, 'txt')}><FileText size={14} /> .txt for EPFO</button>}
-          <button className="btn btn-sm" disabled={!!busy} onClick={() => void file(x.kind, 'xlsx')}><Download size={14} /> Excel</button>
+          <button className="btn btn-sm" disabled={off} onClick={() => void preview(x.kind)}><Eye size={14} /> View</button>
+          {x.txt && <button className="btn btn-sm" disabled={off} onClick={() => void file(x.kind, 'txt')}><FileText size={14} /> .txt for EPFO</button>}
+          <button className="btn btn-sm" disabled={off} onClick={() => void file(x.kind, 'xlsx')}><Download size={14} /> Excel</button>
         </div></td>
       </tr>)}</tbody>
     </table></div>

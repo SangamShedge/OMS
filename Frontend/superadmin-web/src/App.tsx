@@ -18,6 +18,13 @@ import AuditLog from './pages/AuditLog';
 import ProfilePage from './pages/Profile';
 import Storage from './pages/Storage';
 import PlatformSetup from './pages/PlatformSetup';
+import Plans from './pages/Plans';
+import CompanyPlans from './pages/CompanyPlans';
+import Billing from './pages/Billing';
+import Leads from './pages/Leads';
+import LegalAndData from './pages/LegalAndData';
+import SecuritySettings from './pages/SecuritySettings';
+import PlatformHealth from './pages/PlatformHealth';
 
 export default function App() {
   const { ready, profile } = useAuth();
@@ -37,6 +44,13 @@ export default function App() {
         <Route index element={<Overview />} />
         <Route path="organizations" element={<Organizations />} />
         <Route path="organizations/:id" element={<OrganizationDetail />} />
+        <Route path="plans" element={<Plans />} />
+        <Route path="company-plans" element={<CompanyPlans />} />
+        <Route path="billing" element={<Billing />} />
+        <Route path="leads" element={<Leads />} />
+        <Route path="legal-data" element={<LegalAndData />} />
+        <Route path="security" element={<SecuritySettings />} />
+        <Route path="health" element={<PlatformHealth />} />
         <Route path="users" element={<Users />} />
         <Route path="roles" element={<Roles />} />
         <Route path="support" element={<Support />} />

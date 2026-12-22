@@ -5,6 +5,7 @@
 const env = import.meta.env;
 
 /** Backend root WITH a trailing slash. Set VITE_API_BASE_URL in .env.local. */
+// export const API_BASE_URL: string = withSlash(env.VITE_API_BASE_URL || 'https://crummy-gestation-unrigged.ngrok-free.dev/');
 export const API_BASE_URL: string = withSlash(env.VITE_API_BASE_URL || 'https://api.myofficehrms.com/');
 
 /** Prefix for file paths such as "users/profile/abc.jpg" (S3 bucket or CDN). Full URLs are used as they are. */
@@ -32,6 +33,8 @@ export const EP = {
   userDetail: 'accounts/user/detail/',
   userUpdate: 'accounts/user/update/',
   userDeactivate: 'accounts/user/deactivate/',
+  userReactivate: 'accounts/user/reactivate/',
+  userLookup: 'accounts/user/lookup/',
 
   // global roles
   roleCreate: 'accounts/role/create/',
@@ -126,7 +129,64 @@ export const EP = {
   // batch 52: platform setup
   setupStatus: 'accounts/platform/setup/status/',
   setupRun: 'accounts/platform/setup/run/',
+
+  // batch 53: owner sign-in reset
+  orgOwnerLogin: 'accounts/organization/su/owner-login/',
+
+  // batch 54: plans & subscriptions
+  subModules: 'subscriptions/su/modules/',
+  subPlansList: 'subscriptions/su/plans/list/',
+  subPlansSave: 'subscriptions/su/plans/save/',
+  subPlansSetActive: 'subscriptions/su/plans/set-active/',
+  subSettings: 'subscriptions/su/settings/',
+  subCompaniesList: 'subscriptions/su/companies/list/',
+  subCompanyDetail: 'subscriptions/su/company/detail/',
+  subCompanyAssignPlan: 'subscriptions/su/company/assign-plan/',
+  subCompanyExtendTrial: 'subscriptions/su/company/extend-trial/',
+  subCompanySetStatus: 'subscriptions/su/company/set-status/',
+  subOverrideAdd: 'subscriptions/su/overrides/add/',
+  subOverrideRemove: 'subscriptions/su/overrides/remove/',
+  subCompanyStorage: 'subscriptions/su/company/storage/',
+  subDashboard: 'subscriptions/su/dashboard/',
+
+  // batch 55: billing, invoices, revenue, refunds
+  billProfile: 'subscriptions/su/billing/profile/',
+  billRevenue: 'subscriptions/su/revenue/',
+  billInvList: 'subscriptions/su/invoices/list/',
+  billInvDetail: 'subscriptions/su/invoices/detail/',
+  billInvPdf: 'subscriptions/su/invoices/pdf/',
+  billInvCreate: 'subscriptions/su/invoices/create/',
+  billInvVoid: 'subscriptions/su/invoices/void/',
+  billInvRecordPay: 'subscriptions/su/invoices/record-payment/',
+  billInvReminder: 'subscriptions/su/invoices/send-reminder/',
+  billPayRefund: 'subscriptions/su/payments/refund/',
+
+  // batch 56: legal docs, sign-ups, data exports, data deletion
+  suLegalList: 'subscriptions/su/legal/list/',
+  suLegalPublish: 'subscriptions/su/legal/publish/',
+  suSignupsList: 'subscriptions/su/signups/list/',
+  suDataExportReq: 'subscriptions/su/data-export/request/',
+  suDataExportList: 'subscriptions/su/data-export/list/',
+  suDataExportDl: 'subscriptions/su/data-export/download/',
+  suDeletionList: 'subscriptions/su/deletion/list/',
+  suDeletionPreview: 'subscriptions/su/deletion/preview/',
+  suDeletionRun: 'subscriptions/su/deletion/run/',
+
+  // batch 57: leads + security
+  suLeadsList: 'subscriptions/su/leads/list/',
+  suLeadDetail: 'subscriptions/su/leads/detail/',
+  suLeadUpdate: 'subscriptions/su/leads/update/',
+  suLeadApprove: 'subscriptions/su/leads/approve/',
+  suLeadReject: 'subscriptions/su/leads/reject/',
+  suLeadLink: 'subscriptions/su/leads/link/',
+  suSecuritySettings: 'accounts/su/security/settings/',
+  secUnlock: 'accounts/security/unlock/',
+  loginVerify2fa: 'accounts/login/verify-2fa/',
+  loginResend2fa: 'accounts/login/resend-2fa/',
+
+  // batch 58: platform health
+  suHealth: 'accounts/su/health/',
 } as const;
 
 /** Paths sent without the Authorization header. */
-export const PUBLIC_PATHS: string[] = [EP.login, EP.refresh, EP.forgotPassword, EP.sendOtp, EP.verifyOtp];
+export const PUBLIC_PATHS: string[] = [EP.login, EP.loginVerify2fa, EP.loginResend2fa, EP.refresh, EP.forgotPassword, EP.sendOtp, EP.verifyOtp];

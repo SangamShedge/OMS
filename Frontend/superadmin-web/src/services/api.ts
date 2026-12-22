@@ -7,12 +7,27 @@ import type {
   SupportSettings, SupportSummary, Taluka, TaxRule, TicketDetail, TicketRow, User,
   CodeCheck, DefaultsResult, ImportResult, Office, OrgStatus, RenumberPreview, SetCodePreview, SetupResult,
   StatusHistory, StatusRequest, StLog, StOrphans, StPolicy, StPreview, StUsage,
+  SubCompanyDetail, SubCompanyRow, SubCompanyStorage, SubDashboard, SubModulesResponse, SubPlan, SubSettings, UserLookupResult,
 } from './models';
 
 const photo = (field: string, f?: File | null): UploadPart[] => (f ? [{ field, file: f }] : []);
 
 // ---------------------------------------------------------------- auth + profile
-export const login = (username: string, password: string) => post<{ access: string; refresh: string; user: User }>(EP.login, { username, password });
+export interface TwoFactorChallenge {
+  two_factor_required: true;
+  challenge_token: string;
+  channel?: string;
+  sent_to?: string;
+  expires_in_minutes?: number;
+  trust_device_days?: number;
+}
+export interface LoginSuccess { access: string; refresh: string; user: User; trusted_device_token?: string }
+export const login = (username: string, password: string, trusted_device_token?: string | null) =>
+  post<LoginSuccess | TwoFactorChallenge>(EP.login, { username, password, ...(trusted_device_token ? { trusted_device_token } : {}) });
+export const verify2fa = (challenge_token: string, code: string, trust_device: boolean) =>
+  post<LoginSuccess>(EP.loginVerify2fa, { challenge_token, code, trust_device });
+export const resend2fa = (challenge_token: string) =>
+  post(EP.loginResend2fa, { challenge_token });
 export const sendOtp = (email: string) => post(EP.sendOtp, { email, purpose: 'FORGOT_PASSWORD' });
 export const verifyOtp = (email: string, otp: string) => post(EP.verifyOtp, { email, otp, purpose: 'FORGOT_PASSWORD' });
 export const forgotPassword = (email: string, new_password: string, confirm_password: string) => post(EP.forgotPassword, { email, new_password, confirm_password });
@@ -23,11 +38,13 @@ export const logoutAll = () => post<{ sessions_ended?: number }>(EP.logoutAll, {
 export const myOrganizations = () => post<Organization[]>(EP.myOrganizations, {});
 
 // ---------------------------------------------------------------- users
-export const userList = () => post<User[]>(EP.userList, {});
+export const userList = (f: { status?: 'ACTIVE' | 'INACTIVE' | 'ALL'; search?: string } = {}) => post<User[]>(EP.userList, f);
 export const userDetail = (id: number) => post<User>(EP.userDetail, { id });
 export const userCreate = (f: Record<string, unknown>, file?: File | null) => postForm<User>(EP.register, f, photo('profile_photo', file));
 export const userUpdate = (id: number, f: Record<string, unknown>, file?: File | null) => postForm<User>(EP.userUpdate, { id, ...f }, photo('profile_photo', file));
 export const userDeactivate = (id: number) => post(EP.userDeactivate, { id });
+export const userReactivate = (id: number, reason?: string) => post(EP.userReactivate, reason ? { id, reason } : { id });
+export const userLookup = (f: { email?: string; mobile?: string; username?: string }) => post<UserLookupResult>(EP.userLookup, f);
 
 // ---------------------------------------------------------------- roles
 export const roleList = () => post<Role[]>(EP.roleList, {});
@@ -45,7 +62,9 @@ export const orgCreate = (f: Record<string, unknown>, logo?: File | null) => pos
 export interface OwnerResult { organization_id: number; owner_id: number; owner_username: string; owner_email: string; membership_created: boolean }
 export const orgAssignOwner = (organization_id: number, user_id: number) => post<OwnerResult>(EP.orgAssignOwner, { organization_id, user_id });
 export interface MemberResult { membership_id: number; organization_id: number; user_id: number; username: string; email: string; role: string; is_active: boolean }
-export const orgAssignUser = (organization_id: number, user_id: number, role_id: number) => post<MemberResult>(EP.orgAssignUser, { organization_id, user_id, role_id });
+export const orgAssignUser = (organization_id: number, target: { user_id?: number; email?: string; mobile?: string }, role_id?: number | null) =>
+  post<MemberResult>(EP.orgAssignUser, { organization_id, ...target, ...(role_id ? { role_id } : {}) });
+export const orgOwnerLogin = (organization_id: number) => post(EP.orgOwnerLogin, { organization_id });
 
 // ---------------------------------------------------------------- backups
 export const backupList = () => post<{ total_backups: number; backups: Backup[] }>(EP.backupList, {});
@@ -136,3 +155,55 @@ export const applyDefaults = (organization_id: number, starter_data: boolean, co
 // ---------------------------------------------------------------- platform setup (batch 52)
 export const setupStatus = (fix_outdated = false) => post<SetupResult>(EP.setupStatus, fix_outdated ? { fix_outdated } : {});
 export const setupRun = (fix_outdated = false) => post<SetupResult>(EP.setupRun, { confirm: true, ...(fix_outdated ? { fix_outdated } : {}) });
+
+// ---------------------------------------------------------------- plans & subscriptions (batch 54)
+export const subModules = () => post<SubModulesResponse>(EP.subModules, {});
+export const subPlansList = () => post<SubPlan[]>(EP.subPlansList, {});
+export const subPlansSave = (f: Record<string, unknown>) => post<SubPlan>(EP.subPlansSave, f);
+export const subPlansSetActive = (plan_id: number, is_active: boolean) => post<SubPlan>(EP.subPlansSetActive, { plan_id, is_active });
+export const subSettings = (f: Record<string, unknown> = {}) => post<SubSettings>(EP.subSettings, f);
+export const subCompaniesList = (f: { status?: string; plan_id?: number; search?: string; trial_ending_days?: number } = {}) => post<SubCompanyRow[]>(EP.subCompaniesList, f);
+export const subCompanyDetail = (organization_id: number) => post<SubCompanyDetail>(EP.subCompanyDetail, { organization_id });
+export const subCompanyAssignPlan = (f: { organization_id: number; plan_id: number; status?: string; period_end?: string; reason?: string }) => post(EP.subCompanyAssignPlan, f);
+export const subCompanyExtendTrial = (f: { organization_id: number; days?: number; trial_ends_on?: string; reason?: string }) => post(EP.subCompanyExtendTrial, f);
+export const subCompanySetStatus = (f: { organization_id: number; status: string; period_end?: string; reason?: string }) => post(EP.subCompanySetStatus, f);
+export const subOverrideAdd = (f: { organization_id: number; kind: string; module?: string; value?: string | number | boolean; ends_on?: string; reason: string }) => post(EP.subOverrideAdd, f);
+export const subOverrideRemove = (f: { override_id: number; organization_id?: number; reason: string }) => post(EP.subOverrideRemove, f);
+export const subCompanyStorage = (organization_id: number) => post<SubCompanyStorage>(EP.subCompanyStorage, { organization_id });
+export const subDashboard = () => post<SubDashboard>(EP.subDashboard, {});
+
+// ---------------------------------------------------------------- billing (batch 55)
+export const billProfile = (f: Record<string, unknown> = {}) => post<Record<string, unknown>>(EP.billProfile, f);
+export const billRevenue = (f: { from?: string; to?: string } = {}) => post<Record<string, unknown>>(EP.billRevenue, f);
+export const billInvList = (f: Record<string, unknown> = {}) => post<Record<string, unknown>[]>(EP.billInvList, f);
+export const billInvDetail = (invoice_id: number) => post<Record<string, unknown>>(EP.billInvDetail, { invoice_id });
+export const billInvPdf = (invoice_id: number, fallback = `invoice_${invoice_id}.pdf`) => postBlob(EP.billInvPdf, { invoice_id }, fallback);
+export const billInvCreate = (f: Record<string, unknown>) => post<Record<string, unknown>>(EP.billInvCreate, f);
+export const billInvVoid = (invoice_id: number, reason: string) => post(EP.billInvVoid, { invoice_id, reason });
+export const billInvRecordPay = (f: { invoice_id: number; reference: string; paid_on?: string; note?: string }) => post(EP.billInvRecordPay, f);
+export const billInvReminder = (invoice_id: number) => post(EP.billInvReminder, { invoice_id });
+export const billPayRefund = (f: { payment_id: number; amount?: string | number; reason: string }) => post(EP.billPayRefund, f);
+
+// ---------------------------------------------------------------- batch 56: legal, sign-ups, export, deletion
+export const suLegalList = (kind?: string) => post<Record<string, unknown>[]>(EP.suLegalList, kind ? { kind } : {});
+export const suLegalPublish = (f: { kind: string; version: string; title: string; content?: string; url?: string }) => post(EP.suLegalPublish, f);
+export const suSignupsList = (f: { status?: string; search?: string } = {}) => post<Record<string, unknown>[]>(EP.suSignupsList, f);
+export const suDataExportReq = (organization_id: number) => post(EP.suDataExportReq, { organization_id });
+export const suDataExportList = (organization_id: number) => post<Record<string, unknown>[]>(EP.suDataExportList, { organization_id });
+export const suDataExportDl = (export_id: number) => postBlob(EP.suDataExportDl, { export_id }, `company_export_${export_id}.zip`);
+export const suDeletionList = () => post<Record<string, unknown>>(EP.suDeletionList, {});
+export const suDeletionPreview = (organization_id: number) => post<Record<string, unknown>>(EP.suDeletionPreview, { organization_id });
+export const suDeletionRun = (f: { organization_id: number; confirm_name: string; reason: string; before_retention?: boolean }) => post(EP.suDeletionRun, f);
+
+// ---------------------------------------------------------------- batch 57: leads + security
+export const suLeadsList = (f: Record<string, unknown> = {}) => post<Record<string, unknown>>(EP.suLeadsList, f);
+export const suLeadDetail = (lead_id: number) => post<Record<string, unknown>>(EP.suLeadDetail, { lead_id });
+export const suLeadUpdate = (f: { lead_id: number; status?: string; follow_up_on?: string; note?: string }) => post(EP.suLeadUpdate, f);
+export const suLeadApprove = (f: { lead_id: number; plan_id: number; trial_days?: number; period_end?: string; organization_name?: string }) => post(EP.suLeadApprove, f);
+export const suLeadReject = (f: { lead_id: number; reason: string; send_email?: boolean }) => post(EP.suLeadReject, f);
+export const suLeadLink = (f: { lead_id: number; organization_id: number }) => post(EP.suLeadLink, f);
+export const suSecuritySettings = (f: Record<string, unknown> = {}) => post<Record<string, unknown>>(EP.suSecuritySettings, f);
+export const secUnlock = (user_id: number) => post(EP.secUnlock, { user_id });
+
+// ---------------------------------------------------------------- batch 58: platform health
+export const suHealth = (skip: string[] = []) => post<Record<string, unknown>>(EP.suHealth, skip.length ? { skip } : {});

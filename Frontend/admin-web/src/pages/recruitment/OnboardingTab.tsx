@@ -22,12 +22,14 @@ import type { ApplicantDetail, CheckStatus } from '../../models/recruitment';
 import { EMPLOYMENT_TYPES, FIXED_TERM } from '../../models/employees';
 import { Checklist } from './VerificationTab';
 import type { Apply } from './VerificationTab';
+import { SIMPLE_MODE_HINT, usePayslipMode } from '../payroll/usePayslipMode';
 
 const DATA_KEYS = ['pan_number', 'pf_uan', 'vpf_percentage', 'esi_ip_number', 'tax_regime', 'bank_account_number', 'bank_ifsc', 'bank_name', 'bank_branch', 'upi_id',
   'emergency_contact_name', 'emergency_contact_number', 'emergency_contact_relation', 'employment_type', 'employment_end_date'] as const;
 
 export function OnboardingTab({ d, apply, canOnboard }: { d: ApplicantDetail; apply: Apply; canOnboard: boolean }) {
   const nav = useNavigate(); const toast = useToast(); const { can } = useAuth();
+  const { isSimple } = usePayslipMode();
   const refs = useRefs();
   const roles = useApi(() => (can('access.manage') ? accounts.accessRoleList({ is_active: true }) : Promise.resolve({ ok: true as const, status: 200, message: '', data: [], errors: {}, raw: {} })), []);
   const a = d.applicant, offer = d.current_offer;
@@ -115,7 +117,7 @@ export function OnboardingTab({ d, apply, canOnboard }: { d: ApplicantDetail; ap
         <h3>Employee details</h3>
         <div className="form-3">
           {sel('work_state_id', 'Work state', stateOpts, { info: 'Where they work. Used for professional tax and labour welfare fund. It can differ from their home state.' })}
-          {T('pan_number', 'PAN', { kind: 'upper-alnum', maxLength: 10 })}{T('pf_uan', 'PF UAN', { kind: 'digits', maxLength: 12 })}{T('esi_ip_number', 'ESI IP number', { kind: 'digits', maxLength: 17 })}{T('vpf_percentage', 'Voluntary PF %', { kind: 'percent', maxLength: 5 })}
+          {T('pan_number', 'PAN', { kind: 'upper-alnum', maxLength: 10 })}{T('pf_uan', 'PF UAN', { kind: 'digits', maxLength: 12, disabled: !live || isSimple, hint: isSimple ? SIMPLE_MODE_HINT : undefined })}{T('esi_ip_number', 'ESI IP number', { kind: 'digits', maxLength: 17, disabled: !live || isSimple, hint: isSimple ? SIMPLE_MODE_HINT : undefined })}{T('vpf_percentage', 'Voluntary PF %', { kind: 'percent', maxLength: 5, disabled: !live || isSimple, hint: isSimple ? SIMPLE_MODE_HINT : undefined })}
           {sel('tax_regime', 'Tax regime', [{ value: 'OLD', label: 'Old regime' }, { value: 'NEW', label: 'New regime' }])}
           {T('bank_account_number', 'Bank account number', { kind: 'digits', maxLength: 18 })}{T('bank_ifsc', 'IFSC', { kind: 'upper-alnum', maxLength: 11 })}
           {T('bank_name', 'Bank name')}{T('bank_branch', 'Bank branch')}{T('upi_id', 'UPI id', { kind: 'no-space' })}

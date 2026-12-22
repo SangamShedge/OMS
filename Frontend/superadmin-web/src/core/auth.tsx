@@ -7,12 +7,23 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 import type { ReactNode } from 'react';
 import { clearTokens, endSession, hasTokens, loadTokens, setOnSessionExpired, setTokens } from './http';
 import * as api from '../services/api';
+import type { LoginSuccess, TwoFactorChallenge } from '../services/api';
 import type { Profile } from '../services/models';
+
+const TRUST_KEY = 'su_trusted_device';
+const getTrusted = () => { try { return localStorage.getItem(TRUST_KEY); } catch { return null; } };
+const setTrusted = (t?: string) => { if (!t) return; try { localStorage.setItem(TRUST_KEY, t); } catch { /* ignore */ } };
+
+export type SignInResult =
+  | { ok: true }
+  | { ok: false; error: string }
+  | { ok: false; challenge: TwoFactorChallenge; message: string };
 
 interface AuthState {
   ready: boolean;
   profile: Profile | null;
-  signIn: (username: string, password: string, remember: boolean) => Promise<string | null>;
+  signIn: (username: string, password: string, remember: boolean) => Promise<SignInResult>;
+  complete2fa: (challenge_token: string, code: string, trust_device: boolean, remember: boolean) => Promise<{ ok: boolean; status: number; error?: string }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
   notice: string;
@@ -52,24 +63,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => setOnSessionExpired(null);
   }, []);
 
-  const signIn = useCallback(async (username: string, password: string, remember: boolean) => {
-    setNotice('');
-    const r = await api.login(username.trim(), password);
-    if (!r.ok || !r.data) return r.message || 'Sign in failed.';
-    setTokens(r.data.access, r.data.refresh, remember);
+  const finishLogin = useCallback(async (data: LoginSuccess, remember: boolean): Promise<string | null> => {
+    if (!data.access || !data.refresh) return 'Sign in failed: missing tokens.';
+    setTrusted(data.trusted_device_token);
+    setTokens(data.access, data.refresh, remember);
     const su = await verifySuper();
     if (su) { await endSession(); return su; }
     const p = await api.myProfile();
-    setProfile(p.ok && p.data ? p.data : (r.data.user as Profile));
+    setProfile(p.ok && p.data ? p.data : (data.user as Profile));
     return null;
   }, []);
+
+  const signIn = useCallback(async (username: string, password: string, remember: boolean): Promise<SignInResult> => {
+    setNotice('');
+    const r = await api.login(username.trim(), password, getTrusted());
+    if (!r.ok || !r.data) return { ok: false, error: r.message || 'Sign in failed.' };
+    if ('two_factor_required' in r.data && r.data.two_factor_required) {
+      return { ok: false, challenge: r.data, message: r.message || 'Enter the verification code.' };
+    }
+    const err = await finishLogin(r.data as LoginSuccess, remember);
+    return err ? { ok: false, error: err } : { ok: true };
+  }, [finishLogin]);
+
+  const complete2fa = useCallback(async (challenge_token: string, code: string, trust_device: boolean, remember: boolean) => {
+    const r = await api.verify2fa(challenge_token, code, trust_device);
+    if (!r.ok || !r.data) return { ok: false, status: r.status, error: r.message || 'Invalid code.' };
+    const err = await finishLogin(r.data, remember);
+    return err ? { ok: false, status: 403, error: err } : { ok: true, status: 200 };
+  }, [finishLogin]);
 
   const signOut = useCallback(async () => {
     await endSession();
     setProfile(null);
   }, []);
 
-  return <Ctx.Provider value={{ ready, profile, signIn, signOut, refreshProfile, notice }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ ready, profile, signIn, complete2fa, signOut, refreshProfile, notice }}>{children}</Ctx.Provider>;
 }
 
 export const useAuth = () => useContext(Ctx);

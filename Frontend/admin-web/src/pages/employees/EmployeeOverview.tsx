@@ -7,6 +7,7 @@ import { LoginBox } from './LoginBox';
 import { statusLabel } from './StatusDialog';
 import { fmtDate, orDash } from '../../core/format';
 import type { Employee } from '../../models/employees';
+import { usePayslipMode } from '../payroll/usePayslipMode';
 import './employees.css';
 
 /** Read-only employee details (job, personal, statutory, bank). Used by the employee page and My profile. */
@@ -21,6 +22,7 @@ function tenure(joined: string | null | undefined) {
 }
 
 export function EmployeeOverview({ e, showLeave = false }: { e: Employee; showLeave?: boolean }) {
+  const { isSimple } = usePayslipMode();
   const year = new Date().getFullYear();
   const bal = useApi(() => (showLeave ? balanceList({ scope: 'all', employee_id: e.id, leave_year: year }) : Promise.resolve({ ok: true, status: 200, message: '', data: null, errors: {}, raw: {} } as never)), [e.id, showLeave]);
   const items = (bal.data as { items?: { available_days: string; used_days: string }[] } | null)?.items ?? [];
@@ -57,8 +59,9 @@ export function EmployeeOverview({ e, showLeave = false }: { e: Employee; showLe
         <div className="info-stack">
           <Section icon={<ShieldCheck size={16} />} title="Statutory and tax" rows={[
             ['PAN', orDash(e.pan_number)], ['Tax regime', orDash(e.tax_regime)],
-            ['PF UAN', orDash(e.pf_uan)], ['Voluntary PF', e.vpf_percentage && Number(e.vpf_percentage) > 0 ? `${Number(e.vpf_percentage)}%` : '—'],
-            ['ESI IP', orDash(e.esi_ip_number)],
+            ['PF UAN', isSimple ? (e.pf_uan ? `${e.pf_uan} (Full mode only)` : 'Not used (Simple mode)') : orDash(e.pf_uan)],
+            ['Voluntary PF', isSimple ? (e.vpf_percentage && Number(e.vpf_percentage) > 0 ? `${Number(e.vpf_percentage)}% (Full mode only)` : 'Not used (Simple mode)') : (e.vpf_percentage && Number(e.vpf_percentage) > 0 ? `${Number(e.vpf_percentage)}%` : '—')],
+            ['ESI IP', isSimple ? (e.esi_ip_number ? `${e.esi_ip_number} (Full mode only)` : 'Not used (Simple mode)') : orDash(e.esi_ip_number)],
           ]} />
           <Section icon={<Landmark size={16} />} title="Bank and payment" rows={[
             ['Bank', orDash([e.bank_name, e.bank_branch].filter(Boolean).join(', ')), true],

@@ -22,6 +22,7 @@ import type { SalaryComponent, SalaryComponentDetail, SalaryStructure } from '..
 import { STATUTORY_ROLES } from '../../models/payroll';
 import * as svc from '../../services/payroll';
 import { DEDUCTION_ROLES, EARNING_ROLES, ROLE_LABEL, calcText, isTemplate } from './payrollLabels';
+import { SIMPLE_MODE_HINT, usePayslipMode } from './usePayslipMode';
 import './payroll.css';
 
 /** Payroll → Salary structures. Tab 1: structures (templates of a salary). Tab 2: the components they are made of. */
@@ -98,6 +99,7 @@ const blankRow = (): Row => ({ key: ++rowSeq, component: '', amount: '', percent
 
 function StructureDialog({ value, comps, onClose, onDone }: { value: SalaryStructure | 'new' | null; comps: SalaryComponent[]; onClose: () => void; onDone: () => void }) {
   const toast = useToast();
+  const { isSimple } = usePayslipMode();
   const open = value !== null;
   const edit = value && value !== 'new' ? value : null;
   const [name, setName] = useState(''); const [customCode, setCustomCode] = useState<string | null>(null); const [desc, setDesc] = useState(''); const [active, setActive] = useState(true);
@@ -193,11 +195,12 @@ function StructureDialog({ value, comps, onClose, onDone }: { value: SalaryStruc
         </div>
         <div className="edit-box">
           <b>Deductions for people on this structure <InfoTip>Switch a deduction off, for example for an intern stipend. It is then not calculated (nor the employer share), and the UAN, ESI number or work state is not required. Confirm the treatment with your CA.</InfoTip></b>
+          {isSimple && <div className="small muted" style={{ marginTop: 4 }}>{SIMPLE_MODE_HINT}</div>}
           <div className="two-col">
-            <Toggle label="Apply PF" checked={apply.apply_pf} onChange={(v) => setApply((p) => ({ ...p, apply_pf: v }))} />
-            <Toggle label="Apply ESI" checked={apply.apply_esi} onChange={(v) => setApply((p) => ({ ...p, apply_esi: v }))} />
-            <Toggle label="Apply professional tax" checked={apply.apply_pt} onChange={(v) => setApply((p) => ({ ...p, apply_pt: v }))} />
-            <Toggle label="Apply labour welfare fund" checked={apply.apply_lwf} onChange={(v) => setApply((p) => ({ ...p, apply_lwf: v }))} />
+            <Toggle label="Apply PF" checked={apply.apply_pf} onChange={(v) => setApply((p) => ({ ...p, apply_pf: v }))} disabled={isSimple} />
+            <Toggle label="Apply ESI" checked={apply.apply_esi} onChange={(v) => setApply((p) => ({ ...p, apply_esi: v }))} disabled={isSimple} />
+            <Toggle label="Apply professional tax" checked={apply.apply_pt} onChange={(v) => setApply((p) => ({ ...p, apply_pt: v }))} disabled={isSimple} />
+            <Toggle label="Apply labour welfare fund" checked={apply.apply_lwf} onChange={(v) => setApply((p) => ({ ...p, apply_lwf: v }))} disabled={isSimple} />
           </div>
         </div>
         {edit && <Toggle label="Structure is active" checked={active} onChange={setActive} />}

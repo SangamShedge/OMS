@@ -39,6 +39,10 @@ const PayoutHistory = lazy(() => import('./pages/settings/PayoutHistory'));
 const PayoutProviders = lazy(() => import('./pages/settings/PayoutProviders'));
 const Appearance = lazy(() => import('./pages/settings/Appearance'));
 const SettingsHub = lazy(() => import('./pages/settings/SettingsHub'));
+const PlanBilling = lazy(() => import('./pages/subscriptions/PlanBilling'));
+const StoragePage = lazy(() => import('./pages/subscriptions/Storage'));
+const SecuritySettingsPage = lazy(() => import('./pages/settings/SecuritySettings'));
+import { PlanBanner } from './pages/subscriptions/PlanBanner';
 const MyCalendar = lazy(() => import('./pages/calendar/MyCalendar'));
 const EndingSoon = lazy(() => import('./pages/employees/EndingSoon'));
 const ExpiringDocuments = lazy(() => import('./pages/employees/ExpiringDocuments'));
@@ -117,6 +121,7 @@ const TaxDeclarations = lazy(() => import('./pages/tax/TaxDeclarations'));
 const EmployeeTax = lazy(() => import('./pages/tax/EmployeeTax'));
 const TaxSettings = lazy(() => import('./pages/tax/TaxSettings'));
 const Form138 = lazy(() => import('./pages/tax/Form138'));
+const TaxChallans = lazy(() => import('./pages/tax/TaxChallans'));
 const Exits = lazy(() => import('./pages/exits/Exits'));
 const ExitDetail = lazy(() => import('./pages/exits/ExitDetail'));
 const ExitSettings = lazy(() => import('./pages/exits/ExitSettings'));
@@ -165,6 +170,7 @@ export default function App() {
   void logout;
   return (
     <ReportCatalogProvider key={profile?.organization?.id}><AppShell>
+      <PlanBanner />
       <>
         <Routes>
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
@@ -230,6 +236,7 @@ export default function App() {
           {g('/tax/employees/:id', <EmployeeTax />)}
           {g('/tax/settings', <TaxSettings />)}
           {g('/tax/form-138', <Form138 />)}
+          {g('/tax/challans', <TaxChallans />)}
           {g('/exits', <Exits />)}
           {g('/exits/settings', <ExitSettings />)}
           {g('/exits/:id', <ExitDetail />)}
@@ -279,6 +286,9 @@ export default function App() {
           {g('/worklog/settings', <WorklogSettings />)}
           {g('/weekly-offs', <WeeklyOffs />)}
           {g('/organization', <OrgSettings />)}
+          {g('/settings/plan', <PlanBilling />)}
+          {g('/settings/storage', <StoragePage />)}
+          {g('/settings/security', <SecuritySettingsPage />)}
           {g('/settings/payout-providers', <PayoutProviders />)}
           {g('/payouts/history', <PayoutHistory />)}
           {g('/branches', <Branches />)}

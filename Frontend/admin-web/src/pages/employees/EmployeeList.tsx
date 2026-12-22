@@ -1,7 +1,7 @@
 import { ImportDialog } from '../imports/ImportDialog';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CalendarClock, CalendarX, Pencil, Plus, Power, RotateCcw, UserPlus, Upload } from 'lucide-react';
+import { CalendarClock, CalendarX, Download, Pencil, Plus, Power, RotateCcw, UserPlus, Upload } from 'lucide-react';
 import { PageHeader, Card } from '../../components/Page';
 import { Async } from '../../components/EmptyState';
 import { DataTable } from '../../components/DataTable';
@@ -24,6 +24,8 @@ import { ExitDialog } from './ExitDialog';
 import { ReactivateDialog } from './ReactivateDialog';
 import { AssignShiftDialog } from '../attendance/AssignShiftDialog';
 import { EndShiftDialog } from '../attendance/EndShiftDialog';
+import { empExport } from '../../services/batch53';
+import { downloadBlob } from '../../core/xlsx';
 import './employees.css';
 
 const PAGE_SIZE = 25;
@@ -91,6 +93,20 @@ function EmployeeListFull() {
   const rows = list.data?.items ?? [];
   const canEdit = can('employee.update');
   const [importing, setImporting] = useState(false);
+  const [exporting, setExporting] = useState(false);
+
+  async function doExport() {
+    setExporting(true);
+    const r = await empExport({
+      status: former ? 'INACTIVE' : 'ACTIVE',
+      department_id: dept ? Number(dept) : undefined,
+      branch_id: branch ? Number(branch) : undefined,
+      designation_id: desig ? Number(desig) : undefined,
+    });
+    setExporting(false);
+    if (!r.ok || !r.data) { toast.err(r.message || 'Export failed.'); return; }
+    downloadBlob(r.data.blob, r.data.filename);
+  }
 
   async function createLogin(e: Employee) {
     if (!(await confirm({ title: 'Create login', message: `Create a login for ${e.full_name}?`, confirmText: 'Create login' }))) return;
@@ -101,7 +117,7 @@ function EmployeeListFull() {
   return (
     <div className="emp-page">
       <PageHeader title="Employees" subtitle={list.data ? `${list.data.pagination?.total ?? rows.length} ${former ? 'former' : 'in total'}` : undefined}
-        actions={can('employee.create') || canEdit ? <div className="row-actions">{canEdit && <button className="btn" onClick={() => setImporting(true)}><Upload size={16} /> Import employees</button>}<button className="btn btn-primary" onClick={() => nav('/employees/new')}><Plus size={16} /> Add employee</button></div> : undefined} />
+        actions={can('employee.create') || canEdit ? <div className="row-actions"><button className="btn" disabled={exporting} onClick={() => void doExport()}><Download size={16} /> {exporting ? 'Exporting…' : 'Export Excel'}</button>{canEdit && <button className="btn" onClick={() => setImporting(true)}><Upload size={16} /> Import employees</button>}<button className="btn btn-primary" onClick={() => nav('/employees/new')}><Plus size={16} /> Add employee</button></div> : undefined} />
       <Card flush>
         <FilterBar>
           <SearchBox onSearch={setSearch} placeholder="Search name, code, old staff no. or mobile" />

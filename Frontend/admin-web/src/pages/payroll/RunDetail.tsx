@@ -34,6 +34,7 @@ import { ReasonDialog } from './ReasonDialog';
 import { APPROVAL_HELP } from '../../config/approvalHelp';
 import { StatutoryReturns } from './StatutoryReturns';
 import { JournalCard, VarianceCard } from './RunReports';
+import { usePayslipMode } from './usePayslipMode';
 import './payroll.css';
 
 const FAIL = { ok: false as const, status: 0, message: 'This pay run link is not valid.', data: null, errors: {}, raw: {} };
@@ -49,6 +50,7 @@ export default function RunDetail() {
   const canGenerate = can('payroll.generate'), canFinalize = can('payroll.finalize');
   const d = useApi(() => (runId ? svc.runDetail(runId) : Promise.resolve(FAIL)), [runId]);
   const { download, busyId } = usePayslip();
+  const { mode: orgPayslipMode } = usePayslipMode();
   const [filter, setFilter] = useState<'all' | 'attention' | 'unpaid'>('all');
   const [q, setQ] = useState('');
   const [open, setOpen] = useState<PayrollRecord | null>(null);
@@ -67,6 +69,8 @@ export default function RunDetail() {
   const run: Run | null = d.data;
   const recs = run?.records ?? [];
   const gen = recs.filter((r) => r.generation_status === 'GENERATED');
+  const runPayslipMode = gen.find((r) => r.breakdown?.payslip_mode)?.breakdown?.payslip_mode ?? orgPayslipMode;
+  const runIsSimple = runPayslipMode === 'SIMPLE';
   const errored = recs.filter((r) => r.generation_status === 'ERROR');
   const skipped = recs.filter((r) => r.generation_status === 'SKIPPED');
   const flagged = gen.filter((r) => r.requires_review);
@@ -249,7 +253,7 @@ export default function RunDetail() {
                 { label: 'Download payslip', icon: <Download size={16} />, hidden: (r) => !(status === 'FINALIZED' && r.generation_status === 'GENERATED'), onClick: (r) => { if (busyId !== r.id) void download(r.id); } },
               ]} />
           </Card>
-          {(status === 'GENERATED' || status === 'FINALIZED') && (can('payroll.view_all') || can('payroll.finalize')) && <StatutoryReturns runId={run.id} />}
+          {(status === 'GENERATED' || status === 'FINALIZED') && (can('payroll.view_all') || can('payroll.finalize')) && <StatutoryReturns runId={run.id} isSimple={runIsSimple} />}
           {(status === 'GENERATED' || status === 'FINALIZED') && (can('payroll.view_all') || can('payroll.generate') || can('payroll.finalize')) && <VarianceCard runId={run.id} />}
           {(status === 'GENERATED' || status === 'FINALIZED') && (can('payroll.view_all') || can('payroll.finalize')) && <JournalCard runId={run.id} />}
         </div>}

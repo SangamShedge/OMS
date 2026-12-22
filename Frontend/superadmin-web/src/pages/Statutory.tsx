@@ -232,7 +232,7 @@ function SlabForm({ open, slab, type, states, defaultState, onClose, onSaved }: 
   open: boolean; slab: Slab | null; type: string; states: State[]; defaultState: number | null; onClose: () => void; onSaved: () => void;
 }) {
   const toast = useToast();
-  const blank = { slab_type: type, state: '', income_from: '', income_to: '', mode: 'amount', fixed_amount: '', rate_percentage: '', is_february_override: false, additional_amount: '0', frequency: 'MONTHLY', effective_from: '', effective_to: '', notes: '', gender: '' };
+  const blank = { slab_type: type, state: '', income_from: '', income_to: '', mode: 'amount', fixed_amount: '', rate_percentage: '', employer_amount: '', deduct_in_months: '', is_february_override: false, additional_amount: '0', frequency: 'MONTHLY', effective_from: '', effective_to: '', notes: '', gender: '' };
   const [f, setF] = useState(blank);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [msg, setMsg] = useState('');
@@ -246,6 +246,8 @@ function SlabForm({ open, slab, type, states, defaultState, onClose, onSaved }: 
       setF(slab ? {
         slab_type: slab.slab_type, state: slab.state ? String(slab.state) : '', income_from: slab.income_from, income_to: slab.income_to ?? '',
         mode: slab.rate_percentage != null ? 'rate' : 'amount', fixed_amount: slab.fixed_amount ?? '', rate_percentage: slab.rate_percentage ?? '',
+        employer_amount: String((slab as unknown as Record<string, unknown>).employer_amount ?? ''),
+        deduct_in_months: String((slab as unknown as Record<string, unknown>).deduct_in_months ?? ''),
         is_february_override: slab.is_february_override, additional_amount: slab.additional_amount ?? '0', frequency: slab.frequency,
         effective_from: slab.effective_from, effective_to: slab.effective_to ?? '', notes: slab.notes ?? '', gender: slab.gender ?? '',
       } : { ...blank, slab_type: type, state: defaultState ? String(defaultState) : '', mode: type.startsWith('TDS') ? 'rate' : 'amount', frequency: type.startsWith('TDS') ? 'ANNUAL' : 'MONTHLY' });
@@ -262,6 +264,8 @@ function SlabForm({ open, slab, type, states, defaultState, onClose, onSaved }: 
       is_february_override: f.is_february_override, additional_amount: f.is_february_override ? f.additional_amount || '0' : '0',
       frequency: f.frequency, effective_from: f.effective_from, effective_to: f.effective_to || null, notes: f.notes || null,
       ...(f.slab_type === 'PT' ? { gender: f.gender } : {}),
+      ...(f.slab_type === 'LWF' || f.slab_type === 'PT' ? { deduct_in_months: f.deduct_in_months.trim() || null } : {}),
+      ...(f.slab_type === 'LWF' ? { employer_amount: f.employer_amount.trim() || null } : {}),
     };
     const r = slab ? await api.slabUpdate(slab.id, body) : await api.slabCreate(body);
     setBusy(false);
@@ -319,6 +323,16 @@ function SlabForm({ open, slab, type, states, defaultState, onClose, onSaved }: 
             {FREQUENCIES.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
           </select>
         </Field>
+        {(f.slab_type === 'LWF' || f.slab_type === 'PT') && (
+          <Field label="Deduct In Months" error={e('deduct_in_months')} hint="Comma-separated month numbers, e.g. 6,12">
+            <input className="input" value={f.deduct_in_months} onChange={(ev) => set('deduct_in_months', ev.target.value)} placeholder="6,12" />
+          </Field>
+        )}
+        {f.slab_type === 'LWF' && (
+          <Field label="Employer Amount (LWF)" error={e('employer_amount')}>
+            <div className="input-group"><input className="input" type="number" min={0} step="0.01" value={f.employer_amount} onChange={(ev) => set('employer_amount', ev.target.value)} /><span className="addon">₹</span></div>
+          </Field>
+        )}
         <div className="field">
           <label>February</label>
           <div className="row" style={{ height: 38 }}>

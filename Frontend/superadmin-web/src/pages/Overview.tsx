@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlarmClock, ArrowRight, Building2, CircleCheck, DatabaseBackup, Gauge, Inbox, LifeBuoy, MapPinned, Star, Timer, UserX, Users } from 'lucide-react';
+import { AlarmClock, ArrowRight, Building2, CircleCheck, CreditCard, DatabaseBackup, Gauge, Inbox, LifeBuoy, MapPinned, Star, Timer, UserX, Users } from 'lucide-react';
 import { useAuth } from '../core/auth';
 import { ago, fmtDate, fmtNum, fullName } from '../core/format';
 import { Avatar, Badge, Card, Empty, Loading, PageHead, Stat } from '../components/ui';
 import { PRIORITIES, TICKET_STATUS } from '../config/labels';
 import * as api from '../services/api';
-import type { Backup, Organization, PincodeStatus, SupportSummary, User } from '../services/models';
+import type { Backup, Organization, PincodeStatus, SubDashboard, SupportSummary, User } from '../services/models';
 
 export default function Overview() {
   const { profile } = useAuth();
@@ -16,6 +16,7 @@ export default function Overview() {
   const [pin, setPin] = useState<PincodeStatus | null>(null);
   const [backups, setBackups] = useState<Backup[] | null>(null);
   const [requests, setRequests] = useState(0);
+  const [subDash, setSubDash] = useState<SubDashboard | null>(null);
 
   useEffect(() => {
     api.orgList('ACTIVE').then((r) => setOrgs(r.data ?? []));
@@ -24,6 +25,7 @@ export default function Overview() {
     api.supportSummary().then((r) => r.ok && setSum(r.data));
     api.pincodeStatus().then((r) => r.ok && setPin(r.data));
     api.backupList().then((r) => setBackups(r.data?.backups ?? []));
+    api.subDashboard().then((r) => r.ok && setSubDash(r.data));
   }, []);
 
   const hour = new Date().getHours();
@@ -116,6 +118,15 @@ export default function Overview() {
                 <div><dt>Post Offices</dt><dd>{fmtNum(pin.offices)}</dd></div>
                 <div><dt>States</dt><dd>{pin.by_state.length}</dd></div>
                 <div><dt>Imported</dt><dd>{fmtDate(pin.imported_at)}</dd></div>
+              </dl>
+            )}
+          </Card>
+          <Card title="Plans & Subscriptions" icon={<CreditCard />} actions={<Link className="btn sm ghost" to="/company-plans">Manage<ArrowRight /></Link>}>
+            {!subDash ? <div className="cell-sub">No subscription data yet.</div> : (
+              <dl className="dl">
+                {Object.entries(subDash.by_status ?? {}).map(([k, v]) => <div key={k}><dt>{k.replace('_', ' ')}</dt><dd>{fmtNum(v)}</dd></div>)}
+                <div><dt>Trials Ending</dt><dd>{Array.isArray(subDash.trials_ending) ? subDash.trials_ending.length : fmtNum(subDash.trials_ending ?? 0)}</dd></div>
+                <div><dt>Over Limits</dt><dd>{Array.isArray(subDash.over_limits) ? subDash.over_limits.length : fmtNum(subDash.over_limits ?? 0)}</dd></div>
               </dl>
             )}
           </Card>

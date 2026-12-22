@@ -1,29 +1,28 @@
 import { useMemo, useState } from 'react';
-import { CircleAlert, Eye, EyeOff, Pencil, Plus, Search, UserMinus, UserPlus, Users as UsersIcon } from 'lucide-react';
+import { CircleAlert, Eye, EyeOff, Pencil, Plus, RotateCcw, Search, UserMinus, UserPlus, Users as UsersIcon } from 'lucide-react';
 import { fmtDate, fullName } from '../core/format';
 import { useLoad } from '../core/useLoad';
 import { useToast } from '../components/toast';
 import { Avatar, Badge, Card, Confirm, Empty, Field, Loading, Modal, PageHead, Pager, PhotoPick, Spinner, Switch, usePaged } from '../components/ui';
 import * as api from '../services/api';
-import type { Role, User } from '../services/models';
+import type { Role, User, UserLookupResult } from '../services/models';
 
 export default function Users() {
   const toast = useToast();
-  const users = useLoad(api.userList);
-  const roles = useLoad(api.roleList);
+  const [status, setStatus] = useState<'ACTIVE' | 'INACTIVE' | 'ALL'>('ACTIVE');
   const [q, setQ] = useState('');
   const [role, setRole] = useState<number | 0>(0);
+  const users = useLoad(() => api.userList({ status, ...(q.trim() ? { search: q.trim() } : {}) }), [status, q]);
+  const roles = useLoad(api.roleList);
   const [edit, setEdit] = useState<User | 'new' | null>(null);
   const [drop, setDrop] = useState<User | null>(null);
+  const [react, setReact] = useState<User | null>(null);
+  const [reactReason, setReactReason] = useState('');
+  const [lookupOpen, setLookupOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const all = users.data ?? [];
-  const rows = useMemo(() => {
-    const s = q.trim().toLowerCase();
-    return all
-      .filter((u) => !role || u.role === role)
-      .filter((u) => !s || [fullName(u), u.username, u.email, u.mobile].some((v) => (v || '').toLowerCase().includes(s)));
-  }, [all, q, role]);
+  const rows = useMemo(() => all.filter((u) => !role || u.role === role), [all, role]);
   const paged = usePaged(rows, 25);
   const roleCount = (id: number) => all.filter((u) => u.role === id).length;
 
@@ -36,15 +35,32 @@ export default function Users() {
     if (r.ok) { setDrop(null); users.reload(); }
   };
 
+  const reactivate = async () => {
+    if (!react) return;
+    setBusy(true);
+    const r = await api.userReactivate(react.id, reactReason.trim() || undefined);
+    setBusy(false);
+    toast(r.ok, r.message || (r.ok ? 'User reactivated.' : 'Failed.'));
+    if (r.ok) { setReact(null); setReactReason(''); users.reload(); }
+  };
+
   return (
     <>
-      <PageHead icon={<UsersIcon />} title="Users" sub={`${all.length} active accounts across the platform`}
-        actions={<button className="btn primary" onClick={() => setEdit('new')}><Plus />New User</button>} />
+      <PageHead icon={<UsersIcon />} title="Users" sub={`${all.length} ${status === 'ALL' ? '' : status.toLowerCase() + ' '}accounts across the platform`}
+        actions={<>
+          <button className="btn" onClick={() => setLookupOpen(true)}><Search />Find a Login</button>
+          <button className="btn primary" onClick={() => setEdit('new')}><Plus />New User</button>
+        </>} />
       <Card body={false}>
         <div className="toolbar">
           <div className="input-wrap"><Search /><input className="input" placeholder="Search Users" value={q} onChange={(e) => setQ(e.target.value)} /></div>
           <div className="chips">
-            <button className={`chip ${!role ? 'on' : ''}`} onClick={() => setRole(0)}>All <span className="n">{all.length}</span></button>
+            {(['ACTIVE', 'INACTIVE', 'ALL'] as const).map((s) => (
+              <button key={s} className={`chip ${status === s ? 'on' : ''}`} onClick={() => setStatus(s)}>{s === 'ACTIVE' ? 'Active' : s === 'INACTIVE' ? 'Inactive' : 'All'}</button>
+            ))}
+          </div>
+          <div className="chips">
+            <button className={`chip ${!role ? 'on' : ''}`} onClick={() => setRole(0)}>All Roles <span className="n">{all.length}</span></button>
             {(roles.data ?? []).map((r) => (
               <button key={r.id} className={`chip ${role === r.id ? 'on' : ''}`} onClick={() => setRole(r.id)}>{r.name} <span className="n">{roleCount(r.id)}</span></button>
             ))}
@@ -56,7 +72,7 @@ export default function Users() {
           <>
             <div className="table-wrap">
               <table className="table">
-                <thead><tr><th>User</th><th>Email</th><th>Mobile</th><th>Role</th><th>Joined</th><th /></tr></thead>
+                <thead><tr><th>User</th><th>Email</th><th>Mobile</th><th>Role</th><th>Status</th><th>Joined</th><th /></tr></thead>
                 <tbody>
                   {paged.slice.map((u) => (
                     <tr key={u.id}>
@@ -69,10 +85,13 @@ export default function Users() {
                       <td>{u.email}</td>
                       <td className="nowrap">{u.mobile}</td>
                       <td>{u.role_details ? <Badge tone={roleTone(u.role_details.name)}>{u.role_details.name}</Badge> : <span className="muted">–</span>}</td>
+                      <td>{u.is_active ? <Badge tone="green">Active</Badge> : <Badge tone="red">Inactive</Badge>}</td>
                       <td className="nowrap muted">{fmtDate(u.date_joined || u.created_at)}</td>
                       <td className="act">
                         <button className="icon-btn" title="Edit" onClick={() => setEdit(u)}><Pencil /></button>
-                        <button className="icon-btn danger" title="Deactivate" onClick={() => setDrop(u)}><UserMinus /></button>
+                        {u.is_active
+                          ? <button className="icon-btn danger" title="Deactivate" onClick={() => setDrop(u)}><UserMinus /></button>
+                          : <button className="icon-btn" title="Reactivate" onClick={() => { setReactReason(''); setReact(u); }}><RotateCcw /></button>}
                       </td>
                     </tr>
                   ))}
@@ -86,8 +105,96 @@ export default function Users() {
       <UserForm open={edit !== null} user={edit === 'new' ? null : edit} roles={roles.data ?? []} onClose={() => setEdit(null)} onSaved={() => users.reload()} />
       <Confirm open={!!drop} onClose={() => setDrop(null)} onConfirm={deactivate} busy={busy} icon={<UserMinus />}
         title="Deactivate User" confirmLabel="Deactivate"
-        text={<>“{drop && fullName(drop)}” will no longer be able to sign in.</>} />
+        text={<>The person is signed out everywhere and cannot sign in until reactivated. ({drop && fullName(drop)})</>} />
+      <Modal open={!!react} onClose={() => setReact(null)} title="Reactivate User" icon={<RotateCcw />}
+        footer={<><button className="btn" onClick={() => setReact(null)}>Cancel</button><button className="btn primary" disabled={busy} onClick={reactivate}>{busy && <Spinner />}Reactivate</button></>}>
+        <div className="stack" style={{ gap: 12 }}>
+          <div className="cell-sub">Restore sign-in access for <b>{react && fullName(react)}</b>.</div>
+          <Field label="Reason (optional)"><input className="input" value={reactReason} onChange={(e) => setReactReason(e.target.value)} placeholder="Optional note" /></Field>
+        </div>
+      </Modal>
+      <LookupModal open={lookupOpen} onClose={() => setLookupOpen(false)} />
     </>
+  );
+}
+
+function LookupModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [kind, setKind] = useState<'email' | 'mobile' | 'username'>('email');
+  const [val, setVal] = useState('');
+  const [res, setRes] = useState<UserLookupResult | null>(null);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const search = async () => {
+    const v = val.trim();
+    if (!v) return;
+    setBusy(true); setErr(''); setRes(null);
+    const r = await api.userLookup({ [kind]: v });
+    setBusy(false);
+    if (!r.ok) { setErr(r.message || 'Not found.'); return; }
+    setRes(r.data);
+  };
+  const companies = res?.companies ?? res?.organizations ?? [];
+  const u = res?.user ?? res;
+
+  return (
+    <Modal open={open} onClose={onClose} title="Find a Login" icon={<Search />} wide
+      footer={<button className="btn" onClick={onClose}>Close</button>}>
+      <div className="stack" style={{ gap: 14 }}>
+        <div className="row wrap">
+          <div className="chips">
+            {(['email', 'mobile', 'username'] as const).map((k) => (
+              <button key={k} className={`chip ${kind === k ? 'on' : ''}`} onClick={() => setKind(k)}>{k[0].toUpperCase() + k.slice(1)}</button>
+            ))}
+          </div>
+          <input className="input" style={{ flex: 1, minWidth: 200 }} placeholder={`Enter ${kind}`} value={val} onChange={(e) => setVal(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void search()} />
+          <button className="btn primary" disabled={busy || !val.trim()} onClick={search}>{busy && <Spinner />}Find</button>
+        </div>
+        {err && <div className="alert bad"><CircleAlert />{err}</div>}
+        {res && (
+          <div className="stack" style={{ gap: 12 }}>
+            <dl className="dl">
+              <div><dt>Username</dt><dd className="mono">{u?.username || '–'}</dd></div>
+              <div><dt>Email</dt><dd>{u?.email || '–'}</dd></div>
+              <div><dt>Mobile</dt><dd>{u?.mobile || '–'}</dd></div>
+              <div><dt>Status</dt><dd>{u?.is_active === false ? <Badge tone="red">Inactive</Badge> : <Badge tone="green">Active</Badge>}</dd></div>
+            </dl>
+            <div>
+              <div className="section-title">Companies ({companies.length})</div>
+              {companies.length === 0 ? <div className="cell-sub">No company memberships.</div> : (
+                <div className="table-wrap"><table className="table">
+                  <thead><tr><th>Company</th><th>Role</th><th>Owner</th><th>Status</th></tr></thead>
+                  <tbody>{companies.map((c, i) => (
+                    <tr key={c.organization_id ?? c.id ?? i}>
+                      <td>{c.name || c.organization_name || '–'}</td>
+                      <td>{c.role || '–'}</td>
+                      <td>{c.is_owner ? <Badge tone="amber">Owner</Badge> : 'No'}</td>
+                      <td>{c.status || '–'}</td>
+                    </tr>
+                  ))}</tbody>
+                </table></div>
+              )}
+            </div>
+            {(res.employees?.length ?? 0) > 0 && (
+              <div>
+                <div className="section-title">Employee Records ({res.employees!.length})</div>
+                <div className="table-wrap"><table className="table">
+                  <thead><tr><th>Code</th><th>Name</th><th>Company</th><th>Status</th></tr></thead>
+                  <tbody>{res.employees!.map((e, i) => (
+                    <tr key={e.id ?? i}>
+                      <td className="mono">{e.employee_code || '–'}</td>
+                      <td>{e.name || '–'}</td>
+                      <td>{e.organization_name || '–'}</td>
+                      <td>{e.employment_status || '–'}</td>
+                    </tr>
+                  ))}</tbody>
+                </table></div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </Modal>
   );
 }
 

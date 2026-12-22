@@ -14,6 +14,8 @@ import { fieldErrors } from '../../core/helpers';
 import type { FieldErrors } from '../../models/common';
 import * as svc from '../../services/payroll';
 import * as loc from '../../services/location';
+import type { PayslipMode } from '../../models/payroll';
+import { setCachedPayslipMode, usePayslipMode } from './usePayslipMode';
 import './payroll.css';
 import { SaveBar, useUnsaved } from '../../components/SaveBar';
 
@@ -39,6 +41,9 @@ function rulesErrors(f: F): FieldErrors {
 export default function PayrollSettings() {
   const { canAny } = useAuth();
   const acct = canAny(['payroll.finalize', 'settings.manage']);
+  const { mode: cachedMode } = usePayslipMode();
+  const [payslipMode, setPayslipMode] = useState<PayslipMode | null>(cachedMode);
+  useEffect(() => { if (cachedMode && !payslipMode) setPayslipMode(cachedMode); }, [cachedMode, payslipMode]);
   const [tab, setTab] = useState('rules');
   // Both tabs stay mounted once opened, so switching tabs never throws away unsaved changes.
   const [seen, setSeen] = useState<string[]>(['rules']);
@@ -51,15 +56,16 @@ export default function PayrollSettings() {
       <PageHeader title="Payroll settings" subtitle="Set these once. They decide how every payslip is calculated." />
       <Tabs tabs={[{ id: 'rules', label: label('rules', 'Pay rules') }, { id: 'statutory', label: label('statutory', 'PF, ESI, PT & other deductions') }, ...(acct ? [{ id: 'accounting', label: label('accounting', 'Accounting ledgers') }] : [])]} active={tab} onChange={open} />
       <div style={{ marginTop: 16 }}>
-        <div hidden={tab !== 'rules'}><Rules onDirty={mark('rules')} /></div>
+        <div hidden={tab !== 'rules'}><Rules onDirty={mark('rules')} onModeChange={setPayslipMode} /></div>
         {acct && seen.includes('accounting') && <div hidden={tab !== 'accounting'}><Accounting onDirty={mark('accounting')} /></div>}
-        {seen.includes('statutory') && <div hidden={tab !== 'statutory'}><Statutory onDirty={mark('statutory')} /></div>}
+        {seen.includes('statutory') && <div hidden={tab !== 'statutory'}><Statutory onDirty={mark('statutory')} isSimple={payslipMode === 'SIMPLE'} /></div>}
       </div>
     </div>
   );
 }
 
-function Rules({ onDirty }: { onDirty: (dirty: boolean) => void }) {
+function Rules({ onDirty, onModeChange }: { onDirty: (dirty: boolean) => void; onModeChange: (mode: PayslipMode) => void }) {
+  const { org } = useAuth();
   const toast = useToast();
   const d = useApi(() => svc.settingsGet(), []);
   const [f, setF] = useState<F>({});
@@ -71,8 +77,13 @@ function Rules({ onDirty }: { onDirty: (dirty: boolean) => void }) {
     if (!d.data) return;
     const next: F = Object.fromEntries(Object.entries(d.data).map(([k, v]) => [k, typeof v === 'boolean' ? v : String(v ?? '')]));
     setF(next); saved.reset(next);
+    setCachedPayslipMode(org?.id, d.data.payslip_mode);
+    onModeChange(d.data.payslip_mode);
   }, [d.data]); // eslint-disable-line react-hooks/exhaustive-deps
-  const set = (k: string) => (v: string | boolean) => setF((x) => ({ ...x, [k]: v }));
+  const set = (k: string) => (v: string | boolean) => {
+    setF((x) => ({ ...x, [k]: v }));
+    if (k === 'payslip_mode' && (v === 'SIMPLE' || v === 'FULL')) onModeChange(v);
+  };
   const s = (k: string) => String(f[k] ?? '');
 
   async function save() {
@@ -83,7 +94,13 @@ function Rules({ onDirty }: { onDirty: (dirty: boolean) => void }) {
     Object.entries(f).forEach(([k, v]) => { if (['currency', 'comp_off_enabled', 'updated_at'].includes(k)) return; body[k] = NUM.includes(k) && k.endsWith('_day') ? Number(v) : v; });
     const r = await svc.settingsSave(body);
     setBusy(false); toast.result(r);
-    if (r.ok) d.reload(); else setErrs(fieldErrors(r));
+    if (r.ok) {
+      if (f.payslip_mode === 'SIMPLE' || f.payslip_mode === 'FULL') {
+        setCachedPayslipMode(org?.id, f.payslip_mode);
+        onModeChange(f.payslip_mode);
+      }
+      d.reload();
+    } else setErrs(fieldErrors(r));
   }
 
   return (
@@ -118,7 +135,7 @@ function Rules({ onDirty }: { onDirty: (dirty: boolean) => void }) {
               info="What payroll does when a working day has no attendance record at all. Whatever you choose, the payslip is flagged for review so nothing is paid unchecked." />
             <SelectField label="Payslip style" allowEmpty={false} value={s('payslip_mode')} onChange={set('payslip_mode')} error={errs.payslip_mode}
               options={[{ value: 'FULL', label: 'Full (every component, with PF / ESI / PT / LWF)' }, { value: 'SIMPLE', label: 'Simple (one gross amount)' }]}
-              info="Full lists each salary component and calculates the statutory deductions you enabled. Simple shows a single gross amount and does NOT calculate PF, ESI, PT or LWF. Income tax (TDS) still works in both styles." />
+              info="SIMPLE = gross, loss of pay, overtime and adjustments only; PF / ESI / PT / LWF / VPF are NOT deducted. FULL = every component + PF / ESI / PT / LWF / VPF as set in statutory settings. Income tax (TDS) still works in both styles." />
           </div>
           {f.payslip_mode === 'SIMPLE' && <Banner kind="warn">With the Simple style, PF, ESI, Professional Tax and LWF are not calculated even if they are enabled under the statutory tab.</Banner>}
           <div className="form-3" style={{ marginTop: 12 }}>
@@ -212,7 +229,7 @@ function Rules({ onDirty }: { onDirty: (dirty: boolean) => void }) {
   );
 }
 
-function Statutory({ onDirty }: { onDirty: (dirty: boolean) => void }) {
+function Statutory({ onDirty, isSimple }: { onDirty: (dirty: boolean) => void; isSimple: boolean }) {
   const toast = useToast();
   const d = useApi(() => svc.statutoryGet(), []);
   const states = useApi(() => loc.states(), []);
@@ -249,39 +266,40 @@ function Statutory({ onDirty }: { onDirty: (dirty: boolean) => void }) {
         <Guide title="What this page is for">
           Switch on only the deductions your company is registered for. The percentages and slabs themselves are maintained centrally, so you only tell payroll <i>which</i> deductions apply and add your registration details. These deductions appear on payslips only when the payslip style is <b>Full</b>.
         </Guide>
+        {isSimple && <Banner kind="warn">PF, ESI, Professional Tax and LWF settings are disabled in <b>Simple</b> payslip mode because they are not calculated. Switch Payslip style to <b>Full</b> under Pay rules to edit them. Income tax (TDS) still works in both modes.</Banner>}
         <Card>
-          <Toggle label="Provident Fund (PF)" checked={f.is_pf_applicable === true} onChange={set('is_pf_applicable')} hint="Employee and employer PF contributions."
+          <Toggle label="Provident Fund (PF)" checked={f.is_pf_applicable === true} onChange={set('is_pf_applicable')} disabled={isSimple} hint="Employee and employer PF contributions."
             info="Deducts the employee's PF share and tracks the employer's share, based on components marked PF-eligible." />
           {f.is_pf_applicable === true && (<>
             <div className="form-3" style={{ marginTop: 12 }}>
-              <TextField label="PF establishment code" value={s('pf_establishment_code')} onChange={set('pf_establishment_code')} error={errs.pf_establishment_code} />
-              <TextField label="Name on PF records" value={s('pf_org_name')} onChange={set('pf_org_name')} error={errs.pf_org_name} />
-              <SelectField label="Contribution type" allowEmpty={false} value={s('pf_contribution_type')} onChange={set('pf_contribution_type')} error={errs.pf_contribution_type}
+              <TextField label="PF establishment code" value={s('pf_establishment_code')} onChange={set('pf_establishment_code')} error={errs.pf_establishment_code} disabled={isSimple} />
+              <TextField label="Name on PF records" value={s('pf_org_name')} onChange={set('pf_org_name')} error={errs.pf_org_name} disabled={isSimple} />
+              <SelectField label="Contribution type" allowEmpty={false} value={s('pf_contribution_type')} onChange={set('pf_contribution_type')} error={errs.pf_contribution_type} disabled={isSimple}
                 options={[{ value: 'STATUTORY', label: 'Statutory (standard rate)' }, { value: 'VPF', label: 'Voluntary PF (VPF)' }, { value: 'COMPANY_SPECIFIC', label: 'Company specific' }]}
                 info="Statutory uses the government rate. VPF lets employees contribute more voluntarily (set each employee's Voluntary PF % on their profile). Company specific uses PF rates made just for your company." />
             </div>
-            {s('pf_contribution_type') === 'COMPANY_SPECIFIC' && d.data?.pf_rate_info?.company_rate_configs === 0 && <Banner kind="warn">Your company's own PF rates are not set yet, so the standard rates are used. Ask your super admin to set them.</Banner>}
-            {s('pf_contribution_type') === 'VPF' && <Banner kind="info">Set each employee's “Voluntary PF %” on the employee's Edit page (Statutory &amp; bank tab). Employees with 0% get no extra deduction.</Banner>}
+            {!isSimple && s('pf_contribution_type') === 'COMPANY_SPECIFIC' && d.data?.pf_rate_info?.company_rate_configs === 0 && <Banner kind="warn">Your company's own PF rates are not set yet, so the standard rates are used. Ask your super admin to set them.</Banner>}
+            {!isSimple && s('pf_contribution_type') === 'VPF' && <Banner kind="info">Set each employee's “Voluntary PF %” on the employee's Edit page (Statutory &amp; bank tab). Employees with 0% get no extra deduction.</Banner>}
             {d.data?.pf_rate_info?.note && <div className="hint small muted" style={{ marginTop: 6 }}>Right now: {d.data.pf_rate_info.note}</div>}
           </>)}
         </Card>
         <Card>
-          <Toggle label="Employee State Insurance (ESI)" checked={f.is_esi_applicable === true} onChange={set('is_esi_applicable')} hint="Applies to employees below the ESI salary limit."
+          <Toggle label="Employee State Insurance (ESI)" checked={f.is_esi_applicable === true} onChange={set('is_esi_applicable')} disabled={isSimple} hint="Applies to employees below the ESI salary limit."
             info="ESI is calculated only for employees whose gross is within the statutory limit. Others are skipped automatically." />
           {f.is_esi_applicable === true && (
             <div className="form-2" style={{ marginTop: 12 }}>
-              <TextField label="ESI employer code" value={s('esi_employer_code')} onChange={set('esi_employer_code')} error={errs.esi_employer_code} />
-              <TextField label="Name on ESI records" value={s('esi_org_name')} onChange={set('esi_org_name')} error={errs.esi_org_name} />
+              <TextField label="ESI employer code" value={s('esi_employer_code')} onChange={set('esi_employer_code')} error={errs.esi_employer_code} disabled={isSimple} />
+              <TextField label="Name on ESI records" value={s('esi_org_name')} onChange={set('esi_org_name')} error={errs.esi_org_name} disabled={isSimple} />
             </div>
           )}
         </Card>
         <Card>
-          <Toggle label="Professional Tax (PT)" checked={f.is_pt_applicable === true} onChange={set('is_pt_applicable')} hint="A state tax taken from salary."
+          <Toggle label="Professional Tax (PT)" checked={f.is_pt_applicable === true} onChange={set('is_pt_applicable')} disabled={isSimple} hint="A state tax taken from salary."
             info="The amount depends on the state's slabs and the employee's salary. You must choose the state." />
           {f.is_pt_applicable === true && (
             <div className="form-2" style={{ marginTop: 12 }}>
-              <SelectField label="PT state" value={s('pt_state')} onChange={set('pt_state')} options={stateOptions} required error={errs.pt_state} />
-              <TextField label="PT registration number" value={s('pt_registration_number')} onChange={set('pt_registration_number')} error={errs.pt_registration_number} />
+              <SelectField label="PT state" value={s('pt_state')} onChange={set('pt_state')} options={stateOptions} required error={errs.pt_state} disabled={isSimple} />
+              <TextField label="PT registration number" value={s('pt_registration_number')} onChange={set('pt_registration_number')} error={errs.pt_registration_number} disabled={isSimple} />
             </div>
           )}
         </Card>
@@ -297,11 +315,11 @@ function Statutory({ onDirty }: { onDirty: (dirty: boolean) => void }) {
           )}
         </Card>
         <Card>
-          <Toggle label="Labour Welfare Fund (LWF)" checked={f.is_lwf_applicable === true} onChange={set('is_lwf_applicable')} hint="A small state contribution by employee and employer." />
+          <Toggle label="Labour Welfare Fund (LWF)" checked={f.is_lwf_applicable === true} onChange={set('is_lwf_applicable')} disabled={isSimple} hint="Maharashtra: employee ₹25 + employer ₹75, deducted in June and December." />
           {f.is_lwf_applicable === true && (
             <div className="form-2" style={{ marginTop: 12 }}>
-              <SelectField label="LWF state" value={s('lwf_state')} onChange={set('lwf_state')} options={stateOptions} required error={errs.lwf_state} />
-              <TextField label="LWF registration number" value={s('lwf_registration_number')} onChange={set('lwf_registration_number')} error={errs.lwf_registration_number} />
+              <SelectField label="LWF state" value={s('lwf_state')} onChange={set('lwf_state')} options={stateOptions} required error={errs.lwf_state} disabled={isSimple} />
+              <TextField label="LWF registration number" value={s('lwf_registration_number')} onChange={set('lwf_registration_number')} error={errs.lwf_registration_number} disabled={isSimple} />
             </div>
           )}
         </Card>

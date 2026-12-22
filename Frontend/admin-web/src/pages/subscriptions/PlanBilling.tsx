@@ -633,10 +633,10 @@ function DataTab() {
             <tbody>{rows.map((e: AnyObj) => (
               <tr key={e.id}>
                 <td>#{e.id}</td>
-                <td><ToneBadge tone={e.status === 'READY' ? 'good' : e.status === 'FAILED' ? 'bad' : 'info'}>{e.status}</ToneBadge></td>
+                <td><ToneBadge tone={e.status === 'DONE' || e.status === 'READY' ? 'good' : e.status === 'FAILED' ? 'bad' : 'info'}>{e.status_label || (e.status === 'DONE' ? 'Ready' : e.status)}</ToneBadge></td>
                 <td className="small muted">{e.size_display || (e.size_bytes ? `${Math.round(e.size_bytes / 1024)} KB` : '—')}</td>
                 <td className="small muted">{e.expires_at ? fmtDate(e.expires_at) : '—'}</td>
-                <td>{e.status === 'READY' && <button className="btn btn-sm" onClick={() => void dl(e.id)}><Download size={14} /> Download ZIP</button>}</td>
+                <td>{(e.status === 'DONE' || e.status === 'READY') && <button className="btn btn-sm" onClick={() => void dl(e.id)}><Download size={14} /> Download ZIP</button>}</td>
               </tr>
             ))}</tbody>
           </table></div>

@@ -161,10 +161,10 @@ function ExportsTab() {
           <tbody>{rows.map((e: AnyObj) => (
             <tr key={e.id}>
               <td className="mono">{e.id}</td>
-              <td><Badge tone={e.status === 'READY' ? 'green' : e.status === 'FAILED' ? 'red' : 'blue'}>{e.status}</Badge></td>
+              <td><Badge tone={e.status === 'DONE' || e.status === 'READY' ? 'green' : e.status === 'FAILED' ? 'red' : 'blue'}>{e.status_label || (e.status === 'DONE' ? 'Ready' : e.status)}</Badge></td>
               <td className="nowrap cell-sub">{e.size_display || (e.size_bytes ? `${Math.round(e.size_bytes / 1024)} KB` : '–')}</td>
               <td className="nowrap cell-sub">{e.expires_at ? fmtDate(e.expires_at) : '–'}</td>
-              <td className="act">{e.status === 'READY' && <button className="btn sm" onClick={() => void dl(e.id)}><Download />Download</button>}</td>
+              <td className="act">{(e.status === 'DONE' || e.status === 'READY') && <button className="btn sm" onClick={() => void dl(e.id)}><Download />Download</button>}</td>
             </tr>
           ))}</tbody>
         </table></div>

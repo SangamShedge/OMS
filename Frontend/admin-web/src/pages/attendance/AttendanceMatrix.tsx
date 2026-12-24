@@ -8,10 +8,14 @@ import type { DateRange } from '../../components/DateRangeBar';
 import type { AttendanceStatus, RegisterCell, RegisterPagination } from '../../models/attendance';
 
 import { useToast } from '../../components/Toast';
+import { useAuth } from '../../core/auth';
 import { downloadBlob } from '../../core/xlsx';
 import { useApi } from '../../core/useApi';
+import { post } from '../../core/http';
+import { EP } from '../../config/api';
 import { attendanceDetail, attendanceRegister, exportAttendanceRegister } from '../../services/attendance';
 import { PunchDetail } from './PunchDetail';
+import './manualAttendance.css';
 
 const badges = {
   PRESENT: { code: 'P', label: 'Present', tone: 'present' },
@@ -36,6 +40,8 @@ export function AttendanceMatrix({ range, scope, employeeId }: {
   employeeId?: number;
 }) {
   const toast = useToast();
+  const { can } = useAuth();
+  const [marking, setMarking] = useState(false);
   const [page, setPage] = useState(1);
   const [expanded, setExpanded] = useState(false);
   useEffect(() => {
@@ -48,7 +54,19 @@ export function AttendanceMatrix({ range, scope, employeeId }: {
   }, [expanded]);
   const [highlighted, setHighlighted] = useState<number | null>(null);
   const [exporting, setExporting] = useState(false);
-  const [selected, setSelected] = useState<{ name: string; date: string; cell?: RegisterCell } | null>(null);
+  const [selected, setSelected] = useState<{ employeeId: number; name: string; date: string; dateKey: string; cell?: RegisterCell } | null>(null);
+
+  async function quickMark(status: 'P' | 'HD' | 'A') {
+    if (!selected || marking) return;
+    setMarking(true);
+    const r = await post(EP.attManualSave, {
+      date: selected.dateKey,
+      rows: [{ employee_id: selected.employeeId, status }],
+    });
+    setMarking(false);
+    toast.result(r);
+    if (r.ok) { setSelected(null); register.retry(); }
+  }
   const filters = { scope, employee_id: employeeId, from_date: range.from_date, to_date: range.to_date };
   const register = useApi(() => attendanceRegister({ ...filters, page, page_size: 50 }),
     [scope, employeeId, range.from_date, range.to_date, page]);
@@ -137,7 +155,7 @@ export function AttendanceMatrix({ range, scope, employeeId }: {
                     return (
                       <td key={day.key}>
                         <button type="button" className={`att-matrix-badge ${badge.tone}`} aria-label={label} title={label}
-                          onClick={() => setSelected({ name: employee.name, date: day.full, cell: record })}>
+                          onClick={() => setSelected({ employeeId: employee.employee_id, name: employee.name, date: day.full, dateKey: day.key, cell: record })}>
                           {badge.code}{record?.day_off && record.status !== record.day_off && <small className="att-matrix-off-note">{badges[record.day_off].code}</small>}
                         </button>
                       </td>
@@ -161,6 +179,25 @@ export function AttendanceMatrix({ range, scope, employeeId }: {
             <span>{selected.date}</span>
             <span>{selected.cell ? (selected.cell.holiday_name || badges[selected.cell.status].label) : 'No attendance record for this date.'}</span>
             {selected.cell?.pay_type && <span className="muted small">{selected.cell.pay_type}</span>}
+            {!selected.cell && can('attendance.correct') && (
+              <div style={{ marginTop: 8, paddingTop: 12, borderTop: '1px solid var(--line, #e2e8f0)' }}>
+                <div className="small muted" style={{ marginBottom: 8 }}>Mark this missing day</div>
+                <div className="att-pills" role="group" aria-label="Quick mark attendance">
+                  {(['P', 'HD', 'A'] as const).map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      disabled={marking}
+                      className={`att-pill active-${st}`}
+                      style={{ opacity: marking ? 0.6 : 1, minWidth: 48 }}
+                      onClick={() => void quickMark(st)}
+                    >
+                      {st === 'P' ? 'Present' : st === 'HD' ? 'Half Day' : 'Absent'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </Modal>
       )}

@@ -18,6 +18,7 @@ const OVERRIDE_KINDS = [
 ] as const;
 
 export default function CompanyPlans() {
+  const [tab, setTab] = useState<'all' | 'no-plan'>('all');
   const [status, setStatus] = useState('ALL');
   const [planId, setPlanId] = useState('');
   const [search, setSearch] = useState('');
@@ -41,7 +42,14 @@ export default function CompanyPlans() {
   return (
     <>
       <PageHead icon={<Building2 />} title="Company Plans" sub="Assign plans, extend trials, mark paid, and manage overrides." />
-      <Card body={false}>
+      <div className="chips mb">
+        <button className={`chip ${tab === 'all' ? 'on' : ''}`} onClick={() => setTab('all')}>All Companies</button>
+        <button className={`chip ${tab === 'no-plan' ? 'on' : ''}`} onClick={() => setTab('no-plan')}>Without a Plan</button>
+      </div>
+      {tab === 'no-plan' ? (
+        <NoPlanTab plans={planRows} onAssigned={() => list.reload()} />
+      ) : (
+        <Card body={false}>
         <div className="toolbar">
           <div className="input-wrap"><Search /><input className="input" placeholder="Search company" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
           <select className="select" style={{ width: 'auto' }} value={planId} onChange={(e) => setPlanId(e.target.value)}>
@@ -75,8 +83,75 @@ export default function CompanyPlans() {
           </table></div>
         )}
       </Card>
+      )}
       <CompanyPlanModal org={openOrg} plans={planRows} modules={moduleList} onClose={() => setOpenOrg(null)} onChanged={() => list.reload()} />
     </>
+  );
+}
+
+function NoPlanTab({ plans, onAssigned }: { plans: { id: number; name: string }[]; onAssigned: () => void }) {
+  const toast = useToast();
+  const [search, setSearch] = useState('');
+  const list = useLoad(() => api.suNoPlanList(search.trim() ? { search: search.trim() } : {}), [search]);
+  const [selected, setSelected] = useState<number[]>([]);
+  const [planId, setPlanId] = useState('');
+  const [start, setStart] = useState<'TRIAL' | 'ACTIVE' | 'UNPAID'>('TRIAL');
+  const [trialDays, setTrialDays] = useState('14');
+  const [busy, setBusy] = useState(false);
+
+  const rows = Array.isArray(list.data) ? list.data : [];
+  const toggle = (id: number) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+
+  const bulkAssign = async () => {
+    if (!selected.length || !planId) return;
+    setBusy(true);
+    const r = await api.suNoPlanAssign({
+      organization_ids: selected,
+      plan_id: Number(planId),
+      start,
+      ...(start === 'TRIAL' ? { trial_days: Number(trialDays) || 14 } : {}),
+    });
+    setBusy(false);
+    toast(r.ok, r.message || (r.ok ? 'Plans assigned.' : 'Failed.'));
+    if (r.ok) { setSelected([]); list.reload(); onAssigned(); }
+  };
+
+  return (
+    <Card body={false}>
+      <div className="toolbar">
+        <div className="input-wrap"><Search /><input className="input" placeholder="Search company" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
+        <select className="select" style={{ width: 'auto' }} value={planId} onChange={(e) => setPlanId(e.target.value)}>
+          <option value="">Choose plan…</option>
+          {plans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+        </select>
+        <select className="select" style={{ width: 'auto' }} value={start} onChange={(e) => setStart(e.target.value as 'TRIAL' | 'ACTIVE' | 'UNPAID')}>
+          <option value="TRIAL">Start Trial</option>
+          <option value="ACTIVE">Start Active</option>
+          <option value="UNPAID">Start Unpaid</option>
+        </select>
+        {start === 'TRIAL' && <input className="input" style={{ width: 90 }} type="number" value={trialDays} onChange={(e) => setTrialDays(e.target.value)} placeholder="Days" />}
+        <button className="btn primary" disabled={busy || !selected.length || !planId} onClick={() => void bulkAssign()}>
+          {busy && <Spinner />}Assign ({selected.length})
+        </button>
+      </div>
+      {list.loading && !list.data ? <Loading /> : rows.length === 0 ? (
+        <Empty icon={<Building2 />} title="All Companies Have a Plan" />
+      ) : (
+        <div className="table-wrap"><table className="table">
+          <thead><tr><th /><th >Company</th><th>Code</th></tr></thead>
+          <tbody>{rows.map((r: Record<string, any>) => {
+            const id = r.organization_id ?? r.id;
+            return (
+              <tr key={id}>
+                <td><input type="checkbox" checked={selected.includes(id)} onChange={() => toggle(id)} /></td>
+                <td><b>{r.organization_name || r.name}</b></td>
+                <td className="mono cell-sub">{r.organization_code || '–'}</td>
+              </tr>
+            );
+          })}</tbody>
+        </table></div>
+      )}
+    </Card>
   );
 }
 

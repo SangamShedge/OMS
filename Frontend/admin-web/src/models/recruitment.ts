@@ -16,6 +16,10 @@ export interface ApplicantRow {
   designation: Ref | null; position_title: string | null; department: Ref | null; branch: Ref | null;
   source: string; applied_on: string; total_experience_years: string | null; expected_ctc: string | null;
   stage: Stage; status: AStatus; assigned_to: EmpRef | null; joining_date: string | null; employee: number | null; created_at: string;
+  /** batch 60 */
+  job_opening?: { id: number; title: string } | null;
+  applied_via_link?: boolean;
+  referrer?: { id: number; employee_code: string; name: string } | null;
 }
 export interface ApplicantSummary { total: number; by_stage: Partial<Record<Stage, number>>; by_status: Partial<Record<AStatus, number>> }
 
@@ -28,6 +32,8 @@ export interface Applicant extends ApplicantRow {
   current_company: string | null; current_designation: string | null; current_ctc: string | null; notice_period_days: number | null; skills: string | null;
   education: Education[]; experience: Experience[]; remarks: string | null;
   reports_to: EmpRef | null; access_role: Ref | null; onboarding_data: Record<string, string>; converted_at: string | null; updated_at: string;
+  /** batch 60: online application answers */
+  answers?: Record<string, { question: string; answer: string }> | null;
 }
 export interface ApplicantDoc { id: number; document_type: string; title: string; file: string; created_at: string }
 export type InterviewResult = 'SCHEDULED' | 'PASSED' | 'FAILED' | 'ON_HOLD' | 'NO_SHOW' | 'CANCELLED';

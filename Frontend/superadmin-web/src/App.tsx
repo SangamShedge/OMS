@@ -25,6 +25,7 @@ import Leads from './pages/Leads';
 import LegalAndData from './pages/LegalAndData';
 import SecuritySettings from './pages/SecuritySettings';
 import PlatformHealth from './pages/PlatformHealth';
+import Notifications from './pages/Notifications';
 
 export default function App() {
   const { ready, profile } = useAuth();
@@ -62,6 +63,7 @@ export default function App() {
         <Route path="backups" element={<Backups />} />
         <Route path="storage" element={<Storage />} />
         <Route path="setup" element={<PlatformSetup />} />
+        <Route path="notifications" element={<Notifications />} />
         <Route path="profile" element={<ProfilePage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

@@ -29,6 +29,7 @@ function toForm(s: Settings): F {
   f.shift_swap_requires_approval = s.shift_swap_requires_approval ?? true;
   f.punch_reminders_enabled = s.punch_reminders_enabled ?? true;
   f.shift_swap_peer_scope = s.shift_swap_peer_scope ?? 'BRANCH_DEPARTMENT';
+  f.attendance_mode = s.attendance_mode ?? 'PUNCH';
   return f;
 }
 
@@ -75,12 +76,24 @@ export default function AttendanceSettings() {
       <Async loading={q.loading} error={q.error} hasData={!!q.data} onRetry={q.retry}>
         {f && (
           <div className="stack">
-            <Banner>These settings control the employee mobile app: if selfie or location is required, every punch without it is rejected.</Banner>
+            <Banner>These settings control how attendance is recorded for your organization.</Banner>
+            <Card>
+              <h3>Attendance mode</h3>
+              <div className="form-2" style={{ marginTop: 12 }}>
+                <SelectField label="How attendance is recorded" allowEmpty={false} value={String(f.attendance_mode ?? 'PUNCH')} onChange={set('attendance_mode')} error={errs.attendance_mode}
+                  options={[
+                    { value: 'PUNCH', label: 'Punch only (mobile app / kiosk)' },
+                    { value: 'MANUAL', label: 'Manual entry only (HR marks attendance)' },
+                    { value: 'BOTH', label: 'Both (punch + manual entry)' },
+                  ]}
+                  info="Punch only: employees punch in/out on the app or kiosk. Manual only: punching is refused and HR marks attendance from Mark attendance. Both: employees can punch and HR can also mark days manually." />
+              </div>
+            </Card>
             <Card>
               <h3>Selfie and location</h3>
               <div className="stack" style={{ marginTop: 12 }}>
-                <Toggle label="Selfie required" hint="Every punch must include a selfie. Face match is checked against the employee's photo." checked={!!f.photo_required} onChange={set('photo_required')} />
-                <Toggle label="Location required" hint="Every punch must include GPS. Remote employees (set on the employee) skip the distance check." checked={!!f.location_required} onChange={set('location_required')} />
+                <Toggle label="Selfie required" hint="Off = not checked; a photo sent is still saved." checked={!!f.photo_required} onChange={set('photo_required')} />
+                <Toggle label="Location required" hint="Off = not checked; a location sent is still saved." checked={!!f.location_required} onChange={set('location_required')} />
                 <div className="form-3">
                   {num('allowed_radius_meters', 'Allowed distance (metres)', 'From the office. Branches can set their own.')}
                   {num('max_gps_accuracy_meters', 'Max GPS error (metres)', 'Punches with a worse GPS fix are rejected.')}

@@ -153,6 +153,7 @@ export const legalAccept = (kinds?: string[]) => post(EP.legalAccept, kinds ? { 
 export const dataExportRequest = () => post(EP.dataExportReq, {});
 export const dataExportList = () => post<Record<string, unknown>[]>(EP.dataExportList, {});
 export const dataExportDownload = (export_id: number) => postBlob(EP.dataExportDl, { export_id }, `company_data_${export_id}.zip`);
+export const dataExportDelete = (export_id: number) => post(EP.dataExportDel, { export_id });
 
 /** Loads Razorpay Checkout script once and opens the modal. */
 export function openRazorpayCheckout(

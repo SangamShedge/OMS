@@ -26,14 +26,18 @@ export default function ApplicantList() {
   const { can } = useAuth();
   const [sp, setSp] = useSearchParams();
   const stage = sp.get('stage') ?? '', status = sp.get('status') ?? '', source = sp.get('source') ?? '', dept = sp.get('dept') ?? '';
-  const mine = sp.get('mine') === '1';
+  const openingId = sp.get('job_opening_id') ?? '', referredById = sp.get('referred_by_id') ?? '';
+  const mine = sp.get('mine') === '1', viaLink = sp.get('applied_via_link') === '1';
   const [search, setSearch] = useState('');
   const set = (k: string, v: string) => { const n = new URLSearchParams(sp); if (v) n.set(k, v); else n.delete(k); setSp(n, { replace: true }); };
   const refs = useRefs();
   const list = useApi(() => svc.applicantList({
     search: search || undefined, stage: stage || undefined, status: status || undefined, source: source || undefined,
     department_id: dept ? Number(dept) : undefined, assigned_to_me: mine || undefined,
-  }), [search, stage, status, source, dept, mine]);
+    job_opening_id: openingId ? Number(openingId) : undefined,
+    referred_by_id: referredById ? Number(referredById) : undefined,
+    applied_via_link: viaLink || undefined,
+  }), [search, stage, status, source, dept, mine, openingId, referredById, viaLink]);
   const [move, setMove] = useState<{ id: number; name: string; to: AStatus; label: string; danger?: boolean } | null>(null);
   const sum = list.raw.summary as { total: number } | undefined;
   const rows = useMemo(() => list.data ?? [], [list.data]);
@@ -51,14 +55,15 @@ export default function ApplicantList() {
           <FilterSelect value={dept} onChange={(v) => set('dept', v)} placeholder="Any department" options={refs.departments} />
           <FilterSelect value={source} onChange={(v) => set('source', v)} placeholder="Any source" options={SOURCES.map((s) => ({ value: s, label: pretty(s) }))} />
           <CheckField label="Assigned to me" checked={mine} onChange={(v) => set('mine', v ? '1' : '')} />
+          <CheckField label="Via link" checked={viaLink} onChange={(v) => set('applied_via_link', v ? '1' : '')} />
         </FilterBar>
         <Async loading={list.loading} error={list.error} hasData={!!list.data} onRetry={list.retry}><CapNote raw={list.raw} what="applicants" />
           <DataTable rows={rows} rowKey={(a) => a.id} onRowClick={open}
             emptyTitle="No applicants found" emptyHint={can('applicant.create') ? 'Add the first applicant, or clear the filters.' : 'Try clearing the filters.'}
             emptyAction={can('applicant.create') ? { label: 'Add applicant', onClick: () => nav('/recruitment/applicants/new') } : undefined}
             columns={[
-              { header: 'Applicant', render: (a) => <div><b>{a.full_name}</b><div className="small muted">{a.applicant_code}</div></div> },
-              { header: 'Position', render: (a) => <div>{position(a)}<div className="small muted">{a.department?.name ?? ''}</div></div>, hideOnMobile: true },
+              { header: 'Applicant', render: (a) => <div><b>{a.full_name}</b><div className="small muted">{a.applicant_code}{a.applied_via_link ? ' · via link' : ''}{a.referrer ? ` · ref: ${a.referrer.name}` : ''}</div></div> },
+              { header: 'Position', render: (a) => <div>{a.job_opening?.title ?? position(a)}<div className="small muted">{a.department?.name ?? ''}</div></div>, hideOnMobile: true },
               { header: 'Applied', render: (a) => fmtDate(a.applied_on), hideOnMobile: true },
               { header: 'Stage', render: (a) => <StatusBadge status={a.stage} label={STAGE_TEXT[a.stage]} /> },
               { header: 'Status', render: (a) => <StatusBadge status={a.status} /> },

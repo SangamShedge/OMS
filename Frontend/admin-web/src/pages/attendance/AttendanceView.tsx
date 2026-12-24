@@ -148,7 +148,12 @@ export function AttendanceView({ employeeId, defaultRange = 'today' }: { employe
               { header: 'Out', render: (r) => (r.check_out ? fmtTime(r.check_out) : '—') },
               { header: 'Worked', render: (r) => fmtMinutes(r.net_work_minutes), hideOnMobile: true },
               { header: 'Flags', render: (r) => (
-                <span className="row" style={{ gap: 6 }}>
+                <span className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+                  {(r.entry_source === 'MANUAL' || r.entry_source === 'BULK') && (
+                    <span title={r.manual_note || (r.entry_source === 'BULK' ? 'Bulk marked by HR' : 'Manually marked by HR')}>
+                      <ToneBadge tone="info">{r.entry_source === 'BULK' ? 'Bulk' : 'Manual'}</ToneBadge>
+                    </span>
+                  )}
                   {r.late_minutes > 0 && <ToneBadge tone="pending">Late {fmtMinutes(r.late_minutes)}</ToneBadge>}
                   {r.early_departure_minutes > 0 && <ToneBadge tone="pending">Early {fmtMinutes(r.early_departure_minutes)}</ToneBadge>}
                   {r.overtime_minutes > 0 && <ToneBadge tone="info">OT {fmtMinutes(r.overtime_minutes)}</ToneBadge>}

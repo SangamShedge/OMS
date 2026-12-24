@@ -144,6 +144,13 @@ function ExportsTab() {
     if (!r.ok || !r.data) { toast(false, r.message || 'Download failed.'); return; }
     saveBlob(r.data.blob, r.data.filename);
   };
+  const del = async (id: number) => {
+    setBusy(true);
+    const r = await api.suDataExportDel(id);
+    setBusy(false);
+    toast(r.ok, r.message || (r.ok ? 'Export deleted.' : 'Failed.'));
+    if (r.ok) list.reload();
+  };
   const rows = Array.isArray(list.data) ? list.data : [];
 
   return (
@@ -161,10 +168,13 @@ function ExportsTab() {
           <tbody>{rows.map((e: AnyObj) => (
             <tr key={e.id}>
               <td className="mono">{e.id}</td>
-              <td><Badge tone={e.status === 'DONE' || e.status === 'READY' ? 'green' : e.status === 'FAILED' ? 'red' : 'blue'}>{e.status_label || (e.status === 'DONE' ? 'Ready' : e.status)}</Badge></td>
+              <td><Badge tone={e.status === 'DONE' || e.status === 'READY' ? 'green' : e.status === 'FAILED' ? 'red' : e.status === 'DELETED' ? 'grey' : 'blue'}>{e.status_label || (e.status === 'DONE' ? 'Ready' : e.status)}</Badge></td>
               <td className="nowrap cell-sub">{e.size_display || (e.size_bytes ? `${Math.round(e.size_bytes / 1024)} KB` : '–')}</td>
               <td className="nowrap cell-sub">{e.expires_at ? fmtDate(e.expires_at) : '–'}</td>
-              <td className="act">{(e.status === 'DONE' || e.status === 'READY') && <button className="btn sm" onClick={() => void dl(e.id)}><Download />Download</button>}</td>
+              <td className="act">
+                {(e.status === 'DONE' || e.status === 'READY') && <button className="btn sm" onClick={() => void dl(e.id)}><Download />Download</button>}
+                {e.status !== 'DELETED' && <button className="icon-btn danger" disabled={busy} title="Delete export" onClick={() => void del(e.id)}><Trash2 /></button>}
+              </td>
             </tr>
           ))}</tbody>
         </table></div>

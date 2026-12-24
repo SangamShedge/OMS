@@ -105,6 +105,7 @@ export const MENU: MenuGroup[] = [
     title: 'Recruitment', icon: UserPlus, section: 'People', tone: 'teal',
     items: [
       { label: 'Overview', path: '/recruitment', icon: UserPlus, anyOf: APPLICANT },
+      { label: 'Job openings', path: '/recruitment/openings', icon: Briefcase, anyOf: APPLICANT },
       { label: 'Applicants', path: '/recruitment/applicants', icon: Contact, anyOf: APPLICANT },
       { label: 'Referral rewards', path: '/recruitment/referrals', icon: Gift, anyOf: ['applicant.view', 'applicant.update'] },
       { divider: 'Settings', label: 'Interview criteria', path: '/recruitment/criteria', icon: ListChecks, anyOf: ['applicant.update'] },
@@ -132,6 +133,7 @@ export const MENU: MenuGroup[] = [
     title: 'Attendance', icon: CalendarCheck, section: 'People', tone: 'green',
     items: [
       { label: 'Daily attendance', path: '/attendance', icon: CalendarCheck, anyOf: ['attendance.view_all', 'attendance.view_team'] },
+      { label: 'Mark attendance', path: '/attendance/manual', icon: CalendarCheck, anyOf: ['attendance.correct'] },
       { label: 'Corrections', path: '/attendance/corrections', icon: FileClock, scope: ['attendance.view_all', 'attendance.view_team'], anyOf: ['attendance.view_all', 'attendance.view_team', 'attendance.approve_correction'] },
       { label: 'Shift swaps', path: '/attendance/shift-swaps', icon: Repeat, anyOf: ['attendance.view_self', 'attendance.view_team', 'attendance.view_all'] },
       { label: 'Shift assignments', path: '/shift-assignments', icon: CalendarRange, anyOf: ['settings.manage'] },

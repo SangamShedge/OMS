@@ -195,21 +195,49 @@ function Dashboard() {
 function SettingsTab() {
   const toast = useToast();
   const st = useLoad(() => api.supportSettings());
-  const [draft, setDraft] = useState<Pick<SupportSettings, 'first_response_hours' | 'resolution_hours' | 'auto_close_days'> | null>(null);
+  const [draft, setDraft] = useState<{
+    first_response_hours: Record<string, number>;
+    resolution_hours: Record<string, number>;
+    auto_close_days: number;
+    alert_emails: string;
+    alert_email_events: string[];
+    daily_digest: boolean;
+  } | null>(null);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    if (st.data) setDraft({ first_response_hours: { ...st.data.first_response_hours }, resolution_hours: { ...st.data.resolution_hours }, auto_close_days: st.data.auto_close_days });
-  }, [st.data]);
-  const changed = useMemo(() => !!st.data && !!draft && JSON.stringify(draft) !== JSON.stringify({ first_response_hours: st.data.first_response_hours, resolution_hours: st.data.resolution_hours, auto_close_days: st.data.auto_close_days }), [draft, st.data]);
+  const toDraft = (d: SupportSettings) => ({
+    first_response_hours: { ...d.first_response_hours },
+    resolution_hours: { ...d.resolution_hours },
+    auto_close_days: d.auto_close_days,
+    alert_emails: (d.alert_emails ?? []).join(', '),
+    alert_email_events: [...(d.alert_email_events ?? [])],
+    daily_digest: !!d.daily_digest,
+  });
+  useEffect(() => { if (st.data) setDraft(toDraft(st.data)); }, [st.data]);
+  const changed = useMemo(() => !!st.data && !!draft && JSON.stringify(draft) !== JSON.stringify(toDraft(st.data)), [draft, st.data]);
 
   if (st.error) return <div className="alert bad">{st.error}</div>;
   if (!st.data || !draft) return <Loading />;
   const setH = (k: 'first_response_hours' | 'resolution_hours', p: string, v: string) =>
-    setDraft((d) => d && ({ ...d, [k]: { ...d[k], [p]: v === '' ? '' : Number(v) } }));
+    setDraft((d) => d && ({ ...d, [k]: { ...d[k], [p]: v === '' ? 0 : Number(v) } }));
+  const toggleEvent = (code: string) =>
+    setDraft((d) => d && ({
+      ...d,
+      alert_email_events: d.alert_email_events.includes(code)
+        ? d.alert_email_events.filter((x) => x !== code)
+        : [...d.alert_email_events, code],
+    }));
   const save = async () => {
     setBusy(true); setErrors({});
-    const r = await api.supportSettings(draft);
+    const emails = draft.alert_emails.split(/[,\n]+/).map((x) => x.trim()).filter(Boolean);
+    const r = await api.supportSettings({
+      first_response_hours: draft.first_response_hours,
+      resolution_hours: draft.resolution_hours,
+      auto_close_days: draft.auto_close_days,
+      alert_emails: emails,
+      alert_email_events: draft.alert_email_events,
+      daily_digest: draft.daily_digest,
+    });
     setBusy(false);
     if (!r.ok) { setErrors(r.errors); toast(false, r.message); return; }
     toast(true, r.message || 'Saved.');
@@ -248,6 +276,29 @@ function SettingsTab() {
               <span className="addon">Days</span>
             </div>
           </Field>
+          <div style={{ marginTop: 18, paddingTop: 16, borderTop: '1px solid var(--border)' }} className="stack">
+            <b>Platform Alert Emails</b>
+            <Field label="Alert Emails" error={errors.alert_emails?.[0]} hint="Comma-separated email addresses to receive platform alerts.">
+              <input className="input" value={draft.alert_emails} placeholder="ops@example.com, admin@example.com" onChange={(e) => setDraft((d) => d && ({ ...d, alert_emails: e.target.value }))} />
+            </Field>
+            <Switch checked={draft.daily_digest} onChange={(v) => setDraft((d) => d && ({ ...d, daily_digest: v }))} label="Send daily digest email" />
+            {(st.data.alert_events ?? []).length > 0 && (
+              <div className="stack" style={{ gap: 6 }}>
+                <span className="cell-sub">Also email for:</span>
+                {(st.data.alert_events ?? []).map((ev) => (
+                  <label key={ev.code} className="row gap-s" style={{ cursor: 'pointer', alignItems: 'center' }}>
+                    <input
+                      type="checkbox"
+                      checked={draft.alert_email_events.includes(ev.code)}
+                      onChange={() => toggleEvent(ev.code)}
+                    />
+                    <span>{ev.label}</span>
+                    {ev.email && <span className="cell-sub">(default email)</span>}
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </Card>
       <Card title="Agents" icon={<LifeBuoy />}>

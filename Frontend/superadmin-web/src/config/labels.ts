@@ -20,6 +20,7 @@ export const CATEGORIES: { id: string; label: string }[] = [
   { id: 'COMPANY_SETTINGS', label: 'Company Settings' },
   { id: 'BILLING', label: 'Billing / Subscription' },
   { id: 'DATA_CORRECTION', label: 'Data Correction' },
+  { id: 'STORAGE', label: 'Storage / File Clean-up' },
   { id: 'FEATURE_REQUEST', label: 'Feature Request' },
   { id: 'OTHER', label: 'Other' },
 ];

@@ -21,6 +21,7 @@ const Departments = lazy(() => import('./pages/organization/Departments'));
 const Designations = lazy(() => import('./pages/organization/Designations'));
 const AccessRoles = lazy(() => import('./pages/organization/AccessRoles'));
 const AttendanceRegister = lazy(() => import('./pages/attendance/AttendanceRegister'));
+const ManualAttendance = lazy(() => import('./pages/attendance/ManualAttendance'));
 const ShiftSwaps = lazy(() => import('./pages/attendance/ShiftSwaps'));
 const Corrections = lazy(() => import('./pages/attendance/Corrections'));
 const AttendanceDevices = lazy(() => import('./pages/attendance/AttendanceDevices'));
@@ -72,6 +73,7 @@ const SalaryStructures = lazy(() => import('./pages/payroll/SalaryStructures'));
 const PayrollCalculator = lazy(() => import('./pages/payroll/Calculator'));
 const PayrollSettings = lazy(() => import('./pages/payroll/PayrollSettings'));
 const RecruitmentOverview = lazy(() => import('./pages/recruitment/RecruitmentOverview'));
+const JobOpenings = lazy(() => import('./pages/recruitment/JobOpenings'));
 const ApplicantList = lazy(() => import('./pages/recruitment/ApplicantList'));
 const ApplicantForm = lazy(() => import('./pages/recruitment/ApplicantForm'));
 const ApplicantDetail = lazy(() => import('./pages/recruitment/ApplicantDetail'));
@@ -201,6 +203,7 @@ export default function App() {
           <Route path="/employees/:id/edit" element={<Guard path="/employees/new"><EmployeeForm /></Guard>} />
           <Route path="/employees/:id" element={<Guard path="/employees"><EmployeeDetail /></Guard>} />
           {g('/attendance', <AttendanceRegister />)}
+          {g('/attendance/manual', <ManualAttendance />)}
           {g('/attendance/shift-swaps', <ShiftSwaps />)}
           {g('/attendance/corrections', <Corrections />)}
           {g('/shifts', <Shifts />)}
@@ -241,6 +244,7 @@ export default function App() {
           {g('/exits/settings', <ExitSettings />)}
           {g('/exits/:id', <ExitDetail />)}
           {g('/recruitment', <RecruitmentOverview />)}
+          {g('/recruitment/openings', <JobOpenings />)}
           {g('/recruitment/applicants', <ApplicantList />)}
           {g('/recruitment/applicants/new', <ApplicantForm />)}
           <Route path="/recruitment/applicants/:id/edit" element={<Guard path="/recruitment/applicants/new"><ApplicantForm /></Guard>} />

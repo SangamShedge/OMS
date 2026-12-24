@@ -144,6 +144,9 @@ function ApplicantTab({ d, apply, canUpdate, myEmpId }: { d: Detail; apply: (r: 
         ]} />
       </div>
       {(a.skills || a.remarks) && <InfoSection icon={<Sparkles size={16} />} title="Skills and remarks" rows={[['Skills', a.skills || '—', true], ['Remarks', a.remarks || '—', true]]} />}
+      {a.answers && Object.keys(a.answers).length > 0 && (
+        <InfoSection icon={<ClipboardCheck size={16} />} title="Application answers" rows={Object.entries(a.answers).map(([, v]) => [v.question, v.answer || '—', true])} />
+      )}
       {(a.experience?.length > 0 || a.education?.length > 0) && (
         <div className="two">
           <Card><h3>Work experience</h3>{a.experience.length ? <ul className="plain-list">{a.experience.map((e, i) => <li key={i}><b>{e.company}</b> {e.designation ? `· ${e.designation}` : ''}<div className="small muted">{fmtDate(e.from_date)} – {fmtDate(e.to_date)}</div></li>)}</ul> : <p className="muted">None added.</p>}</Card>

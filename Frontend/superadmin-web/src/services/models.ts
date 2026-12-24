@@ -184,6 +184,14 @@ export interface TicketDetail extends TicketRow {
   can_reply: boolean;
   can_reopen: boolean;
   can_rate: boolean;
+  /** batch 59: storage clean-up requests */
+  request_details?: Record<string, unknown> | null;
+  cleanup_preview?: {
+    total_files?: number;
+    estimated_bytes?: number;
+    items?: { type: string; label?: string; files: number; estimated_bytes: number }[];
+    run_with?: Record<string, unknown>;
+  } | null;
 }
 export interface SupportSummary {
   by_status: Record<string, number>;
@@ -202,6 +210,11 @@ export interface SupportSettings {
   auto_close_days: number;
   updated_at: string | null;
   agents: { id: number; name: string }[];
+  /** batch 59 & 60: platform email alerts */
+  alert_emails?: string[];
+  alert_email_events?: string[];
+  daily_digest?: boolean;
+  alert_events?: { code: string; label: string; email?: boolean }[];
 }
 
 export interface AuditRow {

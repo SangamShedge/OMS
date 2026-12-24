@@ -1,10 +1,10 @@
-import { useRef, useState } from 'react';
-import { CircleAlert, DatabaseBackup, Download, FileUp, HardDrive, History, Plus, RotateCcw, TriangleAlert } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { CircleAlert, DatabaseBackup, Download, FileUp, HardDrive, History, Plus, RotateCcw, Settings2, TriangleAlert } from 'lucide-react';
 import { saveBlob } from '../core/http';
 import { ago, fileSize, fmtDateTime, fullName } from '../core/format';
 import { useLoad } from '../core/useLoad';
 import { useToast } from '../components/toast';
-import { Card, Empty, Field, Loading, Modal, PageHead, Spinner, Stat } from '../components/ui';
+import { Badge, Card, Empty, Field, Loading, Modal, PageHead, Spinner, Stat, Switch } from '../components/ui';
 import * as api from '../services/api';
 import type { Backup } from '../services/models';
 
@@ -14,11 +14,13 @@ export default function Backups() {
   const toast = useToast();
   const list = useLoad(api.backupList);
   const users = useLoad(api.userList);
+  const [kindFilter, setKindFilter] = useState<'ALL' | 'AUTO' | 'MANUAL'>('ALL');
   const [creating, setCreating] = useState(false);
   const [downloading, setDownloading] = useState<number | null>(null);
   const [restore, setRestore] = useState(false);
-  const rows = list.data?.backups ?? [];
-  const total = rows.reduce((s, b) => s + (b.file_size || 0), 0);
+  const allRows = list.data?.backups ?? [];
+  const rows = kindFilter === 'ALL' ? allRows : allRows.filter((b) => String((b as unknown as Record<string, unknown>).kind || 'MANUAL') === kindFilter);
+  const total = allRows.reduce((s, b) => s + (b.file_size || 0), 0);
 
   const create = async () => {
     setCreating(true);
@@ -43,27 +45,41 @@ export default function Backups() {
           <button className="btn primary" disabled={creating} onClick={create}>{creating ? <Spinner /> : <Plus />}{creating ? 'Creating' : 'Create Backup'}</button>
         </>} />
       <div className="grid g3 mb">
-        <Stat icon={<History />} tone="blue" value={rows.length} label="Backups" />
-        <Stat icon={<DatabaseBackup />} tone={rows.length ? 'green' : 'amber'} value={rows[0] ? ago(rows[0].created_at) : 'Never'} label="Latest" />
+        <Stat icon={<History />} tone="blue" value={allRows.length} label="Backups" />
+        <Stat icon={<DatabaseBackup />} tone={allRows.length ? 'green' : 'amber'} value={allRows[0] ? ago(allRows[0].created_at) : 'Never'} label="Latest" />
         <Stat icon={<HardDrive />} tone="violet" value={fileSize(total)} label="Total Size" />
       </div>
+      <div className="mb"><AutoBackupCard onRan={() => list.reload()} /></div>
       <Card body={false}>
+        <div className="toolbar">
+          <div className="chips">
+            {(['ALL', 'AUTO', 'MANUAL'] as const).map((k) => (
+              <button key={k} className={`chip ${kindFilter === k ? 'on' : ''}`} onClick={() => setKindFilter(k)}>{k === 'ALL' ? 'All' : k === 'AUTO' ? 'Automatic' : 'Manual'}</button>
+            ))}
+          </div>
+        </div>
         {list.loading && !list.data ? <Loading /> : list.error ? <div className="card-body"><div className="alert bad">{list.error}</div></div> : rows.length === 0 ? (
           <Empty icon={<DatabaseBackup />} title="No Backups Yet" action={<button className="btn primary" onClick={create}><Plus />Create Backup</button>} />
         ) : (
           <div className="table-wrap">
             <table className="table">
-              <thead><tr><th>File</th><th>Created</th><th>By</th><th className="num">Size</th><th /></tr></thead>
+              <thead><tr><th>File</th><th>Kind</th><th>Created</th><th>By</th><th className="num">Size</th><th /></tr></thead>
               <tbody>
-                {rows.map((b) => (
-                  <tr key={b.id}>
-                    <td><div className="who"><span className="avatar sq t-blue"><DatabaseBackup size={16} /></span><span className="mono">{b.file_name}</span></div></td>
-                    <td className="nowrap">{fmtDateTime(b.created_at)}<div className="cell-sub">{ago(b.created_at)}</div></td>
-                    <td>{who(b.created_by)}</td>
-                    <td className="num">{b.file_size_mb} MB</td>
-                    <td className="act"><button className="btn sm" disabled={downloading === b.id} onClick={() => download(b)}>{downloading === b.id ? <Spinner /> : <Download />}Download</button></td>
-                  </tr>
-                ))}
+                {rows.map((b) => {
+                  const raw = b as unknown as Record<string, unknown>;
+                  const kind = String(raw.kind || 'MANUAL');
+                  const dur = raw.duration_seconds != null ? `${raw.duration_seconds}s` : '';
+                  return (
+                    <tr key={b.id}>
+                      <td><div className="who"><span className="avatar sq t-blue"><DatabaseBackup size={16} /></span><div><span className="mono">{b.file_name}</span>{dur && <div className="cell-sub">{dur}</div>}</div></div></td>
+                      <td><Badge tone={kind === 'AUTO' ? 'blue' : 'grey'}>{kind}</Badge></td>
+                      <td className="nowrap">{fmtDateTime(b.created_at)}<div className="cell-sub">{ago(b.created_at)}</div></td>
+                      <td>{who(b.created_by)}</td>
+                      <td className="num">{b.file_size_mb} MB</td>
+                      <td className="act"><button className="btn sm" disabled={downloading === b.id} onClick={() => download(b)}>{downloading === b.id ? <Spinner /> : <Download />}Download</button></td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -71,6 +87,53 @@ export default function Backups() {
       </Card>
       <RestoreModal open={restore} onClose={() => setRestore(false)} />
     </>
+  );
+}
+
+function AutoBackupCard({ onRan }: { onRan: () => void }) {
+  const toast = useToast();
+  const s = useLoad(() => api.backupSettings({}));
+  const [enabled, setEnabled] = useState(false);
+  const [keepAuto, setKeepAuto] = useState('7');
+  const [keepManual, setKeepManual] = useState('30');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!s.data) return;
+    const d = s.data as Record<string, unknown>;
+    setEnabled(Boolean(d.auto_backup_enabled));
+    setKeepAuto(String(d.keep_auto_backups ?? 7));
+    setKeepManual(String(d.keep_manual_days ?? 30));
+  }, [s.data]);
+
+  const d = (s.data ?? {}) as Record<string, unknown>;
+  const save = async (runNow = false) => {
+    setBusy(true);
+    const r = await api.backupSettings(
+      runNow
+        ? { run_now: true }
+        : { auto_backup_enabled: enabled, keep_auto_backups: Number(keepAuto) || 7, keep_manual_days: Number(keepManual) || 30 },
+    );
+    setBusy(false);
+    toast(r.ok, r.message || (r.ok ? (runNow ? 'Backup started.' : 'Settings saved.') : 'Failed.'));
+    if (r.ok) { s.reload(); if (runNow) onRan(); }
+  };
+
+  return (
+    <Card title="Automatic Backup" icon={<Settings2 />} actions={<button className="btn sm" disabled={busy} onClick={() => void save(true)}>{busy && <Spinner />}Back up now</button>}>
+      <div className="form-grid">
+        <div className="full"><Switch checked={enabled} onChange={setEnabled} label="Run automatic daily database backup" /></div>
+        <Field label="Keep auto backups"><input className="input" type="number" min={1} max={100} value={keepAuto} onChange={(e) => setKeepAuto(e.target.value)} /></Field>
+        <Field label="Keep manual backups (days)"><input className="input" type="number" min={1} max={365} value={keepManual} onChange={(e) => setKeepManual(e.target.value)} /></Field>
+      </div>
+      {(d.last_run_at || d.last_status || d.last_error) ? (
+        <div className="cell-sub" style={{ marginTop: 10 }}>
+          Last run: {d.last_run_at ? fmtDateTime(String(d.last_run_at)) : '–'} · Status: {String(d.last_status || '–')}
+          {d.last_error ? <span style={{ color: 'var(--red)' }}> · {String(d.last_error)}</span> : null}
+        </div>
+      ) : null}
+      <div style={{ marginTop: 10 }}><button className="btn primary sm" disabled={busy} onClick={() => void save(false)}>Save Settings</button></div>
+    </Card>
   );
 }
 

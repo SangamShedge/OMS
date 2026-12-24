@@ -4,8 +4,8 @@
  */
 
 /** Backend root WITH a trailing slash. */
-// export const API_BASE_URL: string = 'https://crummy-gestation-unrigged.ngrok-free.dev/';
-export const API_BASE_URL: string = 'https://api.myofficehrms.com/';
+export const API_BASE_URL: string = 'https://crummy-gestation-unrigged.ngrok-free.dev/';
+// export const API_BASE_URL: string = 'https://api.myofficehrms.com/';
 
 /**
  * Prefix for file paths such as "users/profile/abc.jpg" (S3 bucket or CDN), with trailing slash.
@@ -334,4 +334,12 @@ export const EP = {
   // batch 57: security settings, unlock, 2FA login
   secSettings: 'accounts/security/settings/', secUnlock: 'accounts/security/unlock/',
   loginVerify2fa: 'accounts/login/verify-2fa/', loginResend2fa: 'accounts/login/resend-2fa/',
+  // batch 59: manual attendance, storage cleanup request, delete export
+  attManualSheet: 'attendance/manual/sheet/', attManualSave: 'attendance/manual/save/',
+  attBulkPresent: 'attendance/bulk-mark-present/', attManualUndo: 'attendance/manual/undo/',
+  storageReqCleanup: 'subscriptions/storage/request-cleanup/', dataExportDel: 'subscriptions/data-export/delete/',
+  // batch 60: job openings, careers page
+  recOpeningsList: 'recruitment/openings/list/', recOpeningsSave: 'recruitment/openings/save/',
+  recOpeningsStatus: 'recruitment/openings/status/', recOpeningsLink: 'recruitment/openings/link/',
+  recOpeningsDetail: 'recruitment/openings/detail/', recCareersSettings: 'recruitment/careers/settings/',
 } as const;

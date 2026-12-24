@@ -114,8 +114,33 @@ export const ticketAssign = (ticket_id: number, assigned_to: number | null) => p
 export const ticketUpdate = (ticket_id: number, f: { status?: string; priority?: string; category?: string }) => post<TicketDetail>(EP.suTicketUpdate, { ticket_id, ...f });
 export const supportSummary = (from_date?: string, to_date?: string) =>
   post<SupportSummary>(EP.suSummary, { ...(from_date ? { from_date } : {}), ...(to_date ? { to_date } : {}) });
-export const supportSettings = (f: Partial<Pick<SupportSettings, 'first_response_hours' | 'resolution_hours' | 'auto_close_days'>> = {}) =>
+export const supportSettings = (f: Partial<Pick<SupportSettings, 'first_response_hours' | 'resolution_hours' | 'auto_close_days' | 'alert_emails' | 'alert_email_events' | 'daily_digest'>> = {}) =>
   post<SupportSettings>(EP.suSettings, f);
+export const stRunCleanup = (body: Record<string, unknown>) => post<unknown>(EP.stRun, body);
+
+// ---------------------------------------------------------------- platform notifications (batch 59-60)
+export interface PlatformNotif {
+  id: number;
+  event?: string;
+  event_code?: string;
+  title: string;
+  message?: string;
+  body?: string;
+  is_read: boolean;
+  created_at: string;
+  reference_type?: string | null;
+  reference_id?: number | null;
+}
+export interface PlatformNotifPage {
+  unread_count: number;
+  notifications: PlatformNotif[];
+  has_more?: boolean;
+}
+export const notifList = (f: Record<string, unknown> = { limit: 15 }) => post<PlatformNotifPage>(EP.notifList, f);
+export const notifUnreadCount = () => post<{ count?: number; unread_count?: number }>(EP.notifUnreadCount, {});
+export const notifMarkRead = (notification_id: number) => post(EP.notifMarkRead, { notification_ids: [notification_id] });
+export const notifMarkAllRead = () => post(EP.notifMarkAllRead, {});
+export const notifDelete = (notification_ids: number[]) => post(EP.notifDelete, { notification_ids });
 
 // ---------------------------------------------------------------- audit log
 /** Every company. organization_id: an id, or "none" for platform-level entries. Paged with page / page_size. */
@@ -207,3 +232,10 @@ export const secUnlock = (user_id: number) => post(EP.secUnlock, { user_id });
 
 // ---------------------------------------------------------------- batch 58: platform health
 export const suHealth = (skip: string[] = []) => post<Record<string, unknown>>(EP.suHealth, skip.length ? { skip } : {});
+
+// ---------------------------------------------------------------- batch 59-60: no-plan, export delete, auto backup
+export const suNoPlanList = (f: { search?: string; include_inactive?: boolean } = {}) => post<Record<string, unknown>[]>(EP.suNoPlanList, f);
+export const suNoPlanAssign = (f: { organization_ids: number[]; plan_id: number; start: 'TRIAL' | 'ACTIVE' | 'UNPAID'; trial_days?: number; period_end?: string; reason?: string }) =>
+  post<Record<string, unknown>>(EP.suNoPlanAssign, f);
+export const suDataExportDel = (export_id: number) => post(EP.suDataExportDel, { export_id });
+export const backupSettings = (f: Record<string, unknown> = {}) => post<Record<string, unknown>>(EP.backupSettings, f);

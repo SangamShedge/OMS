@@ -59,6 +59,50 @@ export default function TicketPage() {
             {d.page_url && <div className="cell-sub mt-s" style={{ overflowWrap: 'anywhere' }}>{d.page_url}</div>}
           </Card>
 
+          {d.cleanup_preview && (
+            <Card title="Storage Clean-up Preview" icon={<FileText />}>
+              <div className="stack" style={{ gap: 10 }}>
+                <div className="row wrap gap-s">
+                  {d.cleanup_preview.total_files != null && <Badge tone="grey">{d.cleanup_preview.total_files} files</Badge>}
+                  {d.cleanup_preview.estimated_bytes != null && <Badge tone="blue">{fileSize(d.cleanup_preview.estimated_bytes)} estimated</Badge>}
+                </div>
+                {(d.cleanup_preview.items ?? []).length > 0 && (
+                  <div className="table-wrap">
+                    <table className="table">
+                      <thead><tr><th>Type</th><th>Files</th><th>Size</th></tr></thead>
+                      <tbody>
+                        {(d.cleanup_preview.items ?? []).map((it) => (
+                          <tr key={it.type}>
+                            <td>{it.label || titleCase(it.type)}</td>
+                            <td>{it.files}</td>
+                            <td>{fileSize(it.estimated_bytes)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+                {d.cleanup_preview.run_with && (
+                  <div>
+                    <button
+                      className="btn primary sm"
+                      disabled={saving === 'cleanup'}
+                      onClick={async () => {
+                        setSaving('cleanup');
+                        const r = await api.stRunCleanup(d.cleanup_preview!.run_with!);
+                        setSaving('');
+                        toast(r.ok, r.message || (r.ok ? 'Clean-up started.' : 'Clean-up failed.'));
+                        if (r.ok) t.reload();
+                      }}
+                    >
+                      {saving === 'cleanup' ? <Spinner /> : null} Run clean-up
+                    </button>
+                  </div>
+                )}
+              </div>
+            </Card>
+          )}
+
           <Card title={`Conversation (${d.messages.length})`} icon={<MessageSquare />}>
             {d.messages.length === 0 ? <div className="muted">No replies yet.</div> : (
               <div className="thread">

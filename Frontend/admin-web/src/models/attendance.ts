@@ -44,6 +44,8 @@ export interface AttendanceSettings {
   comp_off_expiry_days?: number;
   comp_off_request_window_days?: number;
   max_optional_holidays_per_year?: number;
+  /** batch 60: PUNCH | MANUAL | BOTH */
+  attendance_mode?: 'PUNCH' | 'MANUAL' | 'BOTH';
 }
 
 export interface Shift {
@@ -110,6 +112,9 @@ export interface AttendanceRecord {
   early_departure_minutes: number;
   status: AttendanceStatus;
   punches: Punch[];
+  /** batch 59 */
+  entry_source?: 'PUNCH' | 'MANUAL' | 'BULK';
+  manual_note?: string | null;
 }
 
 export interface AttendanceListFilters {

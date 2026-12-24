@@ -186,6 +186,19 @@ export const EP = {
 
   // batch 58: platform health
   suHealth: 'accounts/su/health/',
+
+  // batch 59-60: no-plan companies, export delete, automatic backup
+  suNoPlanList: 'subscriptions/su/no-plan/list/',
+  suNoPlanAssign: 'subscriptions/su/no-plan/assign/',
+  suDataExportDel: 'subscriptions/su/data-export/delete/',
+  backupSettings: 'accounts/database/backup/settings/',
+
+  // batch 59-60: platform notifications (bell in console)
+  notifList: 'communications/notifications/list/',
+  notifUnreadCount: 'communications/notifications/unread-count/',
+  notifMarkRead: 'communications/notifications/mark-read/',
+  notifMarkAllRead: 'communications/notifications/mark-all-read/',
+  notifDelete: 'communications/notifications/delete/',
 } as const;
 
 /** Paths sent without the Authorization header. */

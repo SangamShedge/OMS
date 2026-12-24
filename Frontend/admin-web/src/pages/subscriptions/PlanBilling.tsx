@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowUpRight, Check, CheckCircle2, CreditCard, Download, Eye, HardDrive, History, Layers, Lock, Receipt, Users } from 'lucide-react';
+import { ArrowUpRight, Check, CheckCircle2, CreditCard, Download, Eye, HardDrive, History, Layers, Lock, Receipt, Trash2, Users } from 'lucide-react';
 import { PageHeader, Card, Banner } from '../../components/Page';
 import { Async } from '../../components/EmptyState';
 import { ToneBadge } from '../../components/Badge';
@@ -614,6 +614,12 @@ function DataTab() {
     if (!r.ok || !r.data) { toast.err(r.message || 'Could not download export.'); return; }
     downloadBlob(r.data.blob, r.data.filename);
   }
+  async function del(id: number) {
+    setBusy(true);
+    const r = await svc.dataExportDelete(id);
+    setBusy(false); toast.result(r);
+    if (r.ok) list.reload();
+  }
 
   return (
     <Card>
@@ -633,10 +639,10 @@ function DataTab() {
             <tbody>{rows.map((e: AnyObj) => (
               <tr key={e.id}>
                 <td>#{e.id}</td>
-                <td><ToneBadge tone={e.status === 'DONE' || e.status === 'READY' ? 'good' : e.status === 'FAILED' ? 'bad' : 'info'}>{e.status_label || (e.status === 'DONE' ? 'Ready' : e.status)}</ToneBadge></td>
+                <td><ToneBadge tone={e.status === 'DONE' || e.status === 'READY' ? 'good' : e.status === 'FAILED' ? 'bad' : e.status === 'DELETED' ? 'neutral' : 'info'}>{e.status_label || (e.status === 'DONE' ? 'Ready' : e.status)}</ToneBadge></td>
                 <td className="small muted">{e.size_display || (e.size_bytes ? `${Math.round(e.size_bytes / 1024)} KB` : '—')}</td>
                 <td className="small muted">{e.expires_at ? fmtDate(e.expires_at) : '—'}</td>
-                <td>{(e.status === 'DONE' || e.status === 'READY') && <button className="btn btn-sm" onClick={() => void dl(e.id)}><Download size={14} /> Download ZIP</button>}</td>
+                <td><div className="row-actions">{(e.status === 'DONE' || e.status === 'READY') && <button className="btn btn-sm" onClick={() => void dl(e.id)}><Download size={14} /> Download ZIP</button>}{e.status !== 'DELETED' && <button className="icon-btn" disabled={busy} title="Delete export" onClick={() => void del(e.id)}><Trash2 size={14} /></button>}</div></td>
               </tr>
             ))}</tbody>
           </table></div>

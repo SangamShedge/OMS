@@ -48,3 +48,13 @@ All paths live in `src/config/api.ts`; one function per endpoint in `src/service
 - `organization/detail` does not return `code_prefix` yet; the console reads the letters from the company code (e.g. QS261023) until it does.
 - Organization, user and backup lists are capped at 500 rows by the backend unless paged.
 - Database backup and restore need MySQL on the server (`mysqldump` / `mysql`).
+
+## Batch 61: Google sign-in, authenticator app, 2-step reset
+
+- `.env.local`: `VITE_GOOGLE_CLIENT_ID=<web client ID>` (public; no client secret in any frontend). Empty hides the Google button.
+  Add the site address (and `http://localhost:5174`) to the web client's Authorized JavaScript origins in Google Cloud.
+- Run `npm install` once: adds `qrcode.react` for the authenticator QR code.
+- Login: "Continue with Google" (`accounts/login/google/`); the 2-step screen handles app codes, "Send code by email instead" and recovery codes.
+- My Security (`/my-security`): 2-step on / off, authenticator app setup / off, recovery codes, Google unlink, trusted devices (`accounts/security/my/*`).
+- Platform Security: Google sign-in / sign-up switches; the super admin 2-step setting is now a proper on / off switch.
+- Users: shield button -> Unlock login (`security/unlock/`) and Reset 2-step sign-in (`security/two-factor/reset/`).

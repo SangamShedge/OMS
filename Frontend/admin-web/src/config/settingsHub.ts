@@ -86,6 +86,7 @@ export const SETTINGS_HUB: HubArea[] = [
     title: 'Your account', personal: true, tone: 'slate', entries: [
       { path: '/profile', text: 'Your name, photo and contact details.', keywords: 'photo' },
       { path: '/change-password', text: 'Change your sign-in password.', keywords: 'password' },
+      { path: '/security', text: '2-step codes, authenticator app, recovery codes, Google and trusted devices.', keywords: '2fa otp two factor authenticator google recovery device security' },
       { path: '/appearance', text: 'Theme, sidebar colour and the colour line.', keywords: 'theme dark colour sidebar' },
     ],
   },

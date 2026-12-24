@@ -1,0 +1,26 @@
+/* My sign-in security (batch 61) */
+.my-security .sec-card{display:flex;flex-direction:column;gap:12px}
+.sec-head{display:flex;align-items:flex-start;gap:12px}
+.sec-ico{flex:none;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.sec-ico-google{font-weight:800;font-size:17px;color:#4285f4;background:rgba(66,133,244,.1)}
+.sec-title{flex:1;min-width:0}
+.sec-title h3{margin:0 0 2px}
+.sec-title p{margin:0}
+.sec-facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px 18px;margin:0}
+.sec-facts dt{font-size:12px;color:var(--muted)}
+.sec-facts dd{margin:2px 0 0;display:flex;align-items:center;gap:6px;font-weight:500}
+.sec-warn{color:var(--warn);font-weight:500}
+.sec-actions{gap:8px;flex-wrap:wrap}
+.btn-danger-soft{color:var(--danger)}
+.btn-danger-soft:hover:not(:disabled){background:rgba(220,38,38,.08)}
+.sec-steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.sec-qr{display:flex;justify-content:center;padding:12px;background:#fff;border:1px solid var(--border);border-radius:14px;width:max-content;margin:0 auto}
+.sec-secret{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.sec-secret code{font-size:14px;letter-spacing:.06em;padding:6px 10px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border);word-break:break-all}
+.sec-codes{list-style:none;margin:0;padding:12px;display:grid;grid-template-columns:repeat(2,1fr);gap:8px;background:var(--surface-2);border:1px solid var(--border);border-radius:12px}
+.sec-codes code{font-size:15px;letter-spacing:.05em}
+.sec-saved{display:inline-flex;align-items:center;gap:6px;margin-left:auto}
+.sec-devices{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.sec-devices li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--border)}
+.sec-devices li:first-child{border-top:0}
+@media (max-width:560px){.sec-codes{grid-template-columns:1fr}}

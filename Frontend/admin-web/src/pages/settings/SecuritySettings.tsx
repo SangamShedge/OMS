@@ -34,19 +34,28 @@ export default function SecuritySettings() {
   const set = (k: string) => (v: string | boolean) => setF((p) => ({ ...p, [k]: v }));
   const s = (k: string) => String(f[k] ?? '');
 
+  const methodsOff = f.allow_email_2fa === false && f.allow_app_2fa === false;
+  const num = (k: string, fallback: number) => { const v = String(f[k] ?? '').trim(); return v === '' ? fallback : Number(v); };
+
   async function save() {
+    if (methodsOff) { toast.err('Keep at least one way to get codes: email or authenticator app.'); return; }
     setBusy(true);
     const r = await post(EP.secSettings, {
       ...(forced ? {} : { admin_2fa: f.admin_2fa }),
       employee_2fa: f.employee_2fa,
-      trust_device_days: Number(f.trust_device_days) || 0,
-      password_min_length: Number(f.password_min_length) || 8,
+      trust_device_days: num('trust_device_days', 30),
+      password_min_length: num('password_min_length', 8),
       password_require_mix: Boolean(f.password_require_mix),
-      password_expiry_days: Number(f.password_expiry_days) || 0,
-      lockout_attempts: Number(f.lockout_attempts) || 5,
-      lockout_minutes: Number(f.lockout_minutes) || 15,
-      idle_timeout_minutes: Number(f.idle_timeout_minutes) || 0,
-      max_devices: Number(f.max_devices) || 0,
+      password_expiry_days: num('password_expiry_days', 0),
+      // 0 is a real value here ("never lock"), so only an empty box falls back to the default
+      lockout_attempts: num('lockout_attempts', 5),
+      lockout_minutes: num('lockout_minutes', 15),
+      idle_timeout_minutes: num('idle_timeout_minutes', 0),
+      max_devices: num('max_devices', 0),
+      // batch 61
+      allow_email_2fa: f.allow_email_2fa !== false,
+      allow_app_2fa: f.allow_app_2fa !== false,
+      ...(d.data?.google_available === false ? {} : { allow_google_login: f.allow_google_login !== false }),
     });
     setBusy(false); toast.result(r);
     if (r.ok) d.reload();
@@ -67,6 +76,21 @@ export default function SecuritySettings() {
             <TextField label="Trust device (days)" kind="digits" value={s('trust_device_days')} onChange={set('trust_device_days')} hint="0 = ask every sign-in"
               info="When a user ticks 'Trust this device', they skip the OTP code on that browser/phone for this many days." />
           </div>
+          <p className="small muted" style={{ marginTop: 10 }}>Admin rule = owner, Admin role, or an access role with company settings, people, payroll, payments or security permissions. Other access roles follow the employee rule.</p>
+        </Card>
+        <Card>
+          <h3>How people can sign in</h3>
+          <div className="stack-sm" style={{ marginTop: 10 }}>
+            <Toggle label="Email codes" hint="2-step codes are emailed to the person." checked={f.allow_email_2fa !== false} onChange={set('allow_email_2fa')}
+              info="Off: everyone who needs 2-step sign-in must use an authenticator app." />
+            <Toggle label="Authenticator app" hint="People can set up Google Authenticator or a similar app in Sign-in security, and get recovery codes." checked={f.allow_app_2fa !== false} onChange={set('allow_app_2fa')}
+              info="Off: codes always come by email. People who already set up an app go back to email codes." />
+            {methodsOff && <Banner kind="error">Keep at least one way to get codes: email or authenticator app.</Banner>}
+            <Toggle label="Sign in with Google" disabled={d.data?.google_available === false}
+              hint={d.data?.google_available === false ? 'Not set up on the server.' : '“Continue with Google” on the sign-in page. The Google email must match the person’s login email.'}
+              checked={d.data?.google_available === false ? false : f.allow_google_login !== false} onChange={set('allow_google_login')}
+              info="Password sign-in keeps working. After a Google sign-in, 2-step codes are asked only when the rule is Required." />
+          </div>
         </Card>
         <Card>
           <h3>Passwords &amp; sessions</h3>
@@ -76,7 +100,7 @@ export default function SecuritySettings() {
               info="After this many days, users are prompted to set a new password the next time they sign in." />
             <TextField label="Max devices per user" kind="digits" value={s('max_devices')} onChange={set('max_devices')} hint="0 = unlimited"
               info="Limits how many phones/browsers can stay signed in at the same time. Oldest session is signed out when exceeded." />
-            <TextField label="Lockout after attempts" kind="digits" value={s('lockout_attempts')} onChange={set('lockout_attempts')}
+            <TextField label="Lockout after attempts" kind="digits" value={s('lockout_attempts')} onChange={set('lockout_attempts')} hint="0 = never lock"
               info="Consecutive wrong password attempts before sign-in is temporarily locked." />
             <TextField label="Lockout duration (min)" kind="digits" value={s('lockout_minutes')} onChange={set('lockout_minutes')} />
             <TextField label="Idle timeout (min)" kind="digits" value={s('idle_timeout_minutes')} onChange={set('idle_timeout_minutes')} hint="0 = off"

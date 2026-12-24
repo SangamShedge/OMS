@@ -16,7 +16,10 @@ const photo = (field: string, f?: File | null): UploadPart[] => (f ? [{ field, f
 export interface TwoFactorChallenge {
   two_factor_required: true;
   challenge_token: string;
-  channel?: string;
+  /** batch 61: EMAIL | APP; methods lists what else works (EMAIL, RECOVERY). */
+  channel?: 'EMAIL' | 'APP' | string;
+  methods?: string[];
+  email_sent?: boolean;
   sent_to?: string;
   expires_in_minutes?: number;
   trust_device_days?: number;
@@ -24,10 +27,37 @@ export interface TwoFactorChallenge {
 export interface LoginSuccess { access: string; refresh: string; user: User; trusted_device_token?: string }
 export const login = (username: string, password: string, trusted_device_token?: string | null) =>
   post<LoginSuccess | TwoFactorChallenge>(EP.login, { username, password, ...(trusted_device_token ? { trusted_device_token } : {}) });
-export const verify2fa = (challenge_token: string, code: string, trust_device: boolean) =>
-  post<LoginSuccess>(EP.loginVerify2fa, { challenge_token, code, trust_device });
-export const resend2fa = (challenge_token: string) =>
-  post(EP.loginResend2fa, { challenge_token });
+/** "Continue with Google": the id_token from the Google button; answers like login/. */
+export const loginGoogle = (id_token: string, trusted_device_token?: string | null) =>
+  post<LoginSuccess | TwoFactorChallenge>(EP.loginGoogle, { id_token, ...(trusted_device_token ? { trusted_device_token } : {}) });
+/** method RECOVERY = a recovery code instead of the app / email code. */
+export const verify2fa = (challenge_token: string, code: string, trust_device: boolean, method?: 'RECOVERY') =>
+  post<LoginSuccess>(EP.loginVerify2fa, { challenge_token, code, trust_device, ...(method ? { method } : {}) });
+/** method EMAIL on an app sign-in = "Send code by email instead". */
+export const resend2fa = (challenge_token: string, method?: 'EMAIL') =>
+  post<Partial<TwoFactorChallenge>>(EP.loginResend2fa, { challenge_token, ...(method ? { method } : {}) });
+
+// ---------------------------------------------------------------- my security (batch 57 + 61)
+export interface TrustedDevice { id: number; user_agent?: string | null; ip?: string | null; created_at?: string; last_used_at?: string; expires_at?: string }
+export interface MySecurity {
+  two_factor_rule: string; two_factor_on: boolean; can_choose: boolean; my_choice: boolean;
+  tier: 'SUPER_ADMIN' | 'ADMIN' | 'EMPLOYEE' | string; method: 'EMAIL' | 'APP' | string;
+  app_allowed: boolean; email_allowed: boolean; app_configured: boolean; app_since: string | null; recovery_codes_left: number;
+  google_available: boolean; google_linked: boolean; has_password: boolean; trust_device_days?: number;
+  password_change_required?: boolean; password_changed_at?: string | null; trusted_devices: TrustedDevice[];
+}
+export interface AppSetup { otpauth_uri: string; secret: string; issuer?: string; account?: string; expires_in_minutes?: number }
+export const mySecurity = () => post<MySecurity>(EP.secMy, {});
+export const myTwoFactor = (enable: boolean, password?: string) => post<MySecurity>(EP.secMyTwoFactor, { enable, ...(password ? { password } : {}) });
+export const myDeviceRevoke = (f: { device_id: number } | { all: true }) => post(EP.secMyDevicesRevoke, f);
+export const appSetup = (password?: string) => post<AppSetup>(EP.secAppSetup, password ? { password } : {});
+export const appConfirm = (code: string) => post<{ method: string; recovery_codes: string[] }>(EP.secAppConfirm, { code });
+export const appDisable = (password: string | undefined, code: string) => post(EP.secAppDisable, { code, ...(password ? { password } : {}) });
+export const newRecoveryCodes = (password?: string) => post<{ recovery_codes: string[] }>(EP.secRecoveryCodes, password ? { password } : {});
+export const googleUnlink = (password: string) => post(EP.secGoogleUnlink, { password });
+/** Super admin: reset any login's 2-step sign-in. allow_skip = one sign-in without a code within 24 hours. */
+export const twoFactorReset = (user_id: number, allow_skip: boolean) =>
+  post<{ devices_forgotten?: number; skip_until?: string | null }>(EP.secTwoFactorReset, { user_id, allow_skip });
 export const sendOtp = (email: string) => post(EP.sendOtp, { email, purpose: 'FORGOT_PASSWORD' });
 export const verifyOtp = (email: string, otp: string) => post(EP.verifyOtp, { email, otp, purpose: 'FORGOT_PASSWORD' });
 export const forgotPassword = (email: string, new_password: string, confirm_password: string) => post(EP.forgotPassword, { email, new_password, confirm_password });
@@ -227,7 +257,12 @@ export const suLeadUpdate = (f: { lead_id: number; status?: string; follow_up_on
 export const suLeadApprove = (f: { lead_id: number; plan_id: number; trial_days?: number; period_end?: string; organization_name?: string }) => post(EP.suLeadApprove, f);
 export const suLeadReject = (f: { lead_id: number; reason: string; send_email?: boolean }) => post(EP.suLeadReject, f);
 export const suLeadLink = (f: { lead_id: number; organization_id: number }) => post(EP.suLeadLink, f);
-export const suSecuritySettings = (f: Record<string, unknown> = {}) => post<Record<string, unknown>>(EP.suSecuritySettings, f);
+export interface SuSecurity {
+  superadmin_2fa: boolean; superadmin_trust_device_days: number | string; force_admin_2fa: boolean; lockout_attempts: number | string;
+  lockout_minutes: number | string; password_min_length: number | string; google_login_enabled: boolean; google_signup_enabled: boolean;
+  google_configured?: boolean; warnings?: string[]; updated_at?: string;
+}
+export const suSecurity = (f: Partial<SuSecurity> = {}) => post<SuSecurity>(EP.suSecuritySettings, f);
 export const secUnlock = (user_id: number) => post(EP.secUnlock, { user_id });
 
 // ---------------------------------------------------------------- batch 58: platform health

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { ChevronDown, ChevronRight, Search, House, KeyRound, LogOut, ShieldOff, Menu as MenuIcon, Palette, User } from 'lucide-react';
+import { ChevronDown, ChevronRight, Search, House, KeyRound, LogOut, ShieldCheck, ShieldOff, Menu as MenuIcon, Palette, User } from 'lucide-react';
 import { MENU } from '../config/menu';
 import { useAuth } from '../core/auth';
 import { useConfirm } from './ConfirmDialog';
@@ -74,6 +74,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
             <div className="account-menu-heading"><Avatar name={name || '?'} src={profile?.profile_photo} size={32} /><b>{name}</b></div>
             <button role="menuitem" onClick={() => go('/profile')}><User size={16} />My profile</button>
             <button role="menuitem" onClick={() => go('/change-password')}><KeyRound size={16} />Change password</button>
+            <button role="menuitem" onClick={() => go('/security')}><ShieldCheck size={16} />Sign-in security</button>
             <button role="menuitem" onClick={() => go('/appearance')}><Palette size={16} />Appearance</button>
             <div className="account-menu-separator" role="separator" />
             <button role="menuitem" disabled={signingOut} onClick={() => void signOut()}><LogOut size={16} />Log out</button>

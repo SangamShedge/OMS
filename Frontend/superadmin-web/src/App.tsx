@@ -16,6 +16,7 @@ import TaxRules from './pages/TaxRules';
 import Backups from './pages/Backups';
 import AuditLog from './pages/AuditLog';
 import ProfilePage from './pages/Profile';
+import MySecurity from './pages/MySecurity';
 import Storage from './pages/Storage';
 import PlatformSetup from './pages/PlatformSetup';
 import Plans from './pages/Plans';
@@ -65,6 +66,7 @@ export default function App() {
         <Route path="setup" element={<PlatformSetup />} />
         <Route path="notifications" element={<Notifications />} />
         <Route path="profile" element={<ProfilePage />} />
+        <Route path="my-security" element={<MySecurity />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

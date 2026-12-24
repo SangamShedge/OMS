@@ -183,6 +183,17 @@ export const EP = {
   secUnlock: 'accounts/security/unlock/',
   loginVerify2fa: 'accounts/login/verify-2fa/',
   loginResend2fa: 'accounts/login/resend-2fa/',
+  // batch 57 / 61: my security, Google, authenticator app
+  loginGoogle: 'accounts/login/google/',
+  secMy: 'accounts/security/my/',
+  secMyTwoFactor: 'accounts/security/my/two-factor/',
+  secMyDevicesRevoke: 'accounts/security/my/devices/revoke/',
+  secAppSetup: 'accounts/security/my/app-2fa/setup/',
+  secAppConfirm: 'accounts/security/my/app-2fa/confirm/',
+  secAppDisable: 'accounts/security/my/app-2fa/disable/',
+  secRecoveryCodes: 'accounts/security/my/recovery-codes/',
+  secGoogleUnlink: 'accounts/security/my/google/unlink/',
+  secTwoFactorReset: 'accounts/security/two-factor/reset/',
 
   // batch 58: platform health
   suHealth: 'accounts/su/health/',
@@ -202,4 +213,4 @@ export const EP = {
 } as const;
 
 /** Paths sent without the Authorization header. */
-export const PUBLIC_PATHS: string[] = [EP.login, EP.loginVerify2fa, EP.loginResend2fa, EP.refresh, EP.forgotPassword, EP.sendOtp, EP.verifyOtp];
+export const PUBLIC_PATHS: string[] = [EP.login, EP.loginGoogle, EP.loginVerify2fa, EP.loginResend2fa, EP.refresh, EP.forgotPassword, EP.sendOtp, EP.verifyOtp];

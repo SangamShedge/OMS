@@ -1,4 +1,4 @@
-import { CalendarPlus, FilePlus2, Play, UserPlus, Megaphone, Receipt, Laptop, DoorOpen, KeyRound, Palette, UserCircle, Gift } from 'lucide-react';
+import { CalendarPlus, FilePlus2, Play, UserPlus, Megaphone, Receipt, Laptop, DoorOpen, KeyRound, Palette, UserCircle, Gift, ShieldCheck } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 /** Things people want to DO, found by the search box (Ctrl+K). The path is where it starts; `anyOf` is the permission (empty = everyone). */
@@ -15,6 +15,7 @@ export const ACTIONS: SearchAction[] = [
   { title: 'Add an asset', where: 'Office › Assets', to: '/assets', icon: Laptop, anyOf: ['asset.manage'], keywords: 'laptop device register' },
   { title: 'Register a visitor', where: 'Office › Front desk', to: '/visitors', icon: DoorOpen, anyOf: ['visitor.manage'], keywords: 'guest check in' },
   { title: 'Change my password', where: 'Account', to: '/change-password', icon: KeyRound, keywords: 'security sign in' },
+  { title: 'Set up an authenticator app (2-step sign-in)', where: 'Account › Sign-in security', to: '/security', icon: ShieldCheck, keywords: '2fa otp two factor google recovery codes trusted devices' },
   { title: 'Change theme and colours', where: 'Account › Appearance', to: '/appearance', icon: Palette, keywords: 'dark mode light sidebar' },
   { title: 'My profile', where: 'Account', to: '/profile', icon: UserCircle, keywords: 'photo name' },
 ];

@@ -34,6 +34,7 @@ export const PUBLIC_PATHS = [
   'accounts/login/',
   'accounts/login/verify-2fa/',
   'accounts/login/resend-2fa/',
+  'accounts/login/google/',
   'accounts/refresh-token/',
   'accounts/logout/',
   'accounts/send-otp/',
@@ -333,6 +334,12 @@ export const EP = {
   dataExportDl: 'subscriptions/data-export/download/',
   // batch 57: security settings, unlock, 2FA login
   secSettings: 'accounts/security/settings/', secUnlock: 'accounts/security/unlock/',
+  // batch 57 / 61: my own sign-in security, Google sign-in, authenticator app, 2-step reset
+  loginGoogle: 'accounts/login/google/',
+  secMy: 'accounts/security/my/', secMyTwoFactor: 'accounts/security/my/two-factor/', secMyDeviceRevoke: 'accounts/security/my/devices/revoke/',
+  secAppSetup: 'accounts/security/my/app-2fa/setup/', secAppConfirm: 'accounts/security/my/app-2fa/confirm/', secAppDisable: 'accounts/security/my/app-2fa/disable/',
+  secRecoveryCodes: 'accounts/security/my/recovery-codes/', secGoogleUnlink: 'accounts/security/my/google/unlink/',
+  secTwoFactorReset: 'accounts/security/two-factor/reset/',
   loginVerify2fa: 'accounts/login/verify-2fa/', loginResend2fa: 'accounts/login/resend-2fa/',
   // batch 59: manual attendance, storage cleanup request, delete export
   attManualSheet: 'attendance/manual/sheet/', attManualSave: 'attendance/manual/save/',

@@ -40,7 +40,10 @@ interface AuthValue {
   clearNotice: () => void;
   /** remember = keep the login after the browser is closed */
   login: (username: string, password: string, remember: boolean) => Promise<ApiResult<accounts.LoginSuccess | accounts.TwoFactorChallenge>>;
-  verify2fa: (challenge_token: string, code: string, trust_device: boolean, remember: boolean) => Promise<ApiResult<accounts.LoginSuccess>>;
+  /** batch 61: "Continue with Google" with the Google button's id_token. Same answers as login. */
+  loginGoogle: (id_token: string, remember: boolean) => Promise<ApiResult<accounts.LoginSuccess | accounts.TwoFactorChallenge>>;
+  /** method RECOVERY = a recovery code (batch 61) */
+  verify2fa: (challenge_token: string, code: string, trust_device: boolean, remember: boolean, method?: 'RECOVERY') => Promise<ApiResult<accounts.LoginSuccess>>;
   logout: () => Promise<void>;
   logoutAll: typeof accounts.logoutAllSessions;
   selectOrganization: (id: number) => Promise<string | null>;
@@ -127,8 +130,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return bootstrap();
   }, [bootstrap]);
 
-  const login = useCallback(async (username: string, password: string, remember: boolean) => {
-    const r = await accounts.login(username, password, getTrusted());
+  // Password or Google sign-in answered: either a 2-step challenge (the Login page shows the code screen) or tokens.
+  const afterFirstStep = useCallback(async (r: ApiResult<accounts.LoginSuccess | accounts.TwoFactorChallenge>, remember: boolean) => {
     if (!r.ok || !r.data) return r;
     if ('two_factor_required' in r.data && r.data.two_factor_required) {
       return r;
@@ -146,8 +149,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return r;
   }, [finishTokens, reset]);
 
-  const verify2fa = useCallback(async (challenge_token: string, code: string, trust_device: boolean, remember: boolean) => {
-    const r = await accounts.verify2fa(challenge_token, code, trust_device);
+  const login = useCallback(async (username: string, password: string, remember: boolean) => {
+    const r = await accounts.login(username, password, getTrusted());
+    return afterFirstStep(r, remember);
+  }, [afterFirstStep]);
+
+  const loginGoogle = useCallback(async (id_token: string, remember: boolean) => {
+    const r = await accounts.loginGoogle(id_token, getTrusted());
+    return afterFirstStep(r, remember);
+  }, [afterFirstStep]);
+
+  const verify2fa = useCallback(async (challenge_token: string, code: string, trust_device: boolean, remember: boolean, method?: 'RECOVERY') => {
+    const r = await accounts.verify2fa(challenge_token, code, trust_device, method);
     if (!r.ok || !r.data) return r;
     if (!r.data.access || !r.data.refresh) {
       return { ...r, ok: false, message: 'Verification failed: missing tokens.', data: null };
@@ -198,11 +211,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return {
       status, profile, organizations, org, notice,
       clearNotice: () => setNotice(null),
-      login, verify2fa, logout, logoutAll, selectOrganization, refresh,
+      login, loginGoogle, verify2fa, logout, logoutAll, selectOrganization, refresh,
       can,
       canAny: (codes) => !codes || codes.length === 0 || codes.some(can),
     };
-  }, [status, profile, organizations, notice, login, verify2fa, logout, logoutAll, selectOrganization, refresh]);
+  }, [status, profile, organizations, notice, login, loginGoogle, verify2fa, logout, logoutAll, selectOrganization, refresh]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

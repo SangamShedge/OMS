@@ -424,3 +424,11 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .trend { display: flex; align-items: flex-end; gap: 6px; height: 90px; }
 .trend > div { flex: 1; background: var(--accent-soft); border-radius: 4px 4px 0 0; position: relative; min-height: 2px; }
 .trend > div:last-child { background: var(--accent); }
+
+/* batch 61: Google button, my security */
+.or-line { display: flex; align-items: center; gap: 10px; margin: 18px 0 14px; color: var(--text-3); font-size: 12px; }
+.or-line::before, .or-line::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.google-btn { display: flex; justify-content: center; min-height: 44px; }
+.codes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; background: var(--grey-soft); border-radius: 10px; padding: 12px 14px; font-family: ui-monospace, Menlo, monospace; font-size: 14px; }
+.qr-box { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+.qr-box svg { background: #fff; padding: 8px; border: 1px solid var(--line); border-radius: 10px; }

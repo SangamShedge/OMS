@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Building2, CircleAlert, KeyRound, LogOut, MonitorSmartphone, Save, ShieldCheck, UserRound } from 'lucide-react';
 import { useAuth } from '../core/auth';
 import { fmtDate, fullName } from '../core/format';
@@ -91,6 +92,9 @@ export default function ProfilePage() {
             {!orgs.data?.length ? <span className="muted">None</span> : (
               <ul className="list-plain">{orgs.data.map((o) => <li key={o.id}><Building2 size={15} className="muted" />{o.organization_name}</li>)}</ul>
             )}
+          </Card>
+          <Card title="Sign-In Security" icon={<ShieldCheck />}>
+            <Link className="btn w-full" to="/my-security"><ShieldCheck />2-Step, Authenticator App, Google</Link>
           </Card>
           <Card title="Sessions" icon={<MonitorSmartphone />}>
             <button className="btn w-full" onClick={() => setAll(true)}><LogOut />Sign Out Of All Devices</button>

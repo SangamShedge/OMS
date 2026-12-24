@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, KeyRound, Lock, User } from 'lucide-react';
+import { ArrowLeft, KeyRound, LifeBuoy, Lock, Mail, Smartphone, User } from 'lucide-react';
 import { AuthLayout } from '../../components/AuthLayout';
 import { TextField } from '../../components/Field';
 import { Banner } from '../../components/Page';
@@ -8,6 +8,8 @@ import { checkLoginId } from '../../core/validate';
 import { useAuth } from '../../core/auth';
 import { fieldErrors } from '../../core/helpers';
 import { resend2fa } from '../../services/accounts';
+import { GoogleButton } from '../../components/GoogleButton';
+import { GOOGLE_REASON } from '../../core/google';
 import type { TwoFactorChallenge } from '../../services/accounts';
 import type { FieldErrors } from '../../models/common';
 import './auth.css';
@@ -18,7 +20,7 @@ const REMEMBER_KEY = 'om_remember_user';
 const REMEMBER_OFF = 'om_remember_off';
 
 export default function Login() {
-  const { login, verify2fa, notice, clearNotice } = useAuth();
+  const { login, loginGoogle, verify2fa, notice, clearNotice } = useAuth();
   const [username, setUsername] = useState(() => { try { return window.localStorage.getItem(REMEMBER_KEY) ?? ''; } catch { return ''; } });
   const [remember, setRemember] = useState(() => { try { return window.localStorage.getItem(REMEMBER_KEY) !== null || window.localStorage.getItem(REMEMBER_OFF) === null; } catch { return true; } });
   const [password, setPassword] = useState('');
@@ -30,6 +32,8 @@ export default function Login() {
   const [code, setCode] = useState('');
   const [trust, setTrust] = useState(true);
   const [cooldown, setCooldown] = useState(0);
+  // batch 61: 'code' = the challenge's own channel (email or authenticator app), 'recovery' = a recovery code
+  const [mode, setMode] = useState<'code' | 'recovery'>('code');
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -58,11 +62,7 @@ export default function Login() {
     const r = await login(username.trim(), password, remember);
     if (r.ok && r.data && 'two_factor_required' in r.data && r.data.two_factor_required) {
       persistUser();
-      setChallenge(r.data);
-      setInfo(r.message || `Enter the code sent to ${r.data.sent_to || 'your email'}.`);
-      setCode('');
-      setTrust((r.data.trust_device_days ?? 0) > 0);
-      setCooldown(60);
+      openChallenge(r.data, r.message);
       setBusy(false);
       return;
     }
@@ -77,46 +77,103 @@ export default function Login() {
     setBusy(false);
   }
 
+  /** Show the code screen for a 2-step challenge (password or Google sign-in). */
+  function openChallenge(c: TwoFactorChallenge, message?: string) {
+    setChallenge(c);
+    setMode('code');
+    setCode('');
+    setTrust((c.trust_device_days ?? 0) > 0);
+    const app = c.channel === 'APP';
+    setCooldown(app ? 0 : 60);
+    if (!app && c.email_sent === false) { setInfo(''); setError(message || 'We could not send the code. Press "Resend code" in a minute.'); setCooldown(0); }
+    else setInfo(app ? '' : (message || ''));
+  }
+
+  /** batch 61: the Google button returned an id_token. */
+  async function onGoogle(idToken: string) {
+    if (busy) return;
+    clearNotice(); setError(''); setInfo('');
+    setBusy(true);
+    const r = await loginGoogle(idToken, remember);
+    setBusy(false);
+    if (r.ok && r.data && 'two_factor_required' in r.data && r.data.two_factor_required) { openChallenge(r.data, r.message); return; }
+    if (!r.ok) {
+      const reason = String((r.raw?.data as { reason?: string } | null | undefined)?.reason ?? '');
+      setError(r.status >= 500 && reason !== 'NOT_CONFIGURED' ? 'Google sign-in is temporarily unavailable. Please try again, or sign in with your password.'
+        : r.message || GOOGLE_REASON[reason] || 'Google sign-in did not work. Sign in with your password.');
+    }
+  }
+
   async function submit2fa() {
     if (busy || !challenge) return;
-    if (code.trim().length < 4) { setError('Enter the verification code.'); return; }
+    const value = mode === 'recovery' ? code.trim().replace(/\s+/g, '') : code.trim();
+    if (value.length < (mode === 'recovery' ? 6 : 4)) { setError(mode === 'recovery' ? 'Enter one of your recovery codes.' : 'Enter the verification code.'); return; }
     setBusy(true); setError('');
-    const r = await verify2fa(challenge.challenge_token, code.trim(), trust, remember);
+    const r = await verify2fa(challenge.challenge_token, value, trust, remember, mode === 'recovery' ? 'RECOVERY' : undefined);
     if (!r.ok) {
       if (r.status === 410) { setChallenge(null); setCode(''); }
-      setError(r.message || 'Invalid verification code.');
+      setError(r.message || (mode === 'recovery' ? 'That recovery code did not work.' : 'Invalid verification code.'));
     }
     setBusy(false);
   }
 
-  async function doResend() {
-    if (busy || !challenge || cooldown > 0) return;
+  /** Resend the email code, or (method EMAIL) switch an authenticator-app sign-in to an email code. */
+  async function doResend(method?: 'EMAIL') {
+    if (busy || !challenge || (!method && cooldown > 0)) return;
     setBusy(true); setError('');
-    const r = await resend2fa(challenge.challenge_token);
+    const r = await resend2fa(challenge.challenge_token, method);
     setBusy(false);
-    if (r.ok) { setInfo(r.message || 'A new code was sent.'); setCooldown(60); }
-    else if (r.status === 410) { setChallenge(null); setError(r.message || 'Code expired. Sign in again.'); }
-    else setError(r.message || 'Could not resend code.');
+    if (r.ok) {
+      setChallenge((c) => (c ? { ...c, channel: 'EMAIL', sent_to: r.data?.sent_to ?? c.sent_to, email_sent: true } : c));
+      setMode('code'); setCode('');
+      setInfo(r.message || 'A new code was sent.'); setCooldown(60);
+    } else if (r.status === 410) { setChallenge(null); setError(r.message || 'Code expired. Sign in again.'); }
+    else {
+      if (method && r.data?.sent_to) setChallenge((c) => (c ? { ...c, channel: 'EMAIL', sent_to: r.data?.sent_to, email_sent: false } : c));
+      setError(r.message || 'Could not send the code.'); setCooldown(method ? 60 : cooldown);
+    }
   }
 
   if (challenge) {
+    const app = challenge.channel === 'APP';
+    const methods = challenge.methods ?? [];
+    const canEmail = app && methods.includes('EMAIL');
+    const canRecovery = methods.includes('RECOVERY');
+    const recovery = mode === 'recovery';
+    const lead = recovery
+      ? 'Enter one of the recovery codes you saved when you set up your authenticator app. Each code works once.'
+      : app ? 'Enter the 6-digit code from your authenticator app.'
+        : `${info || `Enter the code sent to ${challenge.sent_to || 'your email'}.`}${challenge.expires_in_minutes ? ` Expires in ${challenge.expires_in_minutes} min.` : ''}`;
     return (
-      <AuthLayout title="Verify sign in" lead={`${info || `Enter the code sent to ${challenge.sent_to || 'your email'}.`}${challenge.expires_in_minutes ? ` Expires in ${challenge.expires_in_minutes} min.` : ''}`}>
+      <AuthLayout title={recovery ? 'Use a recovery code' : 'Verify sign in'} lead={lead}>
         <div className="login-page stack">
           {error && <div role="alert"><Banner kind="error">{error}</Banner></div>}
-          <TextField label="Verification code" kind="digits" maxLength={6} value={code} onChange={setCode} autoFocus
-            placeholder="6-digit code" left={<KeyRound size={18} />} onEnter={submit2fa} />
+          {recovery
+            ? <TextField key="rc" label="Recovery code" kind="no-space" maxLength={24} value={code} onChange={setCode} autoFocus autoComplete="one-time-code"
+                placeholder="For example 4f7k-2m9q" left={<LifeBuoy size={18} />} onEnter={submit2fa} />
+            : <TextField key="otp" label={app ? 'Code from your authenticator app' : 'Verification code'} kind="digits" maxLength={6} value={code} onChange={setCode} autoFocus autoComplete="one-time-code"
+                placeholder="6-digit code" left={app ? <Smartphone size={18} /> : <KeyRound size={18} />} onEnter={submit2fa} />}
           {(challenge.trust_device_days ?? 0) > 0 && (
             <label className="remember"><input type="checkbox" checked={trust} onChange={(e) => setTrust(e.target.checked)} /> Trust this device for {challenge.trust_device_days} days</label>
           )}
-          <button className="btn btn-primary btn-block" disabled={busy || code.trim().length < 4} onClick={submit2fa}>
+          <button className="btn btn-primary btn-block" disabled={busy || code.trim().length < (recovery ? 6 : 4)} onClick={submit2fa}>
             {busy ? 'Verifying…' : 'Verify & sign in'}
           </button>
+          {(canEmail || canRecovery || recovery) && (
+            <div className="twofa-links">
+              {recovery
+                ? <button type="button" className="link-btn" onClick={() => { setMode('code'); setCode(''); setError(''); }}>{app ? 'Use the code from my app instead' : 'Use the emailed code instead'}</button>
+                : canRecovery && <button type="button" className="link-btn" onClick={() => { setMode('recovery'); setCode(''); setError(''); }}><LifeBuoy size={14} style={{ verticalAlign: -2 }} /> Use a recovery code</button>}
+              {canEmail && !recovery && <button type="button" className="link-btn" disabled={busy} onClick={() => void doResend('EMAIL')}><Mail size={14} style={{ verticalAlign: -2 }} /> Send code by email instead</button>}
+            </div>
+          )}
           <div className="row-between">
-            <button type="button" className="btn btn-sm" onClick={() => { setChallenge(null); setError(''); }}><ArrowLeft size={14} /> Back to sign in</button>
-            <button type="button" className="btn btn-sm" disabled={busy || cooldown > 0} onClick={() => void doResend()}>
-              {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend code'}
-            </button>
+            <button type="button" className="btn btn-sm" onClick={() => { setChallenge(null); setError(''); setInfo(''); }}><ArrowLeft size={14} /> Back to sign in</button>
+            {!app && !recovery && (
+              <button type="button" className="btn btn-sm" disabled={busy || cooldown > 0} onClick={() => void doResend()}>
+                {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend code'}
+              </button>
+            )}
           </div>
         </div>
       </AuthLayout>
@@ -137,6 +194,7 @@ export default function Login() {
           <Link to="/forgot-password">Forgot password?</Link>
         </div>
         <button className="btn btn-primary btn-block" disabled={busy} onClick={submit}>{busy ? 'Signing in…' : 'Sign in'}</button>
+        <GoogleButton disabled={busy} onCredential={(t) => void onGoogle(t)} />
       </div>
     </AuthLayout>
   );

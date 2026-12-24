@@ -36,6 +36,7 @@ const Holidays = lazy(() => import('./pages/calendar/Holidays'));
 const WeeklyOffs = lazy(() => import('./pages/calendar/WeeklyOffs'));
 const MyProfile = lazy(() => import('./pages/settings/MyProfile'));
 const ChangePassword = lazy(() => import('./pages/settings/ChangePassword'));
+const MySecurity = lazy(() => import('./pages/settings/MySecurity'));
 const PayoutHistory = lazy(() => import('./pages/settings/PayoutHistory'));
 const PayoutProviders = lazy(() => import('./pages/settings/PayoutProviders'));
 const Appearance = lazy(() => import('./pages/settings/Appearance'));
@@ -302,6 +303,7 @@ export default function App() {
           {g('/audit-log', <AuditLog />)}
           {g('/profile', <MyProfile />)}
           {g('/change-password', <ChangePassword />)}
+          {g('/security', <MySecurity />)}
           {g('/appearance', <Appearance />)}
           {g('/settings', <SettingsHub />)}
           {import.meta.env.DEV && g('/patterns', <Patterns />)}

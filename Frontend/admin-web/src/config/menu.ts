@@ -282,6 +282,7 @@ export const MENU: MenuGroup[] = [
     items: [
       { label: 'My profile', path: '/profile', icon: UserCircle },
       { label: 'Change password', path: '/change-password', icon: KeyRound },
+      { label: 'Sign-in security', path: '/security', icon: ShieldCheck },
       { label: 'Appearance', path: '/appearance', icon: Palette },
       { label: 'Design patterns', path: '/patterns', icon: Shapes, devOnly: true },
     ],

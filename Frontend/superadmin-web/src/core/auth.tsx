@@ -23,7 +23,8 @@ interface AuthState {
   ready: boolean;
   profile: Profile | null;
   signIn: (username: string, password: string, remember: boolean) => Promise<SignInResult>;
-  complete2fa: (challenge_token: string, code: string, trust_device: boolean, remember: boolean) => Promise<{ ok: boolean; status: number; error?: string }>;
+  signInGoogle: (idToken: string, remember: boolean) => Promise<SignInResult>;
+  complete2fa: (challenge_token: string, code: string, trust_device: boolean, remember: boolean, recovery?: boolean) => Promise<{ ok: boolean; status: number; error?: string }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
   notice: string;
@@ -31,6 +32,16 @@ interface AuthState {
 
 const Ctx = createContext<AuthState>(null as unknown as AuthState);
 const NOT_SU = 'This console is only for platform super admins.';
+/** Friendly text for login/google/ refusals (data.reason). Anything else shows the server's message. */
+const GOOGLE_REASONS: Record<string, string> = {
+  NO_ACCOUNT: 'No login uses this Google email. Sign in with your username and password.',
+  OTHER_GOOGLE_ACCOUNT: 'This login is linked to a different Google account.',
+  GOOGLE_OFF: 'Google sign-in is turned off for the platform.',
+  NOT_CONFIGURED: 'Google sign-in is not set up on the server.',
+  BAD_TOKEN: 'Google sign-in failed. Please try again.',
+  WRONG_AUDIENCE: 'This Google client ID is not allowed by the server.',
+  EMAIL_NOT_VERIFIED: 'Verify your Google email first.',
+};
 
 async function verifySuper(): Promise<string | null> {
   const r = await api.supportSettings();
@@ -85,8 +96,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return err ? { ok: false, error: err } : { ok: true };
   }, [finishLogin]);
 
-  const complete2fa = useCallback(async (challenge_token: string, code: string, trust_device: boolean, remember: boolean) => {
-    const r = await api.verify2fa(challenge_token, code, trust_device);
+  /** batch 61: same answers as signIn (tokens or the 2-step challenge); refusals carry data.reason. */
+  const signInGoogle = useCallback(async (idToken: string, remember: boolean): Promise<SignInResult> => {
+    setNotice('');
+    const r = await api.loginGoogle(idToken, getTrusted());
+    if (!r.ok || !r.data) {
+      const reason = String((r.raw as { data?: { reason?: string } }).data?.reason ?? '');
+      return { ok: false, error: GOOGLE_REASONS[reason] || r.message || 'Google sign-in failed.' };
+    }
+    if ('two_factor_required' in r.data && r.data.two_factor_required) {
+      return { ok: false, challenge: r.data, message: r.message || 'Enter the verification code.' };
+    }
+    const err = await finishLogin(r.data as LoginSuccess, remember);
+    return err ? { ok: false, error: err } : { ok: true };
+  }, [finishLogin]);
+
+  const complete2fa = useCallback(async (challenge_token: string, code: string, trust_device: boolean, remember: boolean, recovery = false) => {
+    const r = await api.verify2fa(challenge_token, code, trust_device, recovery ? 'RECOVERY' : undefined);
     if (!r.ok || !r.data) return { ok: false, status: r.status, error: r.message || 'Invalid code.' };
     const err = await finishLogin(r.data, remember);
     return err ? { ok: false, status: 403, error: err } : { ok: true, status: 200 };
@@ -97,7 +123,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile(null);
   }, []);
 
-  return <Ctx.Provider value={{ ready, profile, signIn, complete2fa, signOut, refreshProfile, notice }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ ready, profile, signIn, signInGoogle, complete2fa, signOut, refreshProfile, notice }}>{children}</Ctx.Provider>;
 }
 
 export const useAuth = () => useContext(Ctx);

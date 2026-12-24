@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Bell, CheckCheck, ChevronRight, LogOut, Menu, Search, Settings2, UserRound } from 'lucide-react';
+import { Bell, CheckCheck, ChevronRight, LogOut, Menu, Search, Settings2, ShieldCheck, UserRound } from 'lucide-react';
 import { useAuth } from '../core/auth';
 import { ago, fullName } from '../core/format';
 import { Avatar } from '../components/ui';
@@ -26,6 +26,7 @@ export default function Shell() {
   const navItems = [
     ...NAV.flatMap((g) => g.items.map((i) => ({ to: i.to, label: i.label, group: g.group || 'Main' }))),
     { to: '/profile', label: 'My Profile', group: 'Account' },
+    { to: '/my-security', label: 'My Security', group: 'Account' },
   ];
   const matches = q.trim()
     ? navItems.filter((i) => `${i.label} ${i.group}`.toLowerCase().includes(q.trim().toLowerCase()))
@@ -226,6 +227,7 @@ export default function Shell() {
                   <div className="cell-sub">{profile?.email}</div>
                 </div>
                 <NavLink to="/profile"><UserRound />My Profile</NavLink>
+                <NavLink to="/my-security"><ShieldCheck />My Security</NavLink>
                 <button onClick={logout}><LogOut />Sign Out</button>
               </div>
             )}

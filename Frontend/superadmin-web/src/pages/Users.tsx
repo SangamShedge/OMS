@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { CircleAlert, Eye, EyeOff, Pencil, Plus, RotateCcw, Search, UserMinus, UserPlus, Users as UsersIcon } from 'lucide-react';
+import { CircleAlert, Eye, EyeOff, LockOpen, Pencil, Plus, RotateCcw, Search, ShieldOff, UserMinus, UserPlus, Users as UsersIcon } from 'lucide-react';
 import { fmtDate, fullName } from '../core/format';
 import { useLoad } from '../core/useLoad';
 import { useToast } from '../components/toast';
@@ -19,6 +19,7 @@ export default function Users() {
   const [react, setReact] = useState<User | null>(null);
   const [reactReason, setReactReason] = useState('');
   const [lookupOpen, setLookupOpen] = useState(false);
+  const [sec, setSec] = useState<User | null>(null);
   const [busy, setBusy] = useState(false);
 
   const all = users.data ?? [];
@@ -89,6 +90,7 @@ export default function Users() {
                       <td className="nowrap muted">{fmtDate(u.date_joined || u.created_at)}</td>
                       <td className="act">
                         <button className="icon-btn" title="Edit" onClick={() => setEdit(u)}><Pencil /></button>
+                        <button className="icon-btn" title="Sign-In Security" onClick={() => setSec(u)}><ShieldOff /></button>
                         {u.is_active
                           ? <button className="icon-btn danger" title="Deactivate" onClick={() => setDrop(u)}><UserMinus /></button>
                           : <button className="icon-btn" title="Reactivate" onClick={() => { setReactReason(''); setReact(u); }}><RotateCcw /></button>}
@@ -106,6 +108,7 @@ export default function Users() {
       <Confirm open={!!drop} onClose={() => setDrop(null)} onConfirm={deactivate} busy={busy} icon={<UserMinus />}
         title="Deactivate User" confirmLabel="Deactivate"
         text={<>The person is signed out everywhere and cannot sign in until reactivated. ({drop && fullName(drop)})</>} />
+      <SecurityModal user={sec} onClose={() => setSec(null)} />
       <Modal open={!!react} onClose={() => setReact(null)} title="Reactivate User" icon={<RotateCcw />}
         footer={<><button className="btn" onClick={() => setReact(null)}>Cancel</button><button className="btn primary" disabled={busy} onClick={reactivate}>{busy && <Spinner />}Reactivate</button></>}>
         <div className="stack" style={{ gap: 12 }}>
@@ -284,6 +287,52 @@ function UserForm({ open, user, roles, onClose, onSaved }: { open: boolean; user
         ) : (
           <div className="full"><Switch checked={active} onChange={setActive} label="Active" /></div>
         )}
+      </div>
+    </Modal>
+  );
+}
+
+/** Unlock a locked login (batch 57) and reset its 2-step sign-in (batch 61). */
+function SecurityModal({ user, onClose }: { user: User | null; onClose: () => void }) {
+  const toast = useToast();
+  const [skip, setSkip] = useState(false);
+  const [busy, setBusy] = useState<'' | 'unlock' | 'reset'>('');
+  const [msg, setMsg] = useState('');
+  const [done, setDone] = useState('');
+  const close = () => { setSkip(false); setMsg(''); setDone(''); onClose(); };
+  if (!user) return null;
+  const unlock = async () => {
+    setBusy('unlock'); setMsg('');
+    const r = await api.secUnlock(user.id);
+    setBusy('');
+    if (!r.ok) { setMsg(r.message); return; }
+    toast(true, r.message || 'Unlocked.');
+  };
+  const reset = async () => {
+    setBusy('reset'); setMsg('');
+    const r = await api.twoFactorReset(user.id, skip);
+    setBusy('');
+    if (!r.ok) { setMsg(r.message); return; }
+    const d = r.data ?? {};
+    setDone(`${r.message || '2-step sign-in reset.'}${d.devices_forgotten ? ` ${d.devices_forgotten} trusted device(s) forgotten.` : ''}${d.skip_until ? ` One sign-in without a code until ${fmtDate(d.skip_until)}.` : ''}`);
+  };
+  return (
+    <Modal open onClose={close} title="Sign-In Security" icon={<ShieldOff />} footer={<button className="btn" onClick={close}>Close</button>}>
+      <div className="stack" style={{ gap: 16 }}>
+        <div className="who"><Avatar name={fullName(user)} src={user.profile_photo} /><div><div className="cell-main">{fullName(user)}</div><div className="cell-sub">{user.username} · {user.email}</div></div></div>
+        {msg && <div className="alert bad"><CircleAlert />{msg}</div>}
+        {done && <div className="alert ok"><CircleAlert />{done}</div>}
+        <div className="stack" style={{ gap: 8 }}>
+          <div className="section-title">Locked Out</div>
+          <div className="cell-sub">Clears wrong-password locks so they can sign in again.</div>
+          <button className="btn sm" style={{ alignSelf: 'flex-start' }} disabled={!!busy} onClick={unlock}>{busy === 'unlock' ? <Spinner /> : <LockOpen />}Unlock Login</button>
+        </div>
+        <div className="stack" style={{ gap: 8 }}>
+          <div className="section-title">Reset 2-Step Sign-In</div>
+          <div className="cell-sub">Removes their authenticator app and recovery codes and forgets trusted devices. Codes go back to email.</div>
+          <Switch checked={skip} onChange={setSkip} label="Allow one sign-in without a code (24 hours)" />
+          <button className="btn sm danger" style={{ alignSelf: 'flex-start' }} disabled={!!busy} onClick={reset}>{busy === 'reset' ? <Spinner /> : <RotateCcw />}Reset 2-Step Sign-In</button>
+        </div>
       </div>
     </Modal>
   );

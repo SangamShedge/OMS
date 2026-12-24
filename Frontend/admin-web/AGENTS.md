@@ -4,7 +4,7 @@
 
 - Open the frontend root in VS Code. On Windows it is `D:\S_Projects\Angular_Pr\admin-web`.
 - This is the React, TypeScript and Vite admin panel. `src/` contains the app and `public/` contains static files and the Firebase service worker.
-- Django backend repository: https://github.com/quivonex-backup/office_management_test
+- Django backend repository: https://github.com/SangamShedge/OMS-TEST-BACKEND
 - Django URL comments describe the intended callers. `#A` marks admin-web routes, a `perm: <code>` comment identifies the permission for a restricted action, `#S` or `#SU` marks super-admin routes outside this app, and `#E` marks employee self-service routes that admin-web can reuse for the corresponding workflow. Verify access in the view and its permission checks.
 - Review `backend/app/communications/` for notification routes, serializers, queries and FCM payloads. Check the active backend revision before assuming a contract from an older copy. Keep backend edits separate unless the task requires them.
 - Respect existing worktree changes. Make focused changes using existing components, service helpers and theme tokens. Preserve authentication, authorization and organization scoping. Do not commit, push or deploy unless asked.

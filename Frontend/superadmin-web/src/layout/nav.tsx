@@ -58,5 +58,6 @@ export function titleFor(path: string) {
   for (const g of NAV) for (const i of g.items) if (i.to !== '/' && !i.to.includes('?') && path.startsWith(i.to)) return i.label;
   if (path.startsWith('/notifications')) return 'Notifications';
   if (path.startsWith('/profile')) return 'My Profile';
+  if (path.startsWith('/my-security')) return 'My Security';
   return 'Overview';
 }

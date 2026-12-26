@@ -150,6 +150,9 @@ export const billingResume = () => post(EP.billResume, {});
 // Batch 56: legal + data export
 export const publicLegal = (kind?: string) => post<Record<string, unknown>>(EP.pubLegal, kind ? { kind } : {});
 export const legalAccept = (kinds?: string[]) => post(EP.legalAccept, kinds ? { kinds } : {});
+/** batch 62: documents I still have to accept, with their text. blocking = other APIs answer 428 until accepted. */
+export interface LegalRow { kind: string; kind_label?: string; version?: string; title?: string; document_id?: number; change_summary?: string | null; url?: string | null; content?: string; effective_from?: string | null; required_from?: string | null; blocking?: boolean }
+export const legalMy = () => post<{ to_accept: LegalRow[]; blocking: boolean }>(EP.legalMy, {});
 export const dataExportRequest = () => post(EP.dataExportReq, {});
 export const dataExportList = () => post<Record<string, unknown>[]>(EP.dataExportList, {});
 export const dataExportDownload = (export_id: number) => postBlob(EP.dataExportDl, { export_id }, `company_data_${export_id}.zip`);

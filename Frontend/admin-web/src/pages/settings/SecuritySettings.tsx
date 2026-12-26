@@ -63,33 +63,33 @@ export default function SecuritySettings() {
 
   return (
     <div className="page stack">
-      <PageHeader title="Security settings" subtitle="Configure 2-step sign-in, password rules, account lockout, and session timeouts." />
+      <PageHeader title="Security & 2FA" subtitle="Configure two-factor authentication (2FA), password rules, account lockout, and session timeouts." />
       <Async loading={d.loading} error={d.error} hasData={!!d.data} onRetry={d.retry}>
         <Card>
-          <h3>2-step sign-in (OTP)</h3>
-          {forced && <Banner kind="info">Admin 2-step sign-in is required by the platform.</Banner>}
+          <h3>Two-factor authentication (2FA)</h3>
+          {forced && <Banner kind="info">2FA for admins is required by the platform.</Banner>}
           <div className="form-3" style={{ marginTop: 12 }}>
-            <SelectField label="Admins" allowEmpty={false} value={forced ? 'REQUIRED' : s('admin_2fa') || 'OFF'} onChange={set('admin_2fa')} options={TWO_FA_OPTS} disabled={forced}
-              info="Applies to owners and users with admin permissions. Sends a one-time code by email at sign-in." />
-            <SelectField label="Employees" allowEmpty={false} value={s('employee_2fa') || 'OFF'} onChange={set('employee_2fa')} options={TWO_FA_OPTS}
-              info="Optional lets each employee turn 2-step sign-in on or off in their own security settings." />
+            <SelectField label="2FA for admins" allowEmpty={false} value={forced ? 'REQUIRED' : s('admin_2fa') || 'OFF'} onChange={set('admin_2fa')} options={TWO_FA_OPTS} disabled={forced}
+              info="Applies to owners and users with admin permissions. After the password, they enter a 2FA code (email or authenticator app)." />
+            <SelectField label="2FA for employees" allowEmpty={false} value={s('employee_2fa') || 'OFF'} onChange={set('employee_2fa')} options={TWO_FA_OPTS}
+              info="Optional lets each employee turn 2FA on or off on their own My security & 2FA page." />
             <TextField label="Trust device (days)" kind="digits" value={s('trust_device_days')} onChange={set('trust_device_days')} hint="0 = ask every sign-in"
-              info="When a user ticks 'Trust this device', they skip the OTP code on that browser/phone for this many days." />
+              info="When a user ticks 'Trust this device', they skip the 2FA code on that browser/phone for this many days." />
           </div>
-          <p className="small muted" style={{ marginTop: 10 }}>Admin rule = owner, Admin role, or an access role with company settings, people, payroll, payments or security permissions. Other access roles follow the employee rule.</p>
+          <p className="small muted" style={{ marginTop: 10 }}>Admin 2FA rule = owner, Admin role, or an access role with company settings, people, payroll, payments or security permissions. Other access roles follow the employee 2FA rule.</p>
         </Card>
         <Card>
-          <h3>How people can sign in</h3>
+          <h3>Sign-in and 2FA methods</h3>
           <div className="stack-sm" style={{ marginTop: 10 }}>
-            <Toggle label="Email codes" hint="2-step codes are emailed to the person." checked={f.allow_email_2fa !== false} onChange={set('allow_email_2fa')}
-              info="Off: everyone who needs 2-step sign-in must use an authenticator app." />
-            <Toggle label="Authenticator app" hint="People can set up Google Authenticator or a similar app in Sign-in security, and get recovery codes." checked={f.allow_app_2fa !== false} onChange={set('allow_app_2fa')}
+            <Toggle label="2FA codes by email" hint="2FA codes are emailed to the person." checked={f.allow_email_2fa !== false} onChange={set('allow_email_2fa')}
+              info="Off: everyone who needs 2FA must use an authenticator app." />
+            <Toggle label="Authenticator app" hint="People can set up Google Authenticator or a similar app on their My security & 2FA page, and get recovery codes." checked={f.allow_app_2fa !== false} onChange={set('allow_app_2fa')}
               info="Off: codes always come by email. People who already set up an app go back to email codes." />
             {methodsOff && <Banner kind="error">Keep at least one way to get codes: email or authenticator app.</Banner>}
             <Toggle label="Sign in with Google" disabled={d.data?.google_available === false}
               hint={d.data?.google_available === false ? 'Not set up on the server.' : '“Continue with Google” on the sign-in page. The Google email must match the person’s login email.'}
               checked={d.data?.google_available === false ? false : f.allow_google_login !== false} onChange={set('allow_google_login')}
-              info="Password sign-in keeps working. After a Google sign-in, 2-step codes are asked only when the rule is Required." />
+              info="Password sign-in keeps working. After a Google sign-in, 2FA codes are asked only when the rule is Required." />
           </div>
         </Card>
         <Card>

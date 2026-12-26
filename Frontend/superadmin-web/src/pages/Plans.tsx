@@ -2,15 +2,21 @@ import { useEffect, useState } from 'react';
 import { CircleAlert, CreditCard, Pencil, Plus, Power, Settings2 } from 'lucide-react';
 import { useLoad } from '../core/useLoad';
 import { useToast } from '../components/toast';
-import { Badge, Card, Empty, Field, Loading, Modal, PageHead, Spinner, Switch } from '../components/ui';
+import { Badge, Card, Empty, Field, InfoTip, Loading, Modal, PageHead, Seg, Spinner, Switch } from '../components/ui';
+
+const CYCLES = [{ id: 'MONTHLY', label: 'Monthly', per: 'month' }, { id: 'QUARTERLY', label: 'Quarterly', per: 'quarter' }, { id: 'HALF_YEARLY', label: 'Half-Yearly', per: 'half-year' }, { id: 'YEARLY', label: 'Yearly', per: 'year' }] as const;
+const per = (cycle?: string | null) => CYCLES.find((c) => c.id === cycle)?.per ?? 'month';
+const cycleLabel = (cycle?: string | null) => CYCLES.find((c) => c.id === cycle)?.label ?? 'Monthly';
+const fmtMoney = (v: string | number) => Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
 import * as api from '../services/api';
+import { checkAll, rules as R } from '../core/validate';
 import type { PlanModule, SubPlan } from '../services/models';
 
 export default function Plans() {
   const [tab, setTab] = useState<'plans' | 'defaults'>('plans');
   return (
     <>
-      <PageHead icon={<CreditCard />} title="Plans & Defaults" sub="Manage subscription plans, included modules, and trial rules." />
+      <PageHead icon={<CreditCard />} title="Plans & Pricing" sub="Subscription plans, included modules, prices and trial rules." />
       <div className="chips mb">
         <button className={`chip ${tab === 'plans' ? 'on' : ''}`} onClick={() => setTab('plans')}>Plans</button>
         <button className={`chip ${tab === 'defaults' ? 'on' : ''}`} onClick={() => setTab('defaults')}>Plan Defaults</button>
@@ -53,9 +59,9 @@ function PlansTab() {
             <tr key={p.id}>
               <td><div className="cell-main">{p.name}</div><div className="cell-sub mono">{p.code}</div></td>
               <td className="nowrap">
-                {p.base_price != null ? `₹${p.base_price}` : '–'}
-                {p.billing_cycle && <span className="cell-sub"> / {p.billing_cycle.toLowerCase()}</span>}
-                {p.price_per_employee != null && Number(p.price_per_employee) > 0 && <div className="cell-sub">+ ₹{p.price_per_employee}/emp</div>}
+                <div className="cell-main">{p.base_price != null ? `₹${fmtMoney(p.base_price)}` : '–'} <span className="cell-sub">/ {per(p.billing_cycle)}</span></div>
+                {p.price_per_employee != null && Number(p.price_per_employee) > 0 && <div className="cell-sub">+ ₹{fmtMoney(p.price_per_employee)} per employee / {per(p.billing_cycle)}</div>}
+                <div className="cell-sub">Billed {cycleLabel(p.billing_cycle).toLowerCase()}</div>
               </td>
               <td className="cell-sub">{p.employee_limit ?? '∞'} employees · {p.storage_quota_mb != null ? `${p.storage_quota_mb} MB` : 'Unlimited'}</td>
               <td className="cell-sub">{Array.isArray(p.modules) ? p.modules.length : 0} modules</td>
@@ -88,9 +94,11 @@ function PlanModal({ open, plan, modules, onClose, onSaved }: { open: boolean; p
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const [pErr, setPErr] = useState<Record<string, string[]>>({});
 
   useEffect(() => {
     if (!open) return;
+    setPErr({});
     setName(plan?.name ?? '');
     setCode(plan?.code ?? '');
     setDesc(plan?.description ?? '');
@@ -110,7 +118,13 @@ function PlanModal({ open, plan, modules, onClose, onSaved }: { open: boolean; p
   const toggleMod = (c: string) => setPicked((l) => (l.includes(c) ? l.filter((x) => x !== c) : [...l, c]));
 
   const save = async () => {
-    if (!name.trim() || !code.trim()) { setMsg('Name and code are required.'); return; }
+    const bad = checkAll({
+      name: [name, R.required, R.maxLen(60)], code: [code, R.required, R.planCode],
+      base_price: [basePrice, R.num(0, 10000000)], price_per_employee: [perEmp, R.num(0, 1000000)],
+      employee_limit: [empLimit, R.num(1, 1000000, true)], storage_quota_mb: [storageMb, R.num(1, 100000000, true)],
+    });
+    if (Object.keys(bad).length) { setPErr(bad); setMsg('Please fix the highlighted fields.'); return; }
+    setPErr({});
     setBusy(true); setMsg('');
     const body: Record<string, unknown> = {
       ...(plan ? { plan_id: plan.id } : {}),
@@ -138,18 +152,23 @@ function PlanModal({ open, plan, modules, onClose, onSaved }: { open: boolean; p
       <div className="stack" style={{ gap: 14 }}>
         {msg && <div className="alert bad"><CircleAlert />{msg}</div>}
         <div className="form-grid">
-          <Field label="Name" required><input className="input" value={name} onChange={(e) => setName(e.target.value)} /></Field>
-          <Field label="Code" required><input className="input mono" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} /></Field>
-          <Field label="Base Price (₹)"><input className="input" type="number" value={basePrice} onChange={(e) => setBasePrice(e.target.value)} /></Field>
-          <Field label="Per Employee Price (₹)"><input className="input" type="number" value={perEmp} onChange={(e) => setPerEmp(e.target.value)} /></Field>
-          <Field label="Billing Cycle">
-            <select className="select" value={cycle} onChange={(e) => setCycle(e.target.value)}>
-              <option value="MONTHLY">Monthly</option>
-              <option value="YEARLY">Yearly</option>
-            </select>
+          <Field label="Name" required error={pErr.name?.[0]}><input className="input" value={name} onChange={(e) => setName(e.target.value)} /></Field>
+          <Field label="Code" required error={pErr.code?.[0]}><input className="input mono" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} /></Field>
+          <Field label="Billing Cycle" full>
+            <Seg value={cycle} onChange={setCycle} items={CYCLES.map((c) => ({ id: c.id as string, label: c.label }))} />
           </Field>
-          <Field label="Employee Limit" hint="Leave empty for unlimited"><input className="input" type="number" value={empLimit} onChange={(e) => setEmpLimit(e.target.value)} /></Field>
-          <Field label="Storage Quota (MB)" hint="Leave empty for unlimited"><input className="input" type="number" value={storageMb} onChange={(e) => setStorageMb(e.target.value)} /></Field>
+          <Field error={pErr.base_price?.[0]} label={<>Base Price (₹ per {per(cycle)}) <InfoTip>A fixed amount charged once every {per(cycle)}, whatever the number of employees.</InfoTip></>}>
+            <input className="input" type="number" min={0} value={basePrice} onChange={(e) => setBasePrice(e.target.value)} />
+          </Field>
+          <Field error={pErr.price_per_employee?.[0]} label={<>Per Employee (₹ per {per(cycle)}) <InfoTip>Multiplied by the company's active employees (at least 1) and charged every {per(cycle)}.</InfoTip></>}>
+            <input className="input" type="number" min={0} value={perEmp} onChange={(e) => setPerEmp(e.target.value)} />
+          </Field>
+          <div className="full price-example">
+            <b>Example:</b> a company with 10 active employees pays ₹{fmtMoney(Number(basePrice || 0) + 10 * Number(perEmp || 0))} per {per(cycle)}
+            <span className="cell-sub"> (₹{fmtMoney(basePrice || 0)} base + 10 × ₹{fmtMoney(perEmp || 0)})</span>
+          </div>
+          <Field label="Employee Limit" hint="Leave empty for unlimited" error={pErr.employee_limit?.[0]}><input className="input" type="number" value={empLimit} onChange={(e) => setEmpLimit(e.target.value)} /></Field>
+          <Field label="Storage Quota (MB)" hint="Leave empty for unlimited" error={pErr.storage_quota_mb?.[0]}><input className="input" type="number" value={storageMb} onChange={(e) => setStorageMb(e.target.value)} /></Field>
           <div className="full"><Switch checked={isPublic} onChange={setIsPublic} label="Show in plan comparison for companies" /></div>
           <div className="full"><Field label="Description"><textarea className="textarea" rows={2} value={desc} onChange={(e) => setDesc(e.target.value)} /></Field></div>
         </div>

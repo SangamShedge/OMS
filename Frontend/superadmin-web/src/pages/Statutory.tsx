@@ -7,6 +7,7 @@ import { useToast } from '../components/toast';
 import { Badge, Card, Empty, Field, Loading, Modal, PageHead, Spinner, Switch, Tabs } from '../components/ui';
 import { CALC_BASES, COMPONENTS, FREQUENCIES, GENDERS, SLAB_TYPES, labelOf } from '../config/labels';
 import * as api from '../services/api';
+import { checkAll, rules as R } from '../core/validate';
 import type { Organization, RateConfig, Slab, State } from '../services/models';
 
 type Tab = 'rates' | 'slabs';
@@ -120,6 +121,9 @@ function RateForm({ open, rate, orgs, onClose, onSaved }: { open: boolean; rate:
   const set = (k: keyof typeof blank, v: string) => setF((s) => ({ ...s, [k]: v }));
   const e = (k: string) => errors[k]?.[0];
   const save = async () => {
+    const bad = checkAll({ component_code: [f.component_code, R.required], rate_percentage: [f.rate_percentage, R.required, R.num(0, 100)], wage_ceiling: [f.wage_ceiling, R.num(0)], effective_from: [f.effective_from, R.required] });
+    if (f.effective_to && f.effective_from && f.effective_to < f.effective_from) bad.effective_to = ['Must be on or after Effective From.'];
+    if (Object.keys(bad).length) { setErrors(bad); return; }
     setBusy(true); setErrors({}); setMsg('');
     const body: Record<string, unknown> = {
       organization: f.organization ? Number(f.organization) : null, component_code: f.component_code, rate_percentage: f.rate_percentage,
@@ -257,6 +261,17 @@ function SlabForm({ open, slab, type, states, defaultState, onClose, onSaved }: 
   const e = (k: string) => errors[k]?.[0];
   const meta = SLAB_TYPES.find((t) => t.id === f.slab_type);
   const save = async () => {
+    const bad = checkAll({
+      income_from: [f.income_from, R.required, R.num(0)], income_to: [f.income_to, R.num(0)], effective_from: [f.effective_from, R.required],
+      ...(f.mode === 'amount' ? { fixed_amount: [f.fixed_amount, R.required, R.num(0)] } : { rate_percentage: [f.rate_percentage, R.required, R.num(0, 100)] }),
+      ...(f.slab_type === 'LWF' ? { employer_amount: [f.employer_amount, R.num(0)] } : {}),
+      ...(f.is_february_override ? { additional_amount: [f.additional_amount, R.num(0)] } : {}),
+      ...(meta?.stateWise && f.slab_type === 'PT' ? { state: [f.state, R.required] } : {}),
+    } as Record<string, [unknown, ...((v: string) => string)[]]>);
+    if (f.income_to && f.income_from && Number(f.income_to) < Number(f.income_from)) bad.income_to = ['Must be at least Income From.'];
+    if (f.deduct_in_months.trim() && !/^(1[0-2]|[1-9])(\s*,\s*(1[0-2]|[1-9]))*$/.test(f.deduct_in_months.trim())) bad.deduct_in_months = ['Month numbers 1 to 12, comma-separated (e.g. 6,12).'];
+    if (f.effective_to && f.effective_from && f.effective_to < f.effective_from) bad.effective_to = ['Must be on or after Effective From.'];
+    if (Object.keys(bad).length) { setErrors(bad); return; }
     setBusy(true); setErrors({}); setMsg('');
     const body: Record<string, unknown> = {
       slab_type: f.slab_type, state: meta?.stateWise && f.state ? Number(f.state) : null, income_from: f.income_from, income_to: f.income_to || null,

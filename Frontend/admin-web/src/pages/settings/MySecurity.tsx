@@ -28,7 +28,7 @@ export default function MySecurity() {
   const s = q.data;
   return (
     <div className="page stack my-security">
-      <PageHeader title="Sign-in security" subtitle="How you sign in: 2-step codes, your authenticator app, Google and the devices you trust." />
+      <PageHeader title="My security & 2FA" subtitle="How you sign in: two-factor authentication (2FA), your authenticator app, Google and the devices you trust." />
       <Async loading={q.loading} error={q.error} hasData={!!s} onRetry={q.retry}>
         {s && <>
           {s.password_change_required && <Banner kind="warn">Your password has expired. <Link to="/change-password">Set a new password</Link> to keep signing in.</Banner>}
@@ -46,12 +46,12 @@ export default function MySecurity() {
 // ---------------------------------------------------------------- 2-step sign-in
 function TwoStepCard({ s, reload }: { s: Sec; reload: () => void }) {
   const [ask, setAsk] = useState<boolean | null>(null);
-  const tierNote = s.tier === 'ADMIN' ? 'The admin 2-step rule applies to you.' : s.tier === 'SUPER_ADMIN' ? 'The platform rule applies to you.' : 'The employee 2-step rule applies to you.';
+  const tierNote = s.tier === 'ADMIN' ? 'The admin 2FA rule applies to you.' : s.tier === 'SUPER_ADMIN' ? 'The platform rule applies to you.' : 'The employee 2FA rule applies to you.';
   return (
     <Card className="sec-card">
       <div className="sec-head">
         <span className="sec-ico"><ShieldCheck size={18} /></span>
-        <div className="sec-title"><h3>2-step sign-in</h3><p className="small muted">After your password, a one-time code proves it is really you. {tierNote}</p></div>
+        <div className="sec-title"><h3>Two-factor authentication (2FA)</h3><p className="small muted">After your password, a 2FA code proves it is really you. {tierNote}</p></div>
         {s.two_factor_on ? <ToneBadge tone="good">On</ToneBadge> : <ToneBadge tone="neutral">Off</ToneBadge>}
       </div>
       <dl className="sec-facts">
@@ -67,7 +67,7 @@ function TwoStepCard({ s, reload }: { s: Sec; reload: () => void }) {
           checked={s.my_choice} onChange={(v) => setAsk(v)} />
       )}
       {ask !== null && (
-        <PasswordDialog title={ask ? 'Turn on 2-step sign-in' : 'Turn off 2-step sign-in'} needPassword={s.has_password}
+        <PasswordDialog title={ask ? 'Turn on 2FA' : 'Turn off 2FA'} needPassword={s.has_password}
           confirmText={ask ? 'Turn on' : 'Turn off'} danger={!ask}
           onClose={() => setAsk(null)} run={(pw) => accounts.myTwoFactor(ask, pw)} done={() => { setAsk(null); reload(); }} />
       )}

@@ -1,0 +1,16 @@
+/* batch 62: how approvals work */
+.flows { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.flow + .flow { border-top: 1px solid var(--border); }
+.flow-head { all: unset; cursor: pointer; display: flex; align-items: center; gap: 8px; width: 100%; box-sizing: border-box; padding: 10px 14px; }
+.flow-head:hover { background: var(--surface-2); }
+.flow-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.flow-head .small { margin-left: auto; }
+.flow-warn-ico { color: var(--tone-amber-fg); }
+.flow.warn .flow-head b { color: var(--tone-amber-fg); }
+.flow-body { padding: 4px 14px 14px 38px; display: flex; flex-direction: column; gap: 8px; }
+.flow-steps { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; }
+.flow-steps .small { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 3px; }
+.flow-chip { display: inline-flex; padding: 2px 8px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--border); font-size: 12px; }
+.flow-check { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.flow-check h4 { margin: 0; display: flex; align-items: center; gap: 6px; }
+.flow-result { padding: 12px 14px; border-radius: 12px; background: var(--accent-soft); }

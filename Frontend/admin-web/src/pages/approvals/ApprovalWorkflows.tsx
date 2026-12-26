@@ -13,6 +13,8 @@ import { useApi } from '../../core/useApi';
 import type { Workflow } from '../../models/approvals';
 import { accessRoleList } from '../../services/accounts';
 import * as svc from '../../services/approvals';
+import { HowApprovalsWork } from './HowApprovalsWork';
+import './approvals-flows.css';
 
 const levelLabel = (w: Workflow, n: number) =>
   n === 0 ? 'No approval needed' : n === 1 ? 'One approver' : w.maker_checker ? 'Maker-checker (2 people)' : `Two approvers (then ${w.final_approver ?? 'final approver'})`;
@@ -98,6 +100,7 @@ export default function ApprovalWorkflows() {
         })}</tbody>
       </table></div></Card>
     </Async>
+    <HowApprovalsWork />
     <div className="small muted">Gate pass approvers are the same setting as on the Gate pass settings page. {HELP.inProgress}</div>
   </div>;
 }

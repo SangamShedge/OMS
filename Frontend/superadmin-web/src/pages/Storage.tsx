@@ -228,7 +228,14 @@ function CleanModal({ category, orgs, onClose, onStarted }: { category: string |
       const r = await api.stPreview(body());
       if (!live) return;
       setBusy(false);
-      if (r.ok) setPreview(r.data); else { setPreview(null); setMsg(Object.values(r.errors)[0]?.[0] || r.message); }
+      if (r.ok) setPreview(r.data);
+      else {
+        setPreview(null);
+        const e = r.errors ?? {};
+        setMsg(e.older_than_days ? 'Use at least 7 days (up to 3650). Newer files are never cleaned, so uploads in progress stay safe.'
+          : e.keep_last ? 'Keep between 1 and 100 backups.'
+          : Object.values(e)[0]?.[0] || r.message);
+      }
     }, 400);
     return () => { live = false; clearTimeout(t); };
   }, [category, cat, value, org]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -252,8 +259,8 @@ function CleanModal({ category, orgs, onClose, onStarted }: { category: string |
               {(policies.data ?? []).map((x) => <option key={x.category} value={x.category}>{x.label}</option>)}
             </select>
           </Field>
-          <Field label={backups ? 'Keep Last (Backups)' : 'Older Than (Days)'}>
-            <input className="input" type="number" min={1} value={value} onChange={(e) => setValue(e.target.value)} />
+          <Field label={backups ? 'Keep Last (Backups)' : 'Older Than (Days)'} hint={backups ? '1 to 100 newest automatic backups are kept.' : 'At least 7 days.'}>
+            <input className="input" type="number" min={backups ? 1 : 7} max={backups ? 100 : 3650} value={value} onChange={(e) => setValue(e.target.value)} onBlur={() => { const n = Number(value); if (value && !backups && n < 7) setValue('7'); }} />
           </Field>
           <Field label="Company">
             <select className="select" value={org} onChange={(e) => setOrg(e.target.value)}>
@@ -266,7 +273,7 @@ function CleanModal({ category, orgs, onClose, onStarted }: { category: string |
         {preview && (
           <>
             <div className={`alert ${preview.files ? 'warn' : 'ok'}`}><CircleAlert />
-              {preview.files ? <>{fmtNum(preview.files)} files{preview.estimated_size ? `, about ${preview.estimated_size}` : ''} will be removed. Records stay; only the file goes.</> : 'Nothing to clean.'}
+              {preview.files ? <>{fmtNum(preview.files)} files{preview.estimated_size ? `, about ${preview.estimated_size}` : ' (size unknown until a storage scan runs)'} will be removed{org ? ' for this company' : ' across all companies'}. Records stay; only the file goes. This cannot be undone.</> : 'Nothing to clean with these settings.'}
             </div>
             {preview.by_organization.length > 0 && (
               <div className="cell-sub">{preview.by_organization.slice(0, 8).map((o) => `${o.name || 'Platform'} ${fmtNum(o.files)}`).join(' · ')}</div>
@@ -323,8 +330,8 @@ function Orphans({ onDone }: { onDone: () => void }) {
           </div>
         </Card>
       </div>
-      <Confirm open={ask} onClose={() => setAsk(false)} onConfirm={del} busy={busy} title="Delete Orphan Files?" icon={<Trash2 />}
-        text={`About ${fmtNum(d.files)} files (${d.size}). Each one is checked again before it is deleted.`} confirmLabel="Delete" />
+      <Confirm open={ask} onClose={() => setAsk(false)} onConfirm={del} busy={busy} title="Delete Orphan Files?" icon={<Trash2 />} permanent
+        text={`About ${fmtNum(d.files)} files (${d.size}). These files are not linked to any record. Each one is checked again before it is deleted. Database backups are never touched.`} confirmLabel="Delete" />
     </div>
   );
 }

@@ -32,7 +32,7 @@ export function LoginBox({ e }: { e: Employee }) {
     <InfoSection icon={<KeyRound size={16} />} title="Login" cols={3}
       actions={(can('employee.create_user') || can('employee.update')) ? <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
         {can('employee.update') && <button className="btn btn-sm" disabled={busy} onClick={() => void unlock()} title="Opens a login locked after too many wrong passwords"><LockOpen size={14} /> Unlock sign-in</button>}
-        {can('employee.update') && <button className="btn btn-sm" disabled={busy} onClick={() => setReset(true)} title="For a lost phone, wrong email or codes not arriving"><RotateCcw size={14} /> Reset 2-step sign-in</button>}
+        {can('employee.update') && <button className="btn btn-sm" disabled={busy} onClick={() => setReset(true)} title="For a lost phone, wrong email or codes not arriving"><RotateCcw size={14} /> Reset 2FA</button>}
         {can('employee.create_user') && <button className="btn btn-sm" disabled={busy} onClick={() => void resend()}><Send size={14} /> {busy ? 'Sending…' : 'Resend login email'}</button>}
       </div> : undefined}
       rows={[
@@ -55,14 +55,14 @@ function ResetTwoFactorDialog({ employeeId, name, onClose }: { employeeId: numbe
     setBusy(true); setError('');
     const r = await accounts.resetTwoFactor(employeeId, skip);
     setBusy(false);
-    if (!r.ok) { setError(r.message || 'Could not reset 2-step sign-in.'); return; }
+    if (!r.ok) { setError(r.message || 'Could not reset 2FA.'); return; }
     const until = r.data?.skip_until ? ` No code is asked until ${fmtDateTime(r.data.skip_until)} (one sign-in).` : '';
     const dev = r.data?.devices_forgotten ? ` ${r.data.devices_forgotten} remembered device(s) forgotten.` : '';
-    toast.ok(`2-step sign-in reset for ${name}.${dev}${until}`);
+    toast.ok(`2FA reset for ${name}.${dev}${until}`);
     onClose();
   }
   return (
-    <Modal open title="Reset 2-step sign-in" onClose={onClose} width={480}
+    <Modal open title="Reset two-factor authentication (2FA)" onClose={onClose} width={480}
       footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-danger" disabled={busy} onClick={() => void go()}>{busy ? 'Resetting…' : 'Reset'}</button></>}>
       <div className="stack">
         <p>For {name}: removes their authenticator app and recovery codes, forgets remembered devices and ends sign-ins waiting for a code. Codes come by email again until they set up the app. They are told by email.</p>

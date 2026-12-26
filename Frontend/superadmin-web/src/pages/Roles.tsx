@@ -60,7 +60,7 @@ export default function Roles() {
         </div>
       )}
       <RoleForm open={edit !== null} role={edit === 'new' ? null : edit} onClose={() => setEdit(null)} onSaved={() => roles.reload()} />
-      <Confirm open={!!drop} onClose={() => setDrop(null)} onConfirm={remove} busy={busy} icon={<Trash2 />} title="Delete Role" confirmLabel="Delete"
+      <Confirm open={!!drop} onClose={() => setDrop(null)} onConfirm={remove} busy={busy} icon={<Trash2 />} title="Delete Role" confirmLabel="Delete" permanent
         text={<>“{drop?.name}” disappears from role lists. Users who have it keep it.</>} />
     </>
   );

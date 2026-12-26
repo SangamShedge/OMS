@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { ChevronDown, ChevronRight, Search, House, KeyRound, LogOut, ShieldCheck, ShieldOff, Menu as MenuIcon, Palette, User } from 'lucide-react';
+import { ChevronDown, ChevronRight, Search, House, KeyRound, LogOut, ShieldCheck, ShieldOff, Menu as MenuIcon, Palette, User, CreditCard, Settings } from 'lucide-react';
 import { MENU } from '../config/menu';
 import { useAuth } from '../core/auth';
 import { useConfirm } from './ConfirmDialog';
@@ -12,7 +12,8 @@ import { openSearch } from './CommandPalette';
 import { OrganizationSwitcher } from './OrganizationSwitcher';
 
 export function Topbar({ onMenu }: { onMenu: () => void }) {
-  const { profile, logout, logoutAll } = useAuth();
+  const { profile, logout, logoutAll, canAny } = useAuth();
+  const companyAdmin = !!profile?.is_org_owner || canAny(['settings.manage']);
   const confirm = useConfirm();
   const toast = useToast();
   const [signingOut, setSigningOut] = useState(false);
@@ -74,8 +75,13 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
             <div className="account-menu-heading"><Avatar name={name || '?'} src={profile?.profile_photo} size={32} /><b>{name}</b></div>
             <button role="menuitem" onClick={() => go('/profile')}><User size={16} />My profile</button>
             <button role="menuitem" onClick={() => go('/change-password')}><KeyRound size={16} />Change password</button>
-            <button role="menuitem" onClick={() => go('/security')}><ShieldCheck size={16} />Sign-in security</button>
+            <button role="menuitem" onClick={() => go('/security')}><ShieldCheck size={16} />My security &amp; 2FA</button>
             <button role="menuitem" onClick={() => go('/appearance')}><Palette size={16} />Appearance</button>
+            {companyAdmin && <>
+              <div className="account-menu-separator" role="separator" />
+              <button role="menuitem" onClick={() => go('/settings/plan')}><CreditCard size={16} />Plan &amp; billing</button>
+              <button role="menuitem" onClick={() => go('/settings')}><Settings size={16} />All settings</button>
+            </>}
             <div className="account-menu-separator" role="separator" />
             <button role="menuitem" disabled={signingOut} onClick={() => void signOut()}><LogOut size={16} />Log out</button>
             <button role="menuitem" className="danger" disabled={signingOut} onClick={() => void signOut(true)}><ShieldOff size={16} />Log out of all devices</button>

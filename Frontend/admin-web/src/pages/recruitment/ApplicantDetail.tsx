@@ -9,9 +9,6 @@ import { Tabs } from '../../components/Tabs';
 import { Stepper } from '../../components/Guide';
 import { StatusBadge } from '../../components/Badge';
 import { FileLink } from '../../components/FileLink';
-import { Modal } from '../../components/Modal';
-import { TextField } from '../../components/Field';
-import { EmployeeSelect } from '../../components/EmployeePicker';
 import { useToast } from '../../components/Toast';
 import { useConfirm } from '../../components/ConfirmDialog';
 import { useAuth } from '../../core/auth';
@@ -22,9 +19,10 @@ import { fmtDate, fmtDateTime, fmtInr } from '../../core/format';
 import * as svc from '../../services/recruitment';
 import type { ApiResult } from '../../models/common';
 import { RECOMMENDATIONS } from '../../models/recruitment';
-import type { ApplicantDetail as Detail, Interview, InterviewResult } from '../../models/recruitment';
+import type { ApplicantDetail as Detail, AStatus, Interview, NextStep } from '../../models/recruitment';
 import { ScorecardDialog } from './ScorecardDialog';
-import { ChoiceButtons } from './ChoiceButtons';
+import { InterviewDialog, InterviewWhere, ResultDialog, RoundsStrip } from './Interviews';
+import type { IvTarget } from './Interviews';
 import { StatusDialog } from './StatusDialog';
 import { VerificationTab } from './VerificationTab';
 import { OnboardingTab } from './OnboardingTab';
@@ -32,7 +30,6 @@ import { STAGE_TEXT, pretty, position, statusMoves } from './recruitLabels';
 import './recruitment.css';
 
 const FAIL = { ok: false as const, status: 0, message: 'This applicant link is not valid.', data: null, errors: {}, raw: {} };
-const RESULTS: InterviewResult[] = ['SCHEDULED', 'PASSED', 'FAILED', 'ON_HOLD', 'NO_SHOW', 'CANCELLED'];
 
 /** One applicant: profile, interviews, verification and offer, onboarding and conversion. Every change returns the fresh detail, which replaces what is shown. */
 export default function ApplicantDetail() {
@@ -109,7 +106,8 @@ export default function ApplicantDetail() {
           {closed && <Banner kind="warn">This applicant is closed ({pretty(a.status)}). {canStatus ? 'Choose “Reopen” to bring them back.' : ''}</Banner>}
           <Tabs tabs={[{ id: 'applicant', label: 'Applicant' }, { id: 'verification', label: 'Verification' }, { id: 'onboarding', label: 'Onboarding' }]} active={tab} onChange={setTab} />
           <div className="tab-panel" key={tab}>
-            {tab === 'applicant' && <ApplicantTab d={d} apply={apply} canUpdate={canUpdate} canView={canView} myEmpId={profile?.employee?.id ?? null} />}
+            {tab === 'applicant' && <ApplicantTab d={d} apply={apply} canUpdate={canUpdate} canView={canView} myEmpId={profile?.employee?.id ?? null}
+              onMove={(to) => { const m = statusMoves(a.stage, a.status).find((x) => x.to === to); setMove({ id: a.id, name: a.full_name, to, label: m?.label ?? pretty(to), danger: to === 'REJECTED' }); }} />}
             {tab === 'verification' && <VerificationTab d={d} apply={apply} canVerify={canVerify} />}
             {tab === 'onboarding' && <OnboardingTab d={d} apply={apply} canOnboard={canOnboard} />}
           </div>
@@ -120,10 +118,20 @@ export default function ApplicantDetail() {
   );
 }
 
-function ApplicantTab({ d, apply, canUpdate, myEmpId }: { d: Detail; apply: (r: ApiResult<Detail>, quiet?: boolean) => Detail | null; canUpdate: boolean; canView: boolean; myEmpId: number | null }) {
+function ApplicantTab({ d, apply, canUpdate, myEmpId, onMove }: { d: Detail; apply: (r: ApiResult<Detail>, quiet?: boolean) => Detail | null; canUpdate: boolean; canView: boolean; myEmpId: number | null; onMove: (to: AStatus) => void }) {
   const a = d.applicant; const confirm = useConfirm();
-  const [iv, setIv] = useState<Interview | 'new' | null>(null);
+  const [iv, setIv] = useState<IvTarget>(null);
   const [sc, setSc] = useState<Interview | null>(null);
+  const [res, setRes] = useState<Interview | null>(null);
+  const [warnings, setWarnings] = useState<string[]>([]);
+  const roundNames = (d.rounds?.rounds ?? []).map((r) => r.name);
+  const reload = () => { void svc.applicantDetail(a.id).then((r) => apply(r, true)); };
+  function onNext(step: NextStep, i: Interview) {
+    if (step.action === 'SCHEDULE_NEXT') setIv({ newRound: step.round_name || d.rounds?.next_round || '' });
+    else if (step.action === 'RESCHEDULE') setIv(i);
+    else if (step.action === 'SELECT') onMove('SELECTED');
+    else if (step.action === 'REJECT') onMove('REJECTED');
+  }
   const locked = a.stage === 'COMPLETED';
   async function removeIv(i: Interview) {
     if (!(await confirm({ title: 'Remove interview', message: `Remove “${i.round_name}”?`, confirmText: 'Remove', danger: true }))) return;
@@ -154,14 +162,16 @@ function ApplicantTab({ d, apply, canUpdate, myEmpId }: { d: Detail; apply: (r: 
         </div>)}
       <Card><h3>Documents</h3>{d.documents.length ? <ul className="plain-list">{d.documents.map((x) => <li key={x.id}><FileLink file={x.file}>{x.title}</FileLink> <span className="muted small">{pretty(x.document_type)}</span></li>)}</ul> : <p className="muted">No documents uploaded.</p>}</Card>
       <Card>
-        <div className="row-between"><h3>Interviews</h3>{canUpdate && !locked && <button className="btn btn-sm" onClick={() => setIv('new')}><Plus size={14} /> Add interview</button>}</div>
+        <div className="row-between"><h3>Interviews</h3>{canUpdate && !locked && <button className="btn btn-sm" onClick={() => setIv(d.rounds?.next_round ? { newRound: d.rounds.next_round } : 'new')}><Plus size={14} /> Schedule interview</button>}</div>
+        <RoundsStrip rounds={d.rounds} />
+        {warnings.length > 0 && <Banner kind="warn">{warnings.join(' ')}</Banner>}
         {d.interviews.length === 0 ? <p className="muted">No interviews recorded yet.</p> : (
           <table className="mini-table"><thead><tr><th>Round</th><th>When</th><th>Interviewer</th><th>Result</th><th>Rating</th><th></th></tr></thead>
             <tbody>{d.interviews.map((i) => {
               const mine = myEmpId != null && i.interviewer?.id === myEmpId;
-              return (<tr key={i.id}><td><b>{i.round_name}</b><div className="small muted">{i.mode ? pretty(i.mode) : ''}</div>{i.feedback && <div className="small">{i.feedback}</div>}</td><td>{i.scheduled_at ? fmtDateTime(i.scheduled_at) : '—'}</td><td>{i.interviewer?.full_name ?? '—'}</td>
+              return (<tr key={i.id}><td><b>{i.round_name}</b><InterviewWhere i={i} />{i.instructions && <div className="small muted">Note: {i.instructions}</div>}{i.feedback && <div className="small">{i.feedback}</div>}</td><td>{i.scheduled_at ? fmtDateTime(i.scheduled_at) : '—'}</td><td>{i.interviewer?.full_name ?? '—'}</td>
                 <td><StatusBadge status={i.result} /></td><td>{i.rating ? `${i.rating}/5` : '—'}{i.recommendation && <div className="small muted">{RECOMMENDATIONS.find((r) => r.value === i.recommendation)?.label}</div>}</td>
-                <td style={{ whiteSpace: 'nowrap' }}>{(canUpdate || mine) && i.result !== 'CANCELLED' && <button className="icon-btn" aria-label={i.scorecard_submitted_at ? 'View or change scorecard' : 'Fill scorecard'} title={i.scorecard_submitted_at ? 'Scorecard' : 'Fill scorecard'} onClick={() => setSc(i)}><ClipboardCheck size={15} /></button>}{!locked && (canUpdate || mine) && <button className="icon-btn" aria-label={canUpdate ? 'Edit interview' : 'Record feedback'} title={canUpdate ? 'Edit' : 'Record feedback'} onClick={() => setIv(i)}><Pencil size={15} /></button>}
+                <td style={{ whiteSpace: 'nowrap' }}>{(canUpdate || mine) && !locked && i.result === 'SCHEDULED' && <button className="btn btn-sm" onClick={() => setRes(i)}>Mark result</button>}{(canUpdate || mine) && i.result !== 'CANCELLED' && <button className="icon-btn" aria-label={i.scorecard_submitted_at ? 'View or change scorecard' : 'Fill scorecard'} title={i.scorecard_submitted_at ? 'Scorecard' : 'Fill scorecard'} onClick={() => setSc(i)}><ClipboardCheck size={15} /></button>}{!locked && (canUpdate || mine) && <button className="icon-btn" aria-label={canUpdate ? 'Edit interview' : 'Record feedback'} title={canUpdate ? 'Edit' : 'Record feedback'} onClick={() => setIv(i)}><Pencil size={15} /></button>}
                   {canUpdate && !locked && <button className="icon-btn" aria-label="Remove interview" onClick={() => removeIv(i)}><Trash2 size={15} /></button>}</td></tr>);
             })}</tbody></table>)}
       </Card>
@@ -169,52 +179,8 @@ function ApplicantTab({ d, apply, canUpdate, myEmpId }: { d: Detail; apply: (r: 
         <ul className="timeline">{d.history.map((h) => <li key={h.id}><b>{pretty(h.action)}</b>{h.to_status || h.to_stage ? <span className="muted"> → {pretty(h.to_status ?? h.to_stage ?? '')}</span> : null}
           <div className="small muted">{fmtDateTime(h.created_at)}{h.changed_by ? ` · ${h.changed_by.name}` : ''}</div>{h.note && <div className="small">{h.note}</div>}</li>)}</ul>)}</Card>
       <ScorecardDialog interview={sc} onClose={() => setSc(null)} onDone={() => { setSc(null); void svc.applicantDetail(a.id).then((r) => apply(r, true)); }} />
-      <InterviewDialog target={iv} applicantId={a.id} fullEdit={canUpdate} onClose={() => setIv(null)} onDone={apply} />
+      <InterviewDialog target={iv} applicantId={a.id} fullEdit={canUpdate} roundNames={roundNames} onClose={() => setIv(null)} onDone={apply} onWarnings={setWarnings} />
+      <ResultDialog interview={res} onClose={() => setRes(null)} onSaved={reload} onNext={onNext} />
     </div>
-  );
-}
-
-function InterviewDialog({ target, applicantId, fullEdit, onClose, onDone }: {
-  target: Interview | 'new' | null; applicantId: number; fullEdit: boolean; onClose: () => void; onDone: (r: ApiResult<Detail>, quiet?: boolean) => Detail | null;
-}) {
-  const [f, setF] = useState<Record<string, string>>({}); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
-  const [was, setWas] = useState<unknown>(null);
-  if (target !== was) {
-    setWas(target);
-    if (target) { const i = target === 'new' ? null : target; setErr('');
-      setF({ round_name: i?.round_name ?? '', scheduled_at: i?.scheduled_at ? i.scheduled_at.slice(0, 16) : '', mode: i?.mode ?? 'IN_PERSON', interviewer_id: String(i?.interviewer?.id ?? ''), result: i?.result ?? 'SCHEDULED', rating: String(i?.rating ?? ''), feedback: i?.feedback ?? '' }); }
-  }
-  const set = (k: string) => (v: string) => setF((x) => ({ ...x, [k]: v }));
-  async function save() {
-    if (fullEdit && !f.round_name.trim()) { setErr('Give the round a name, e.g. “Technical round”.'); return; }
-    const row: Record<string, unknown> = { result: f.result, rating: f.rating ? Number(f.rating) : null, feedback: f.feedback };
-    if (target !== 'new' && target) row.id = target.id;
-    if (fullEdit) Object.assign(row, { round_name: f.round_name.trim(), mode: f.mode, ...(f.scheduled_at ? { scheduled_at: f.scheduled_at } : {}), ...(f.interviewer_id ? { interviewer_id: Number(f.interviewer_id) } : {}) });
-    setBusy(true);
-    const r = await svc.applicantUpdate(applicantId, { interviews: [row] });
-    setBusy(false);
-    if (!r.ok) { setErr(explain(r)); return; }
-    onDone(r); onClose();
-  }
-  return (
-    <Modal open={!!target} title={target === 'new' ? 'Add interview' : fullEdit ? 'Edit interview' : 'Record feedback'} onClose={onClose} width={560}
-      footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</button></>}>
-      <div className="stack-sm">
-        {fullEdit && <div className="form-2">
-          <TextField label="Round" required value={f.round_name ?? ''} onChange={set('round_name')} placeholder="e.g. Technical round" />
-          <TextField label="Date and time" type="datetime-local" value={f.scheduled_at ?? ''} onChange={set('scheduled_at')} />
-          <ChoiceButtons label="Interview mode" value={f.mode ?? ''} onChange={set('mode')} options={[{ value: 'IN_PERSON', label: 'In person' }, { value: 'PHONE', label: 'Phone' }, { value: 'VIDEO', label: 'Video' }]} />
-          <EmployeeSelect labelText="Interviewer" value={f.interviewer_id ?? ''} onChange={set('interviewer_id')} placeholder="Nobody" />
-        </div>}
-        <ChoiceButtons label="Interview result" value={f.result ?? ''} onChange={set('result')}
-          options={RESULTS.map((result) => ({ value: result, label: pretty(result) }))} />
-        <ChoiceButtons label="Rating" value={f.rating ?? ''} onChange={set('rating')}
-          options={[{ value: '', label: 'No rating' }, ...[1, 2, 3, 4, 5].map((rating) => ({
-            value: String(rating), label: `${rating} / 5`,
-          }))]} />
-        <TextField label="Feedback" multiline rows={3} value={f.feedback ?? ''} onChange={set('feedback')} />
-        {err && <Banner kind="error">{err}</Banner>}
-      </div>
-    </Modal>
   );
 }

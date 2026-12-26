@@ -88,6 +88,12 @@ export default function EmployeeDetail() {
     toast.result(r); if (r.ok) d.reload();
   }
 
+  async function removePhoto() {
+    if (!e || !(await confirm({ title: 'Remove photo', message: `Remove ${e.full_name}'s photo? They cannot add a new one themselves after this. Use "Reset face photo" instead when they should add it again.`, confirmText: 'Remove photo', danger: true }))) return;
+    const r = await svc.employeeUpdate(e.id, { remove_profile_photo: true });
+    toast.result(r); if (r.ok) d.reload();
+  }
+
   async function createLogin() {
     if (!e || !(await confirm({ title: 'Create login', message: `Create a login for ${e.full_name}?`, confirmText: 'Create login' }))) return;
     const r = await svc.employeeCreateUser(e.id);
@@ -133,6 +139,7 @@ export default function EmployeeDetail() {
                 { label: 'Job change (promotion, transfer…)', icon: <Briefcase size={16} />, run: () => setJobOpen(true) },
                 { label: 'Make certificate', icon: <Award size={16} />, run: () => setCertOpen(true) },
                 ...(e.profile_photo ? [{ label: 'Reset face photo', icon: <ImageOff size={16} />, run: () => void resetPhoto() }] : []),
+                ...(e.profile_photo && can('employee.update') ? [{ label: 'Remove photo', icon: <ImageOff size={16} />, danger: true, run: () => void removePhoto() }] : []),
                 { label: 'Deactivate now', icon: <Power size={16} />, danger: true, run: () => setExit(true) },
               ];
               return (

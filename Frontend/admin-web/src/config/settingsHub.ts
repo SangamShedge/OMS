@@ -34,7 +34,7 @@ export const SETTINGS_HUB: HubArea[] = [
   },
   {
     title: 'Security and access', tone: 'slate', entries: [
-      { path: '/settings/security', text: '2-step sign-in, password rules, account lockout, and idle timeouts.', keywords: '2fa otp security password lockout timeout' },
+      { path: '/settings/security', text: 'Two-factor authentication (2FA), password rules, account lockout, and idle timeouts.', keywords: '2fa otp security password lockout timeout' },
       { path: '/access-roles', text: 'Roles and what each role can see and do.', keywords: 'permission role rights' },
       { path: '/approvals/workflows', text: 'How many approval levels each request type needs.', keywords: 'approval levels workflow' },
       { path: '/imports', text: 'Bring in employees, leave balances and salaries from Excel; see past imports.', keywords: 'import excel csv upload bulk' },
@@ -65,7 +65,7 @@ export const SETTINGS_HUB: HubArea[] = [
   },
   {
     title: 'People programmes', tone: 'rose', entries: [
-      { path: '/recruitment/criteria', text: 'What interviewers rate on every scorecard.', keywords: 'interview scorecard criteria' },
+      { path: '/recruitment/criteria', text: 'Rejection emails and what interviewers rate on every scorecard.', keywords: 'interview scorecard criteria reject email candidate' },
       { path: '/performance/settings', text: 'Task ratings and how the review score is weighed.', keywords: 'performance review appraisal rating weights' },
       { path: '/engagement/settings', text: 'Anonymous surveys and peer recognition.', keywords: 'survey recognition kudos engagement' },
     ],
@@ -86,7 +86,7 @@ export const SETTINGS_HUB: HubArea[] = [
     title: 'Your account', personal: true, tone: 'slate', entries: [
       { path: '/profile', text: 'Your name, photo and contact details.', keywords: 'photo' },
       { path: '/change-password', text: 'Change your sign-in password.', keywords: 'password' },
-      { path: '/security', text: '2-step codes, authenticator app, recovery codes, Google and trusted devices.', keywords: '2fa otp two factor authenticator google recovery device security' },
+      { path: '/security', text: '2FA codes, authenticator app, recovery codes, Google and trusted devices.', keywords: '2fa otp two factor authenticator google recovery device security' },
       { path: '/appearance', text: 'Theme, sidebar colour and the colour line.', keywords: 'theme dark colour sidebar' },
     ],
   },

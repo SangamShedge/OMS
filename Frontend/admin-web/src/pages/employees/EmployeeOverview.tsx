@@ -53,6 +53,8 @@ export function EmployeeOverview({ e, showLeave = false }: { e: Employee; showLe
           ['Date of birth', fmtDate(e.date_of_birth)], ['Gender', orDash(e.gender)],
           ['Mobile', orDash(e.mobile)], ['Alternate mobile', orDash(e.alternate_mobile)],
           ['Personal email', orDash(e.personal_email), true],
+          ...(e.work_email ? [['Work email', e.work_email, true] as [string, string, boolean]] : []),
+          ['Login uses', e.login_email_source === 'WORK' ? 'Work email' : 'Personal email'],
           ['Address', orDash([e.address, e.taluka, e.district, e.state, e.pincode].filter(Boolean).join(', ')), true],
           ['Emergency contact', orDash([e.emergency_contact_name, e.emergency_contact_relation, e.emergency_contact_number].filter(Boolean).join(' · ')), true],
         ]} />

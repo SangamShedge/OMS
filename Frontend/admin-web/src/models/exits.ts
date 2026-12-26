@@ -1,7 +1,7 @@
 import type { ApprovalBlock } from './approvals';
 
 /** Exits and full & final settlement (backend batch 31). */
-export type ExitType = 'RESIGNATION' | 'TERMINATION' | 'RETIREMENT' | 'END_OF_CONTRACT' | 'ABSCONDING' | 'DEATH';
+export type ExitType = 'RESIGNATION' | 'TERMINATION' | 'RETIREMENT' | 'END_OF_CONTRACT' | 'ABSCONDING' | 'DECEASED' | 'DEATH';
 export type ExitStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'WITHDRAWN' | 'COMPLETED';
 export type SettlementStatus = 'DRAFT' | 'APPROVED' | 'PAID';
 
@@ -47,7 +47,7 @@ export interface EmployeeExitSummary {
 
 export const EXIT_TYPES: { value: ExitType; label: string }[] = [
   { value: 'RESIGNATION', label: 'Resignation' }, { value: 'TERMINATION', label: 'Termination' }, { value: 'RETIREMENT', label: 'Retirement' },
-  { value: 'END_OF_CONTRACT', label: 'End of contract' }, { value: 'ABSCONDING', label: 'Absconding' }, { value: 'DEATH', label: 'Deceased' },
+  { value: 'END_OF_CONTRACT', label: 'End of contract' }, { value: 'ABSCONDING', label: 'Absconding' }, { value: 'DECEASED', label: 'Deceased' },
 ];
 export const EXIT_REASONS = [
   { value: 'BETTER_OPPORTUNITY', label: 'Better opportunity' }, { value: 'HIGHER_STUDIES', label: 'Higher studies' },
@@ -63,5 +63,5 @@ export const EXIT_STATUS: Record<ExitStatus, { tone: string; label: string }> = 
 export const SETTLEMENT_STATUS: Record<SettlementStatus, { tone: string; label: string }> = {
   DRAFT: { tone: 'CANCELLED', label: 'Settlement draft' }, APPROVED: { tone: 'SCHEDULED', label: 'Settlement approved' }, PAID: { tone: 'PAID', label: 'Settlement paid' },
 };
-export const exitTypeLabel = (t: string) => EXIT_TYPES.find((x) => x.value === t)?.label ?? t;
+export const exitTypeLabel = (t: string) => (t === 'DEATH' ? 'Deceased' : EXIT_TYPES.find((x) => x.value === t)?.label ?? t);
 export const reasonLabel = (t: string) => EXIT_REASONS.find((x) => x.value === t)?.label ?? t;

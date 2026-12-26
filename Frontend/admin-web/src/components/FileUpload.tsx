@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Camera, UploadCloud, X } from 'lucide-react';
+import { Camera, Trash2, UploadCloud, X } from 'lucide-react';
 import { Avatar } from './Avatar';
 
 /** Click or drop files. Reports the picked files; the page uploads them. */
@@ -26,9 +26,11 @@ export function FileUpload({ onFiles, multiple = false, accept, label = 'Click t
 }
 
 /** Photo / logo with a preview of the picked image BEFORE it is uploaded. */
-export function PhotoPicker({ name, currentUrl, file, onChange, square = false, size = 84, disabled = false, children }: {
+export function PhotoPicker({ name, currentUrl, file, onChange, square = false, size = 84, disabled = false, children, onRemove, removeLabel = 'Remove picture' }: {
   name: string; currentUrl?: string | null; file: File | null; onChange: (f: File | null) => void;
   square?: boolean; size?: number; disabled?: boolean; children?: ReactNode;
+  /** when given, a "Remove picture" button shows while there is a saved photo and no new one picked */
+  onRemove?: () => void; removeLabel?: string;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -46,6 +48,7 @@ export function PhotoPicker({ name, currentUrl, file, onChange, square = false, 
         <div className="row">
           <button type="button" className="btn btn-sm" disabled={disabled} onClick={() => input.current?.click()}><Camera size={15} /> Choose image</button>
           {file && <button type="button" className="btn btn-sm btn-ghost" onClick={() => onChange(null)}><X size={15} /> Undo</button>}
+          {!file && currentUrl && onRemove && <button type="button" className="btn btn-sm btn-ghost" style={{ color: "var(--danger, #c0392b)" }} disabled={disabled} onClick={onRemove}><Trash2 size={15} /> {removeLabel}</button>}
         </div>
         <span className="hint small muted">Preview only. It is saved when you press Save.</span>
         <input ref={input} type="file" accept="image/*" hidden onChange={(e) => { onChange(e.target.files?.[0] ?? null); e.target.value = ''; }} />

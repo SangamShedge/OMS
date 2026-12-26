@@ -93,6 +93,7 @@ export const MENU: MenuGroup[] = [
     title: 'Employees', icon: Users, section: 'People', tone: 'blue',
     items: [
       { label: 'All employees', path: '/employees', icon: Users, anyOf: ['employee.view_all', 'employee.view_team', 'employee.update'] },
+      { label: 'Team structure', path: '/employees/team-structure', icon: Network },
       { label: 'Probation', path: '/employees/probation', icon: Hourglass, anyOf: ['employee.view_all', 'employee.view_team'] },
       { label: 'Ending soon', path: '/employees/ending-soon', icon: CalendarClock, scope: ['employee.view_all', 'employee.view_team'], anyOf: ['employee.update', 'employee.view_all', 'employee.view_team'] },
       { label: 'Expiring documents', path: '/employees/documents', icon: FileWarning, scope: ['employee.view_all', 'employee.view_team'], anyOf: ['employee.update', 'employee.view_all', 'employee.view_team'] },
@@ -108,7 +109,7 @@ export const MENU: MenuGroup[] = [
       { label: 'Job openings', path: '/recruitment/openings', icon: Briefcase, anyOf: APPLICANT },
       { label: 'Applicants', path: '/recruitment/applicants', icon: Contact, anyOf: APPLICANT },
       { label: 'Referral rewards', path: '/recruitment/referrals', icon: Gift, anyOf: ['applicant.view', 'applicant.update'] },
-      { divider: 'Settings', label: 'Interview criteria', path: '/recruitment/criteria', icon: ListChecks, anyOf: ['applicant.update'] },
+      { divider: 'Settings', label: 'Recruitment settings', path: '/recruitment/criteria', icon: ListChecks, anyOf: ['applicant.update'] },
     ],
   },
   {
@@ -256,7 +257,7 @@ export const MENU: MenuGroup[] = [
       { label: 'Company details', path: '/organization', icon: Building2, navAnyOf: ['org.manage', 'settings.manage', 'access.manage', 'calendar.manage'] }, // everyone may read it (header button); listed in the sidebar for admins
       { label: 'Plan & billing', path: '/settings/plan', icon: CreditCard, anyOf: ['settings.manage'] },
       { label: 'Storage', path: '/settings/storage', icon: HardDrive, anyOf: ['settings.manage'] },
-      { label: 'Security settings', path: '/settings/security', icon: ShieldCheck, anyOf: ['settings.manage'] },
+      { label: 'Security & 2FA', path: '/settings/security', icon: ShieldCheck, anyOf: ['settings.manage'] },
       { label: 'All organizations', path: '/organizations', icon: Building },
       { label: 'Branches', path: '/branches', icon: GitBranch, anyOf: ['org.manage'] },
       { label: 'Departments', path: '/departments', icon: Network, anyOf: ['org.manage'] },
@@ -282,7 +283,7 @@ export const MENU: MenuGroup[] = [
     items: [
       { label: 'My profile', path: '/profile', icon: UserCircle },
       { label: 'Change password', path: '/change-password', icon: KeyRound },
-      { label: 'Sign-in security', path: '/security', icon: ShieldCheck },
+      { label: 'My security & 2FA', path: '/security', icon: ShieldCheck },
       { label: 'Appearance', path: '/appearance', icon: Palette },
       { label: 'Design patterns', path: '/patterns', icon: Shapes, devOnly: true },
     ],

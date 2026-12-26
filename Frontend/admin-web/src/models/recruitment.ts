@@ -20,6 +20,10 @@ export interface ApplicantRow {
   job_opening?: { id: number; title: string } | null;
   applied_via_link?: boolean;
   referrer?: { id: number; employee_code: string; name: string } | null;
+  /** batch 62 */
+  next_interview?: { id: number; round_name: string; scheduled_at: string | null } | null;
+  rounds_done?: number | null; rounds_total?: number | null;
+  last_result?: { round_name: string; result: InterviewResult } | null;
 }
 export interface ApplicantSummary { total: number; by_stage: Partial<Record<Stage, number>>; by_status: Partial<Record<AStatus, number>> }
 
@@ -42,7 +46,13 @@ export interface Interview {
   interviewer: EmpRef | null; result: InterviewResult; rating: number | null; feedback: string | null; updated_at: string;
   /** batch 46 scorecard */
   scores?: { criterion: string; rating: number; comment?: string }[] | null; recommendation?: Recommendation | null; scorecard_submitted_at?: string | null;
+  /** batch 62 */
+  meeting_link?: string | null; location?: string | null; instructions?: string | null; duration_minutes?: number | null;
 }
+/** batch 62: what to do after an interview result. Only a suggestion; nothing changes until HR clicks. */
+export interface NextStep { action: 'SCHEDULE_NEXT' | 'SELECT' | 'REJECT' | 'RESCHEDULE' | null; round_name?: string | null; message: string }
+export interface RoundsInfo { rounds: { name: string; status: string; interview_id: number | null }[]; done: number; total: number; next_round: string | null }
+export interface LoginConflict { email?: string | null; mobile?: string | null; login_email_from?: string | null; message: string }
 export type OfferStatus = 'DRAFT' | 'SENT' | 'ACCEPTED' | 'DECLINED' | 'REVOKED' | 'SUPERSEDED';
 export interface Offer {
   id: number; version: number; status: OfferStatus; designation: Ref | null; department: Ref | null; branch: Ref | null;
@@ -63,6 +73,9 @@ export interface ApplicantDetail {
   employee: { id: number; employee_code: string } | null; primary_action: string; allowed_actions: string[];
   salary_assignment?: { id: number; effective_from: string; annual_ctc: string | null; monthly_gross: string | null; salary_structure_id: number };
   user_account?: { user_id: number; username: string; email: string } | null;
+  /** batch 62 */
+  rounds?: RoundsInfo | null;
+  login_conflict?: LoginConflict | null;
 }
 
 export type Recommendation = 'STRONG_YES' | 'YES' | 'MAYBE' | 'NO' | 'STRONG_NO';

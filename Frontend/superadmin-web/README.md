@@ -58,3 +58,24 @@ All paths live in `src/config/api.ts`; one function per endpoint in `src/service
 - My Security (`/my-security`): 2-step on / off, authenticator app setup / off, recovery codes, Google unlink, trusted devices (`accounts/security/my/*`).
 - Platform Security: Google sign-in / sign-up switches; the super admin 2-step setting is now a proper on / off switch.
 - Users: shield button -> Unlock login (`security/unlock/`) and Reset 2-step sign-in (`security/two-factor/reset/`).
+
+## Design refresh (mobile, help, plans)
+
+- Login: mobile layout, plain "Continue with Google" button (Google's account chooser opens on click), 6-box code input with paste and phone autofill.
+- Mobile: compact header with search icon, pages fit the screen, dialogs open as bottom sheets.
+- Every main page has a "How it works" button (text in `src/layout/help.tsx`); `InfoTip` gives short "i" explanations on fields.
+- Sidebar regrouped: Companies, People & Access, Billing, Master Data, Compliance, System.
+- Plans show "per employee / year" or "/ month" and a sample total in the form.
+- Storage Clean Now: 7-day minimum, clear messages, "size unknown until a scan" note.
+
+## Batches 61b and 62
+
+- Users -> Edit and My Profile: "Remove Picture" (`remove_profile_photo: true` on save). My Security explains reconnecting Google after a login email change.
+- App Versions page (`accounts/su/app-versions/`): latest / minimum version, store link and messages per app (employee, admin, kiosk on Android / iOS).
+- Legal: new document types (Billing, DPA, User Terms, Biometric), who must accept, effective date, grace days, major change, what changed; Acceptance report per document (`subscriptions/su/legal/report/`); "Block Until Accepted" switch (`enforce_legal_acceptance`).
+- Plans: Quarterly and Half-Yearly billing cycles; prices read "per quarter" / "per half-year".
+
+## Input checks
+
+- Number fields (all): no mouse-wheel or arrow-key changes, no minus sign or "e", no spinner arrows (`installNumberGuards` in `src/core/validate.ts`).
+- Forms check values in the browser with the same rules as the backend before sending: email, web links, mobile, phone, PIN code, PAN, GSTIN, app versions, plan codes, number ranges, date order and matching passwords (`rules` / `checkAll` in `src/core/validate.ts`).

@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { ArrowLeft, Building2, CircleAlert, CircleCheck, DatabaseBackup, Eye, EyeOff, KeyRound, LifeBuoy, Lock, Mail, MapPinned, User } from 'lucide-react';
+import { ArrowLeft, Building2, CircleAlert, CircleCheck, DatabaseBackup, Eye, EyeOff, KeyRound, LifeBuoy, Lock, Mail, MapPinned, ShieldCheck, User } from 'lucide-react';
 import { useAuth } from '../core/auth';
 import { Field, Spinner } from '../components/ui';
 import * as api from '../services/api';
+import { check, rules as R } from '../core/validate';
 import GoogleButton from '../components/GoogleButton';
+import OtpInput from '../components/OtpInput';
 import type { TwoFactorChallenge } from '../services/api';
 import type { SignInResult } from '../core/auth';
 
@@ -23,9 +25,13 @@ export default function Login() {
             <li><DatabaseBackup />Database Backups And Restore</li>
           </ul>
         </div>
-        <small style={{ color: '#5d6a85', position: 'relative', zIndex: 1 }}>My Office · Platform Console</small>
+        <small style={{ color: '#5d6a85', position: 'relative', zIndex: 1 }}>My Office HRMS · Platform Console</small>
       </div>
       <div className="auth-form">
+        <div className="auth-mobile-brand">
+          <img src="/brand/mo-mark.webp" alt="" />
+          <div><b>My Office <span className="hrms">HRMS</span></b><small>Platform Console</small></div>
+        </div>
         <div className="box">{mode === 'login' ? <SignIn onForgot={() => setMode('forgot')} /> : <Forgot onBack={() => setMode('login')} />}</div>
       </div>
     </div>
@@ -113,7 +119,8 @@ function SignIn({ onForgot }: { onForgot: () => void }) {
     return (
       <form onSubmit={submit2fa}>
         <a href="#" className="back-link" onClick={(e) => { e.preventDefault(); setChallenge(null); setError(''); }}><ArrowLeft size={14} />Back To Sign In</a>
-        <h1>Verify Sign In</h1>
+        <div className="auth-icon">{recovery ? <LifeBuoy /> : app ? <ShieldCheck /> : <Mail />}</div>
+        <h1>{recovery ? 'Use A Recovery Code' : app ? 'Enter App Code' : 'Check Your Email'}</h1>
         <p className="sub">
           {recovery ? 'Enter one of your recovery codes. Each code works once.'
             : app ? 'Enter the 6-digit code from your authenticator app.'
@@ -121,21 +128,21 @@ function SignIn({ onForgot }: { onForgot: () => void }) {
         </p>
         {!app && challenge.email_sent === false && !error && <div className="alert warn mb"><CircleAlert />The email could not be sent. Try Resend code.</div>}
         {error && <div className="alert bad mb"><CircleAlert />{error}</div>}
-        <div className="stack" style={{ gap: 14 }}>
-          <Field label={recovery ? 'Recovery Code' : 'Verification Code'}>
+        {recovery ? (
+          <Field label="Recovery Code">
             <div className="input-wrap"><KeyRound />
-              {recovery
-                ? <input className="input mono" autoFocus value={code} onChange={(e) => setCode(e.target.value.trim())} placeholder="xxxx-xxxx" />
-                : <input className="input" inputMode="numeric" maxLength={6} autoFocus value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder="6-digit code" />}
+              <input className="input mono" autoFocus value={code} onChange={(e) => setCode(e.target.value.trim())} placeholder="xxxx-xxxx" />
             </div>
           </Field>
-        </div>
+        ) : (
+          <OtpInput value={code} onChange={(v) => { setCode(v); setError(''); }} autoFocus disabled={busy} invalid={!!error} />
+        )}
         {(challenge.trust_device_days ?? 0) > 0 && (
           <div className="row">
             <label className="check"><input type="checkbox" checked={trust} onChange={(e) => setTrust(e.target.checked)} />Trust this device for {challenge.trust_device_days} days</label>
           </div>
         )}
-        <button className="btn primary" disabled={busy || code.trim().length < 4}>{busy && <Spinner />}Verify &amp; Sign In</button>
+        <button className="btn primary" disabled={busy || code.trim().length < (recovery ? 4 : 6)}>{busy && <Spinner />}Verify &amp; Sign In</button>
         <div className="stack" style={{ marginTop: 12, gap: 4, alignItems: 'center' }}>
           {!app && !recovery && (
             <button type="button" className="btn ghost sm" disabled={busy || cooldown > 0} onClick={() => void resend()}>
@@ -155,8 +162,8 @@ function SignIn({ onForgot }: { onForgot: () => void }) {
 
   return (
     <form onSubmit={submit}>
-      <h1>Sign In</h1>
-      <p className="sub">Super admin access only.</p>
+      <h1>Welcome Back</h1>
+      <p className="sub">Sign in to the platform console. Super admin access only.</p>
       {(error || notice) && <div className="alert bad mb"><CircleAlert />{error || notice}</div>}
       <div className="stack" style={{ gap: 14 }}>
         <Field label="Username Or Email">
@@ -194,12 +201,15 @@ function Forgot({ onBack }: { onBack: () => void }) {
     e.preventDefault();
     setBusy(true); setError(''); setErrors({});
     if (step === 1) {
+      const bad = check(email, R.required, R.email);
+      if (bad) { setErrors({ email: [bad] }); setBusy(false); return; }
       const r = await api.sendOtp(email.trim());
       r.ok ? setStep(2) : (setError(r.message), setErrors(r.errors));
     } else if (step === 2) {
       const r = await api.verifyOtp(email.trim(), otp.trim());
       r.ok ? setStep(3) : (setError(r.message), setErrors(r.errors));
     } else if (step === 3) {
+      if (pw !== pw2) { setErrors({ confirm_password: ['Passwords do not match.'] }); setBusy(false); return; }
       const r = await api.forgotPassword(email.trim(), pw, pw2);
       r.ok ? setStep(4) : (setError(r.message), setErrors(r.errors));
     }
@@ -226,9 +236,10 @@ function Forgot({ onBack }: { onBack: () => void }) {
               </Field>
             )}
             {step === 2 && (
-              <Field label="Code" error={errors.otp?.[0]}>
-                <div className="input-wrap"><KeyRound /><input className="input" inputMode="numeric" maxLength={6} autoFocus value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} /></div>
-              </Field>
+              <div>
+                <OtpInput value={otp} onChange={setOtp} autoFocus invalid={!!errors.otp} />
+                {errors.otp?.[0] && <div className="field-error" style={{ textAlign: 'center', marginTop: 8 }}>{errors.otp[0]}</div>}
+              </div>
             )}
             {step === 3 && (
               <>

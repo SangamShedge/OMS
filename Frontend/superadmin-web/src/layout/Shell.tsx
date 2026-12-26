@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Bell, CheckCheck, ChevronRight, LogOut, Menu, Search, Settings2, ShieldCheck, UserRound } from 'lucide-react';
+import { Bell, CheckCheck, ChevronRight, LogOut, Menu, Search, Settings2, ShieldCheck, UserRound, X } from 'lucide-react';
 import { useAuth } from '../core/auth';
 import { ago, fullName } from '../core/format';
 import { Avatar } from '../components/ui';
@@ -19,6 +19,8 @@ export default function Shell() {
   const [openTickets, setOpenTickets] = useState(0);
   const [q, setQ] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
+  const [mSearch, setMSearch] = useState(false);
+  const searchInput = useRef<HTMLInputElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
@@ -32,7 +34,7 @@ export default function Shell() {
     ? navItems.filter((i) => `${i.label} ${i.group}`.toLowerCase().includes(q.trim().toLowerCase()))
     : navItems;
 
-  useEffect(() => { setOpen(false); setMenu(false); setNotifOpen(false); setSearchOpen(false); setQ(''); window.scrollTo(0, 0); }, [loc.pathname, loc.search]);
+  useEffect(() => { setOpen(false); setMenu(false); setNotifOpen(false); setSearchOpen(false); setMSearch(false); setQ(''); window.scrollTo(0, 0); }, [loc.pathname, loc.search]);
   useEffect(() => {
     const load = () => {
       api.supportSummary().then((r) => r.ok && r.data && setOpenTickets(r.data.open));
@@ -46,7 +48,7 @@ export default function Shell() {
     if (!menu && !searchOpen && !notifOpen) return;
     const close = (e: MouseEvent) => {
       if (menu && !menuRef.current?.contains(e.target as Node)) setMenu(false);
-      if (searchOpen && !searchRef.current?.contains(e.target as Node)) setSearchOpen(false);
+      if (searchOpen && !searchRef.current?.contains(e.target as Node)) { setSearchOpen(false); setMSearch(false); }
       if (notifOpen && !notifRef.current?.contains(e.target as Node)) setNotifOpen(false);
     };
     document.addEventListener('mousedown', close);
@@ -88,7 +90,7 @@ export default function Shell() {
       <aside className="sidebar">
         <div className="brand">
           <img src="/brand/mo-mark.webp" alt="" />
-          <div><b>My Office</b><small>Platform Console</small></div>
+          <div><b>My Office <span className="hrms">HRMS</span></b><small>Platform Console</small></div>
         </div>
         <nav className="nav">
           {NAV.map((g) => (
@@ -114,12 +116,15 @@ export default function Shell() {
       <div className="main">
         <header className="topbar">
           <button className="btn ghost icon menu-btn" onClick={() => setOpen(true)} aria-label="Menu"><Menu /></button>
-          <div className="crumbs">Platform <ChevronRight size={14} /> <b>{titleFor(loc.pathname)}</b></div>
+          <img className="top-mark" src="/brand/mo-mark.webp" alt="" />
+          <div className="crumbs"><span className="lead">Platform <ChevronRight size={14} /></span> <b>{titleFor(loc.pathname)}</b></div>
           <div className="grow" />
-          <div className="relative" ref={searchRef} style={{ width: 240, maxWidth: '40vw' }}>
+          <button className="btn ghost icon search-toggle" aria-label="Search pages" onClick={() => { setMSearch(true); setSearchOpen(true); setTimeout(() => searchInput.current?.focus(), 30); }}><Search size={18} /></button>
+          <div className={`relative top-search ${mSearch ? 'on' : ''}`} ref={searchRef}>
             <div className="input-wrap">
               <Search size={15} />
               <input
+                ref={searchInput}
                 className="input"
                 placeholder="Search pages…"
                 value={q}
@@ -136,6 +141,7 @@ export default function Shell() {
                 }}
                 style={{ paddingTop: 6, paddingBottom: 6 }}
               />
+              <button type="button" className="icon-btn search-close" aria-label="Close search" onClick={() => { setMSearch(false); setSearchOpen(false); setQ(''); }}><X size={16} /></button>
             </div>
             {searchOpen && (
               <div className="menu-pop" style={{ width: '100%', maxHeight: 300, overflowY: 'auto', right: 0 }}>
@@ -167,7 +173,7 @@ export default function Shell() {
               )}
             </button>
             {notifOpen && (
-              <div className="menu-pop" style={{ width: 340, maxWidth: '90vw', right: 0, padding: 0, overflow: 'hidden' }}>
+              <div className="menu-pop notif-pop" style={{ padding: 0, overflow: 'hidden' }}>
                 <div className="row between" style={{ padding: '10px 12px', borderBottom: '1px solid var(--border)', alignItems: 'center' }}>
                   <b>Notifications</b>
                   <div className="row gap-s">
@@ -217,7 +223,7 @@ export default function Shell() {
             )}
           </div>
           <div className="relative" ref={menuRef}>
-            <button className="btn ghost" onClick={() => setMenu((m) => !m)} style={{ paddingLeft: 6 }}>
+            <button className="btn ghost avatar-btn" onClick={() => setMenu((m) => !m)} aria-label="Account menu">
               <Avatar name={name} src={profile?.profile_photo} />
             </button>
             {menu && (

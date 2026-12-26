@@ -11,6 +11,7 @@ import { PhotoPicker } from '../../components/FileUpload';
 import { Avatar } from '../../components/Avatar';
 import { ToneBadge } from '../../components/Badge';
 import { useToast } from '../../components/Toast';
+import { useConfirm } from '../../components/ConfirmDialog';
 import { useAuth } from '../../core/auth';
 import { fieldErrors } from '../../core/helpers';
 import { fmtDate } from '../../core/format';
@@ -22,6 +23,7 @@ import './settings.css';
 export default function MyProfile() {
   const { profile, org, refresh } = useAuth();
   const toast = useToast();
+  const confirm = useConfirm();
   const [first, setFirst] = useState(''); const [last, setLast] = useState('');
   const [email, setEmail] = useState(''); const [mobile, setMobile] = useState('');
   const [photo, setPhoto] = useState<File | null>(null);
@@ -55,6 +57,15 @@ export default function MyProfile() {
     setPhoto(null); await refresh();
   }
 
+  async function removePicture() {
+    if (!(await confirm({ title: 'Remove picture', message: 'Remove your profile picture? Your initials show instead. You can add a new one any time.', confirmText: 'Remove', danger: true }))) return;
+    setBusy(true);
+    const r = await accounts.updateMyProfile({ remove_profile_photo: true });
+    setBusy(false);
+    toast.result(r);
+    if (r.ok) await refresh();
+  }
+
   const name = profile ? `${profile.first_name} ${profile.last_name}`.trim() || profile.username : '';
   const roleLabel = profile?.is_org_owner ? 'Organization owner' : profile?.access_role?.name ?? profile?.account_role ?? '';
 
@@ -73,7 +84,7 @@ export default function MyProfile() {
       )}
       {!showEmployee && <div className="stack">
         <Card className="profile-identity profile-account-identity">
-          <PhotoPicker name={name} currentUrl={profile?.profile_photo} file={photo} onChange={setPhoto} size={72} disabled={busy}>
+          <PhotoPicker name={name} currentUrl={profile?.profile_photo} file={photo} onChange={setPhoto} size={72} disabled={busy} onRemove={() => void removePicture()}>
             <div className="profile-identity-copy">
               <h2>{name}</h2>
               {profile?.username && <p className="profile-username">@{profile.username}</p>}

@@ -107,12 +107,12 @@ export default function Login() {
   async function submit2fa() {
     if (busy || !challenge) return;
     const value = mode === 'recovery' ? code.trim().replace(/\s+/g, '') : code.trim();
-    if (value.length < (mode === 'recovery' ? 6 : 4)) { setError(mode === 'recovery' ? 'Enter one of your recovery codes.' : 'Enter the verification code.'); return; }
+    if (value.length < (mode === 'recovery' ? 6 : 4)) { setError(mode === 'recovery' ? 'Enter one of your recovery codes.' : 'Enter the 2FA code.'); return; }
     setBusy(true); setError('');
     const r = await verify2fa(challenge.challenge_token, value, trust, remember, mode === 'recovery' ? 'RECOVERY' : undefined);
     if (!r.ok) {
       if (r.status === 410) { setChallenge(null); setCode(''); }
-      setError(r.message || (mode === 'recovery' ? 'That recovery code did not work.' : 'Invalid verification code.'));
+      setError(r.message || (mode === 'recovery' ? 'That recovery code did not work.' : 'That 2FA code did not work.'));
     }
     setBusy(false);
   }
@@ -145,13 +145,13 @@ export default function Login() {
       : app ? 'Enter the 6-digit code from your authenticator app.'
         : `${info || `Enter the code sent to ${challenge.sent_to || 'your email'}.`}${challenge.expires_in_minutes ? ` Expires in ${challenge.expires_in_minutes} min.` : ''}`;
     return (
-      <AuthLayout title={recovery ? 'Use a recovery code' : 'Verify sign in'} lead={lead}>
+      <AuthLayout title={recovery ? 'Use a recovery code' : 'Two-factor authentication'} lead={lead}>
         <div className="login-page stack">
           {error && <div role="alert"><Banner kind="error">{error}</Banner></div>}
           {recovery
             ? <TextField key="rc" label="Recovery code" kind="no-space" maxLength={24} value={code} onChange={setCode} autoFocus autoComplete="one-time-code"
                 placeholder="For example 4f7k-2m9q" left={<LifeBuoy size={18} />} onEnter={submit2fa} />
-            : <TextField key="otp" label={app ? 'Code from your authenticator app' : 'Verification code'} kind="digits" maxLength={6} value={code} onChange={setCode} autoFocus autoComplete="one-time-code"
+            : <TextField key="otp" label={app ? 'Code from your authenticator app' : '2FA code'} kind="digits" maxLength={6} value={code} onChange={setCode} autoFocus autoComplete="one-time-code"
                 placeholder="6-digit code" left={app ? <Smartphone size={18} /> : <KeyRound size={18} />} onEnter={submit2fa} />}
           {(challenge.trust_device_days ?? 0) > 0 && (
             <label className="remember"><input type="checkbox" checked={trust} onChange={(e) => setTrust(e.target.checked)} /> Trust this device for {challenge.trust_device_days} days</label>

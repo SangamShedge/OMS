@@ -52,7 +52,12 @@ export function CommandPalette() {
       m.settings.forEach((s) => out.push({ key: `s${s.path}`, title: s.label, where: `${m.title} › Settings`, to: s.path, Icon: s.icon, kind: 'Setting', score: 0 }));
     });
     hub.areas.forEach((a) => a.cards.forEach((c) => { const ex = out.find((o) => o.to === c.path); if (ex) { ex.text = `${c.text} ${c.keywords}`; if (ex.kind === 'Setting') ex.where = `Settings › ${a.title}`; } else out.push({ key: `h${c.path}`, title: c.label, where: `Settings › ${a.title}`, text: `${c.text} ${c.keywords}`, to: c.path, Icon: c.icon, kind: 'Setting', score: 0 }); }));
-    ACTIONS.filter((a) => canAny(a.anyOf) && canOpen(a.to)).forEach((a) => out.push({ key: `a${a.to}${a.title}`, title: a.title, where: a.where, text: a.keywords, to: a.to, Icon: a.icon, kind: 'Action', score: 0 }));
+    // an action that opens a page already listed only adds its search words to that row, so each page shows once
+    ACTIONS.filter((a) => canAny(a.anyOf) && canOpen(a.to)).forEach((a) => {
+      const ex = out.find((o) => o.to === a.to);
+      if (ex) { ex.text = `${ex.text ?? ''} ${a.title} ${a.keywords}`; return; }
+      out.push({ key: `a${a.to}${a.title}`, title: a.title, where: a.where, text: a.keywords, to: a.to, Icon: a.icon, kind: 'Action', score: 0 });
+    });
     reports.forEach((r) => out.push({ key: `r${r.key}`, title: r.title ?? r.key, where: 'Home › Reports', text: r.group ?? '', to: `/reports/${r.key}`, Icon: BarChart3, kind: 'Report', score: 0 }));
     return out;
   }, [modules, hub.areas, reports, canAny, canOpen]);

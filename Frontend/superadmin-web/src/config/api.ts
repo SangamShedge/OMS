@@ -164,6 +164,8 @@ export const EP = {
   // batch 56: legal docs, sign-ups, data exports, data deletion
   suLegalList: 'subscriptions/su/legal/list/',
   suLegalPublish: 'subscriptions/su/legal/publish/',
+  suLegalReport: 'subscriptions/su/legal/report/',          // batch 62
+  suAppVersions: 'accounts/su/app-versions/',              // batch 62
   suSignupsList: 'subscriptions/su/signups/list/',
   suDataExportReq: 'subscriptions/su/data-export/request/',
   suDataExportList: 'subscriptions/su/data-export/list/',

@@ -118,6 +118,7 @@ const SupportTicket = lazy(() => import('./pages/help/SupportTicket'));
 const CompOffRequests = lazy(() => import('./pages/leave/CompOffRequests'));
 const OptionalHolidayRequests = lazy(() => import('./pages/leave/OptionalHolidayRequests'));
 const Probation = lazy(() => import('./pages/employees/Probation'));
+const OrgChart = lazy(() => import('./pages/employees/OrgChart'));
 const Arrears = lazy(() => import('./pages/payroll/Arrears'));
 const StatutoryRates = lazy(() => import('./pages/payroll/StatutoryRates'));
 const TaxDeclarations = lazy(() => import('./pages/tax/TaxDeclarations'));
@@ -197,6 +198,8 @@ export default function App() {
           {g('/recruitment/referrals', <RecReferrals />)}
           {g('/recruitment/criteria', <RecCriteria />)}
           {g('/employees/probation', <Probation />)}
+          {g('/employees/team-structure', <OrgChart />)}
+          <Route path="/employees/org-chart" element={<Navigate to="/employees/team-structure" replace />} />
           {g('/employees/ending-soon', <EndingSoon />)}
           {g('/employees/documents', <ExpiringDocuments />)}
           {g('/employees/change-requests', <ChangeRequests />)}

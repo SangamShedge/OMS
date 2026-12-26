@@ -5,6 +5,7 @@ import { useLoad } from '../core/useLoad';
 import { useToast } from '../components/toast';
 import { Badge, Card, Empty, Field, Loading, Modal, PageHead, Spinner, Switch } from '../components/ui';
 import * as api from '../services/api';
+import { check, rules as R } from '../core/validate';
 
 type AnyObj = Record<string, any>;
 
@@ -104,10 +105,10 @@ function LeadModal({ leadId, plans, onClose, onChanged }: { leadId: number | nul
           <Card title="Approve & Create Company" icon={<Check />}>
             <div className="form-grid">
               <Field label="Plan" required><select className="select" value={planId} onChange={(e) => setPlanId(e.target.value)}><option value="">Choose plan…</option>{plans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
-              <Field label="Trial Days" hint="0 = UNPAID until first payment"><input className="input" type="number" value={trialDays} onChange={(e) => setTrialDays(e.target.value)} /></Field>
+              <Field label="Trial Days" hint="0 = UNPAID until first payment" error={check(trialDays, R.num(0, 365, true)) || undefined}><input className="input" type="number" min={0} max={365} value={trialDays} onChange={(e) => setTrialDays(e.target.value)} /></Field>
               <Field label="Paid Until (optional)"><input className="input" type="date" value={periodEnd} onChange={(e) => setPeriodEnd(e.target.value)} /></Field>
             </div>
-            <div style={{ marginTop: 10 }}><button className="btn primary" disabled={busy || !planId} onClick={() => void run(() => api.suLeadApprove({ lead_id: leadId, plan_id: Number(planId), trial_days: Number(trialDays) || 0, ...(periodEnd ? { period_end: periodEnd } : {}) }), true)}>{busy && <Spinner />}Approve &amp; Create</button></div>
+            <div style={{ marginTop: 10 }}><button className="btn primary" disabled={busy || !planId || !!check(trialDays, R.num(0, 365, true))} onClick={() => void run(() => api.suLeadApprove({ lead_id: leadId, plan_id: Number(planId), trial_days: Number(trialDays) || 0, ...(periodEnd ? { period_end: periodEnd } : {}) }), true)}>{busy && <Spinner />}Approve &amp; Create</button></div>
           </Card>
 
           <Card title="Reject" icon={<X />}>

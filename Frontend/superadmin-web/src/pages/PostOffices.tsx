@@ -8,6 +8,7 @@ import { useLoad } from '../core/useLoad';
 import { useToast } from '../components/toast';
 import { Badge, Card, Confirm, Empty, Field, Loading, Modal, Seg, Spinner, Switch } from '../components/ui';
 import * as api from '../services/api';
+import { checkAll, rules as R } from '../core/validate';
 import type { District, ImportResult, Office, State, Taluka } from '../services/models';
 
 const TYPES = [{ id: 'HO', label: 'Head Office' }, { id: 'PO', label: 'Sub Office' }, { id: 'BO', label: 'Branch Office' }];
@@ -121,8 +122,8 @@ export default function PostOffices() {
         </>
       )}
       <OfficeForm target={edit} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); reload(); }} />
-      <Confirm open={!!drop} onClose={() => setDrop(null)} onConfirm={remove} busy={busy} icon={<Trash2 />} confirmLabel="Delete"
-        title="Delete Post Office?" text={drop ? `${drop.office_name} (${drop.pincode}) is removed for good. Saved addresses keep their text.` : ''} />
+      <Confirm open={!!drop} onClose={() => setDrop(null)} onConfirm={remove} busy={busy} icon={<Trash2 />} confirmLabel="Delete" permanent
+        title="Delete Post Office?" text={drop ? `${drop.office_name} (${drop.pincode}) is removed from PIN lookups. Saved addresses keep their text.` : ''} />
     </Card>
   );
 }
@@ -154,6 +155,8 @@ function OfficeForm({ target, onClose, onSaved }: { target: Office | 'new' | nul
   }, [target]);
   const set = <K extends keyof F>(k: K, v: F[K]) => setF((x) => ({ ...x, [k]: v }));
   const save = async () => {
+    const bad = checkAll({ pincode: [f.pincode, R.required, R.pincode], office_name: [f.office_name, R.required], latitude: [f.latitude, R.num(-90, 90)], longitude: [f.longitude, R.num(-180, 180)] });
+    if (Object.keys(bad).length) { setErrors(bad); return; }
     setBusy(true); setErrors({}); setMsg('');
     const body: Record<string, unknown> = {};
     (Object.keys(f) as (keyof F)[]).forEach((k) => {

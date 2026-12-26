@@ -4,8 +4,9 @@ import { fmtDate } from '../core/format';
 import { saveBlob } from '../core/http';
 import { useLoad } from '../core/useLoad';
 import { useToast } from '../components/toast';
-import { Badge, Card, Empty, Field, Loading, Modal, PageHead, Spinner, Switch } from '../components/ui';
+import { Badge, Card, Empty, Field, InfoTip, Loading, Modal, PageHead, Spinner, Switch } from '../components/ui';
 import * as api from '../services/api';
+import { checkAll, rules as R } from '../core/validate';
 
 type AnyObj = Record<string, any>;
 
@@ -25,68 +26,188 @@ export default function LegalAndData() {
   );
 }
 
+const KINDS: { id: string; label: string; audience: 'OWNER' | 'ADMINS' | 'ALL' }[] = [
+  { id: 'TERMS', label: 'Company Terms', audience: 'OWNER' },
+  { id: 'BILLING', label: 'Billing Terms', audience: 'OWNER' },
+  { id: 'DPA', label: 'Data Processing Agreement', audience: 'OWNER' },
+  { id: 'PRIVACY', label: 'Privacy Policy', audience: 'ALL' },
+  { id: 'USER_TERMS', label: 'User Terms (every login)', audience: 'ALL' },
+  { id: 'BIOMETRIC', label: 'Biometric Notice (face / fingerprint)', audience: 'ALL' },
+];
+const AUDIENCE: Record<string, string> = { OWNER: 'Company Owner', ADMINS: 'Admins', ALL: 'Everyone' };
+const kindLabel = (k: string) => KINDS.find((x) => x.id === k)?.label ?? k;
+
+function EnforceCard() {
+  const toast = useToast();
+  const s = useLoad(() => api.subSettings({}));
+  const [busy, setBusy] = useState(false);
+  const on = Boolean((s.data as AnyObj | null)?.enforce_legal_acceptance);
+  const set = async (v: boolean) => {
+    setBusy(true);
+    const r = await api.subSettings({ enforce_legal_acceptance: v });
+    setBusy(false);
+    toast(r.ok, r.message || (r.ok ? 'Saved.' : 'Failed.'));
+    if (r.ok) s.reload();
+  };
+  return (
+    <Card className="mb">
+      <div className="row between wrap" style={{ gap: 12 }}>
+        <div style={{ flex: 1, minWidth: 220 }}>
+          <div className="cell-main">Block Until Accepted <InfoTip>Off: documents are shown and can be accepted, nothing is blocked. On: after the grace days, people who have not accepted are blocked (except sign-in, legal pages and their profile) until they accept.</InfoTip></div>
+          <div className="cell-sub">{on ? 'On: people must accept required documents to keep using the apps.' : 'Off: documents are shown, nothing is blocked.'}</div>
+        </div>
+        <Switch checked={on} disabled={busy || s.loading} onChange={(v) => void set(v)} />
+      </div>
+      {!on && <div className="alert warn mt-s"><CircleAlert />Turn this on only after the apps show the accept screen, or people will be blocked without a way to accept.</div>}
+    </Card>
+  );
+}
+
 function LegalTab() {
   const toast = useToast();
   const list = useLoad(() => api.suLegalList(), []);
   const [open, setOpen] = useState(false);
-  const [kind, setKind] = useState('TERMS');
-  const [version, setVersion] = useState('');
-  const [title, setTitle] = useState('');
-  const [url, setUrl] = useState('');
-  const [content, setContent] = useState('');
+  const [report, setReport] = useState<AnyObj | null>(null);
+  const blank = { kind: 'TERMS', version: '', title: '', url: '', content: '', audience: 'OWNER', requires: true, from: '', grace: '0', major: true, summary: '' };
+  const [f, setF] = useState(blank);
+  const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [busy, setBusy] = useState(false);
+  const set = (k: keyof typeof blank, v: string | boolean) => setF((x) => ({ ...x, [k]: v }));
 
   const rows = Array.isArray(list.data) ? list.data : [];
+  const ready = f.version.trim() && f.title.trim() && (f.url.trim() || f.content.trim());
 
   const publish = async () => {
-    if (!version.trim() || !title.trim() || (!url.trim() && !content.trim())) return;
-    setBusy(true);
+    if (!ready) return;
+    const bad = checkAll({ url: [f.url, R.url], version: [f.version, R.maxLen(20)], title: [f.title, R.maxLen(200)], grace_days: [f.grace, R.num(0, 60, true)] });
+    if (f.from && Number.isNaN(new Date(f.from).getTime())) bad.effective_from = ['Pick a valid date and time.'];
+    if (Object.keys(bad).length) { setErrors(bad); return; }
+    setBusy(true); setErrors({});
     const r = await api.suLegalPublish({
-      kind,
-      version: version.trim(),
-      title: title.trim(),
-      ...(url.trim() ? { url: url.trim() } : {}),
-      ...(content.trim() ? { content: content.trim() } : {}),
+      kind: f.kind, version: f.version.trim(), title: f.title.trim(),
+      ...(f.url.trim() ? { url: f.url.trim() } : {}),
+      ...(f.content.trim() ? { content: f.content.trim() } : {}),
+      audience: f.audience as 'OWNER' | 'ADMINS' | 'ALL',
+      requires_acceptance: f.requires,
+      ...(f.from ? { effective_from: new Date(f.from).toISOString() } : {}),
+      grace_days: Math.max(0, Math.min(60, Number(f.grace) || 0)),
+      major_change: f.major,
+      ...(f.summary.trim() ? { change_summary: f.summary.trim() } : {}),
     });
     setBusy(false);
     toast(r.ok, r.message || (r.ok ? 'Published.' : 'Failed.'));
-    if (r.ok) { setOpen(false); setVersion(''); setTitle(''); setUrl(''); setContent(''); list.reload(); }
+    if (r.ok) { setOpen(false); setF(blank); list.reload(); } else setErrors(r.errors);
   };
 
+  const inFuture = (d: AnyObj) => d.effective_from && new Date(d.effective_from).getTime() > Date.now();
+
   return (
-    <Card body={false}>
-      <div className="toolbar" style={{ justifyContent: 'space-between' }}>
-        <div className="cell-sub">{rows.length} version(s)</div>
-        <button className="btn primary" onClick={() => setOpen(true)}><Plus />Publish New Version</button>
-      </div>
-      {list.loading && !list.data ? <Loading /> : list.error ? <div className="card-body"><div className="alert bad">{list.error}</div></div> : rows.length === 0 ? (
-        <Empty icon={<FileText />} title="No Legal Documents Yet" />
-      ) : (
-        <div className="table-wrap"><table className="table">
-          <thead><tr><th>Kind</th><th>Version</th><th>Title</th><th>Acceptances</th><th>Published</th><th>Status</th></tr></thead>
-          <tbody>{rows.map((d: AnyObj) => (
-            <tr key={d.id}>
-              <td><Badge tone="blue">{d.kind}</Badge></td>
-              <td className="mono">{d.version}</td>
-              <td>{d.title}{d.url && <div className="cell-sub"><a href={d.url} target="_blank" rel="noreferrer">{d.url}</a></div>}</td>
-              <td>{d.acceptances ?? d.accepted_count ?? 0}</td>
-              <td className="nowrap cell-sub">{fmtDate(d.published_at || d.created_at)}</td>
-              <td>{d.is_current ? <Badge tone="green">Current</Badge> : <Badge tone="grey">Old</Badge>}</td>
-            </tr>
-          ))}</tbody>
-        </table></div>
-      )}
+    <>
+      <EnforceCard />
+      <Card body={false}>
+        <div className="toolbar" style={{ justifyContent: 'space-between' }}>
+          <div className="cell-sub">{rows.length} version(s)</div>
+          <button className="btn primary" onClick={() => { setF(blank); setErrors({}); setOpen(true); }}><Plus />Publish New Version</button>
+        </div>
+        {list.loading && !list.data ? <Loading /> : list.error ? <div className="card-body"><div className="alert bad">{list.error}</div></div> : rows.length === 0 ? (
+          <Empty icon={<FileText />} title="No Legal Documents Yet" />
+        ) : (
+          <div className="table-wrap"><table className="table">
+            <thead><tr><th>Document</th><th>Version</th><th>Who Accepts</th><th>In Effect From</th><th>Accepted</th><th>Status</th><th /></tr></thead>
+            <tbody>{rows.map((d: AnyObj) => (
+              <tr key={d.id}>
+                <td>
+                  <div className="cell-main">{d.title}</div>
+                  <div className="cell-sub">{d.kind_label || kindLabel(d.kind)}{d.url && <> · <a href={d.url} target="_blank" rel="noreferrer">Link</a></>}</div>
+                  {d.change_summary && <div className="cell-sub clip" style={{ maxWidth: 280 }} title={d.change_summary}>{d.change_summary}</div>}
+                </td>
+                <td className="mono">{d.version}
+                  <div className="legal-flags">{d.major_change === false && <Badge tone="grey">Wording Fix</Badge>}</div>
+                </td>
+                <td className="cell-sub">{d.requires_acceptance === false ? 'Shown only' : AUDIENCE[d.audience] ?? d.audience ?? '–'}</td>
+                <td className="nowrap cell-sub">{fmtDate(d.effective_from || d.published_at)}{d.grace_days ? <div>+{d.grace_days} grace days</div> : null}</td>
+                <td>{d.acceptances ?? d.accepted_count ?? 0}</td>
+                <td>{inFuture(d) ? <Badge tone="amber">Upcoming</Badge> : d.is_current ? <Badge tone="green">Current</Badge> : <Badge tone="grey">Old</Badge>}</td>
+                <td className="act">{d.requires_acceptance !== false && <button className="btn sm" onClick={() => setReport(d)}><Users />Acceptance</button>}</td>
+              </tr>
+            ))}</tbody>
+          </table></div>
+        )}
+      </Card>
+
       <Modal open={open} onClose={() => setOpen(false)} title="Publish Legal Document" icon={<FileText />} wide
-        footer={<><button className="btn" onClick={() => setOpen(false)}>Cancel</button><button className="btn primary" disabled={busy || !version.trim() || !title.trim() || (!url.trim() && !content.trim())} onClick={() => void publish()}>{busy && <Spinner />}Publish</button></>}>
+        footer={<><button className="btn" onClick={() => setOpen(false)}>Cancel</button><button className="btn primary" disabled={busy || !ready} onClick={() => void publish()}>{busy && <Spinner />}Publish</button></>}>
         <div className="form-grid">
-          <Field label="Kind"><select className="select" value={kind} onChange={(e) => setKind(e.target.value)}><option value="TERMS">Terms of Service</option><option value="PRIVACY">Privacy Policy</option></select></Field>
-          <Field label="Version" required><input className="input mono" placeholder="e.g. 2.0" value={version} onChange={(e) => setVersion(e.target.value)} /></Field>
-          <div className="full"><Field label="Title" required><input className="input" value={title} onChange={(e) => setTitle(e.target.value)} /></Field></div>
-          <div className="full"><Field label="External URL (optional)"><input className="input" placeholder="https://..." value={url} onChange={(e) => setUrl(e.target.value)} /></Field></div>
-          <div className="full"><Field label="Content (optional if URL given)"><textarea className="textarea" rows={6} value={content} onChange={(e) => setContent(e.target.value)} /></Field></div>
+          <Field label="Document" error={errors.kind?.[0]}>
+            <select className="select" value={f.kind} onChange={(e) => { const k = KINDS.find((x) => x.id === e.target.value)!; setF((x) => ({ ...x, kind: k.id, audience: k.audience })); }}>
+              {KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}
+            </select>
+          </Field>
+          <Field label="Version" required error={errors.version?.[0]}><input className="input mono" placeholder="e.g. 2.0" value={f.version} onChange={(e) => set('version', e.target.value)} /></Field>
+          <div className="full"><Field label="Title" required error={errors.title?.[0]}><input className="input" value={f.title} onChange={(e) => set('title', e.target.value)} /></Field></div>
+          <div className="full"><Field label="What Changed" hint="Shown to people above the accept button." error={errors.change_summary?.[0]}><input className="input" placeholder="e.g. Added refund rules for yearly plans" value={f.summary} onChange={(e) => set('summary', e.target.value)} /></Field></div>
+          <Field label={<>Who Must Accept <InfoTip>Company Owner: only the owner of each company. Admins: owners and admins. Everyone: every person who signs in.</InfoTip></>} error={errors.audience?.[0]}>
+            <select className="select" value={f.audience} onChange={(e) => set('audience', e.target.value)}>
+              <option value="OWNER">Company Owner</option><option value="ADMINS">Admins</option><option value="ALL">Everyone</option>
+            </select>
+          </Field>
+          <Field label={<>In Effect From <InfoTip>Leave empty to start now. A later date announces it first; it takes effect then.</InfoTip></>} error={errors.effective_from?.[0]}>
+            <input className="input" type="datetime-local" value={f.from} onChange={(e) => set('from', e.target.value)} />
+          </Field>
+          <Field label={<>Grace Days <InfoTip>For this many days after it takes effect the document is only shown, not blocking (0 to 60).</InfoTip></>} error={errors.grace_days?.[0]}>
+            <input className="input" type="number" min={0} max={60} value={f.grace} onChange={(e) => set('grace', e.target.value)} />
+          </Field>
+          <div className="stack" style={{ gap: 10, justifyContent: 'flex-end' }}>
+            <Switch checked={f.requires} onChange={(v) => set('requires', v)} label="People must accept it" />
+            <Switch checked={f.major} onChange={(v) => set('major', v)} label={<>Major change <InfoTip>Off = a wording fix: people who accepted the previous version do not need to accept again.</InfoTip></>} />
+          </div>
+          <div className="full"><Field label="External Link (optional)" error={errors.url?.[0]}><input className="input" placeholder="https://..." value={f.url} onChange={(e) => set('url', e.target.value)} /></Field></div>
+          <div className="full"><Field label="Content (optional if a link is given)" error={errors.content?.[0]}><textarea className="textarea" rows={6} value={f.content} onChange={(e) => set('content', e.target.value)} /></Field></div>
         </div>
       </Modal>
-    </Card>
+      {report && <ReportModal doc={report} onClose={() => setReport(null)} />}
+    </>
+  );
+}
+
+function ReportModal({ doc, onClose }: { doc: AnyObj; onClose: () => void }) {
+  const r = useLoad(() => api.suLegalReport({ document_id: doc.id }), [doc.id]);
+  const [q, setQ] = useState('');
+  const [pendingOnly, setPendingOnly] = useState(false);
+  const d = r.data;
+  const rows = (d?.companies ?? []).filter((c) => (!pendingOnly || c.pending > 0) && c.name.toLowerCase().includes(q.trim().toLowerCase()));
+  const pct = d && d.required ? Math.round((d.accepted / d.required) * 100) : 0;
+  return (
+    <Modal open onClose={onClose} title={`Acceptance · ${doc.title} ${doc.version}`} icon={<Users />} wide
+      footer={<button className="btn" onClick={onClose}>Close</button>}>
+      {r.loading && !d ? <Loading /> : r.error ? <div className="alert bad"><CircleAlert />{r.error}</div> : d ? (
+        <div className="stack" style={{ gap: 14 }}>
+          <div className="grid g3">
+            <div className="mini-stat"><small>Must Accept</small><b>{d.required}</b></div>
+            <div className="mini-stat"><small>Accepted</small><b className="t-green-text">{d.accepted}</b></div>
+            <div className="mini-stat"><small>Pending</small><b className={d.pending ? 't-amber-text' : ''}>{d.pending}</b></div>
+          </div>
+          <div className="bar-h"><span style={{ width: `${pct}%`, background: 'var(--green)' }} /></div>
+          <div className="row wrap" style={{ gap: 10 }}>
+            <input className="input" style={{ flex: 1, minWidth: 180 }} placeholder="Search company" value={q} onChange={(e) => setQ(e.target.value)} />
+            <Switch checked={pendingOnly} onChange={setPendingOnly} label="Pending only" />
+          </div>
+          {rows.length === 0 ? <Empty icon={<Users />} title="No Companies" /> : (
+            <div className="table-wrap"><table className="table">
+              <thead><tr><th>Company</th><th>Accepted</th><th>Pending</th><th>Owner</th></tr></thead>
+              <tbody>{rows.map((c) => (
+                <tr key={c.organization_id}>
+                  <td className="cell-main">{c.name}</td>
+                  <td>{c.accepted} / {c.required}</td>
+                  <td>{c.required === 0 ? <Badge tone="grey">No One Needed</Badge> : c.pending ? <Badge tone="amber">{c.pending}</Badge> : <Badge tone="green">Done</Badge>}</td>
+                  <td>{c.owner_accepted ? <Badge tone="green">Accepted</Badge> : <Badge tone="grey">Not Yet</Badge>}</td>
+                </tr>
+              ))}</tbody>
+            </table></div>
+          )}
+        </div>
+      ) : null}
+    </Modal>
   );
 }
 

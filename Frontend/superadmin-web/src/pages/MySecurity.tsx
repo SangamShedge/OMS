@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { ago, fmtDate } from '../core/format';
 import { useLoad } from '../core/useLoad';
+import { useAuth } from '../core/auth';
 import { useToast } from '../components/toast';
 import { Badge, Card, Confirm, Empty, Field, Loading, Modal, PageHead, Spinner, Switch } from '../components/ui';
 import { GoogleMark } from '../components/GoogleButton';
@@ -17,6 +18,7 @@ const RULE: Record<string, string> = { REQUIRED: 'Required', OPTIONAL: 'Optional
 
 export default function MySecurity() {
   const s = useLoad(api.mySecurity);
+  const { profile } = useAuth();
   const [modal, setModal] = useState<'' | 'twofa' | 'setup' | 'disable' | 'codes' | 'unlink'>('');
   const [codes, setCodes] = useState<string[] | null>(null);
   const [revoke, setRevoke] = useState<number | 'all' | null>(null);
@@ -105,8 +107,11 @@ export default function MySecurity() {
                 : <div className="alert info"><CircleAlert />Set a password first (Forgot Password on the sign-in page), then you can remove Google.</div>}
             </div>
           ) : (
-            <div className="cell-sub">Not linked yet. Use "Continue with Google" on the sign-in page once with a Google account on {''}
-              the same email, and it links itself.</div>
+            <div className="stack" style={{ gap: 8 }}>
+              <div className="cell-sub">Not connected. To connect, sign out and use "Continue with Google" once with the Google account
+                that has your login email ({profile?.email || 'your email'}). It connects itself.</div>
+              <div className="cell-sub">If you changed your login email, Google was disconnected for safety. Connect it again the same way.</div>
+            </div>
           )}
         </Card>
       </div>
@@ -268,7 +273,7 @@ function CodesModal({ codes, onClose }: { codes: string[] | null; onClose: () =>
   const copy = async () => { try { await navigator.clipboard.writeText(text); toast(true, 'Copied.'); } catch { toast(false, 'Could not copy.'); } };
   const download = () => {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([`My Office recovery codes\n\n${text}\n`], { type: 'text/plain' }));
+    a.href = URL.createObjectURL(new Blob([`My Office HRMS recovery codes\n\n${text}\n`], { type: 'text/plain' }));
     a.download = 'recovery-codes.txt'; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   };

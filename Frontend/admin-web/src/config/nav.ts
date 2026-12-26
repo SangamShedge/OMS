@@ -44,8 +44,9 @@ export const NAV: NavModule[] = [
     id: 'people', title: 'People', icon: Users,
     entries: [
       e('Employees', ['/employees', 'All employees'], ['/employees/probation', 'Probation'], ['/employees/ending-soon', 'Ending soon'], ['/employees/documents', 'Documents'], ['/employees/change-requests', 'Change requests']),
+      e('Team structure', '/employees/team-structure'),
       e('Exits', '/exits'),
-      e('Recruitment', ['/recruitment', 'Overview'], ['/recruitment/applicants', 'Applicants'], ['/recruitment/referrals', 'Referrals']),
+      e('Recruitment', ['/recruitment', 'Overview'], ['/recruitment/openings', 'Job openings'], ['/recruitment/applicants', 'Applicants'], ['/recruitment/referrals', 'Referrals']),
       e('Performance', ['/performance', 'Reviews'], ['/performance/team', 'Team reviews'], ['/performance/cycles', 'Cycles'], ['/performance/report', 'Report']),
       e('Engagement', ['/engagement', 'Surveys'], ['/engagement/recognition', 'Recognition']),
     ],
@@ -96,6 +97,7 @@ export const NAV: NavModule[] = [
     entries: [
       e('Organization', ['/organization', 'Company'], ['/organizations', 'All organizations'], ['/branches', 'Branches'], ['/departments', 'Departments'], ['/designations', 'Designations']),
       e('Access roles', '/access-roles'),
+      e('Company account', ['/settings/plan', 'Plan & billing'], ['/settings/storage', 'Storage'], ['/settings/security', 'Security & 2FA']),
       e('Approval workflows', '/approvals/workflows'),
       e('Import history', '/imports'),
       e('Audit log', '/audit-log'),

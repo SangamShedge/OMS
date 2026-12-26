@@ -3,7 +3,8 @@ import { ArrowDown, ArrowUp, Pencil, Plus, Power } from 'lucide-react';
 import { ActiveBadge } from '../../components/Badge';
 import { DataTable } from '../../components/DataTable';
 import { Async } from '../../components/EmptyState';
-import { TextField } from '../../components/Field';
+import { TextField, Toggle } from '../../components/Field';
+import { useAuth } from '../../core/auth';
 import { Modal } from '../../components/Modal';
 import { Card, PageHeader } from '../../components/Page';
 import { useToast } from '../../components/Toast';
@@ -28,8 +29,9 @@ export default function Criteria() {
   }
   return (
     <div className="recruit-page">
-      <PageHeader title="Interview criteria" subtitle="What interviewers rate on each scorecard, for example Communication or Technical skill."
+      <PageHeader title="Recruitment settings" subtitle="Candidate emails, and what interviewers rate on each scorecard (for example Communication or Technical skill)."
         actions={<button className="btn btn-primary" onClick={() => setEdit('new')}><Plus size={16} /> Add criterion</button>} />
+      <EmailSettingsCard />
       <Card flush>
         <Async loading={q.loading} error={q.error} hasData={!!q.data} onRetry={q.retry}>
           <DataTable rows={rows} rowKey={(c) => c.id} emptyTitle="No criteria yet" emptyHint="Add the things you want every interviewer to rate."
@@ -62,5 +64,29 @@ function CriterionDialog({ target, onClose, onDone }: { target: Criterion | 'new
     <Modal open title={target === 'new' ? 'Add criterion' : 'Edit criterion'} onClose={onClose} width={460} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={() => void save()}>Save</button></>}>
       <div className="stack-sm"><TextField label="Name" value={name} onChange={setName} error={errs.name} required maxLength={100} /><TextField label="What it means (optional)" multiline rows={2} value={desc} onChange={setDesc} error={errs.description} /></div>
     </Modal>
+  );
+}
+
+/** Batch 62: "Always email rejected candidates". One switch, saved as soon as it is flipped. */
+function EmailSettingsCard() {
+  const toast = useToast(); const { can } = useAuth();
+  const q = useApi(() => svc.recruitmentSettings(), []);
+  const [busy, setBusy] = useState(false);
+  const [on, setOn] = useState(false);
+  useEffect(() => { if (q.data) setOn(!!q.data.always_email_rejected); }, [q.data]);
+  async function flip(v: boolean) {
+    setOn(v); setBusy(true);
+    const r = await svc.recruitmentSettingsSave(v);
+    setBusy(false);
+    if (!r.ok) { setOn(!v); toast.result(r); return; }
+    toast.ok(v ? 'Rejected candidates will always get an email.' : 'Rejection emails follow the tick in each reject dialog.');
+  }
+  if (!q.data) return null;
+  return (
+    <Card>
+      <h3>Candidate emails</h3>
+      <Toggle label="Always email rejected candidates" checked={on} onChange={(v) => void flip(v)} disabled={busy || !can('applicant.update')}
+        hint="Saved straight away. Off: the reject dialog's “Email the candidate” tick decides each time." />
+    </Card>
   );
 }

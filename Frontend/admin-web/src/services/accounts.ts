@@ -95,7 +95,7 @@ export const myProfile = (organizationId?: number) => post<Profile>(EP.myProfile
 
 /** Name + photo editable. email / mobile only when given (employees: read only). */
 export function updateMyProfile(
-  fields: { first_name?: string; last_name?: string; email?: string; mobile?: string },
+  fields: { first_name?: string; last_name?: string; email?: string; mobile?: string; remove_profile_photo?: boolean },
   photo?: File | null,
 ) {
   const files: UploadPart[] = photo ? [{ field: 'profile_photo', file: photo }] : [];

@@ -25,7 +25,7 @@ import type { Apply } from './VerificationTab';
 import { SIMPLE_MODE_HINT, usePayslipMode } from '../payroll/usePayslipMode';
 
 const DATA_KEYS = ['pan_number', 'pf_uan', 'vpf_percentage', 'esi_ip_number', 'tax_regime', 'bank_account_number', 'bank_ifsc', 'bank_name', 'bank_branch', 'upi_id',
-  'emergency_contact_name', 'emergency_contact_number', 'emergency_contact_relation', 'employment_type', 'employment_end_date'] as const;
+  'emergency_contact_name', 'emergency_contact_number', 'emergency_contact_relation', 'employment_type', 'employment_end_date', 'work_email', 'login_email_source'] as const;
 
 export function OnboardingTab({ d, apply, canOnboard }: { d: ApplicantDetail; apply: Apply; canOnboard: boolean }) {
   const nav = useNavigate(); const toast = useToast(); const { can } = useAuth();
@@ -56,6 +56,8 @@ export function OnboardingTab({ d, apply, canOnboard }: { d: ApplicantDetail; ap
       pan_number: checkPan(f.pan_number), pf_uan: checkUan(f.pf_uan), vpf_percentage: f.vpf_percentage && (Number.isNaN(Number(f.vpf_percentage)) || Number(f.vpf_percentage) > 88) ? 'Enter a number from 0 to 88.' : '', bank_account_number: checkAccount(f.bank_account_number), bank_ifsc: checkIfsc(f.bank_ifsc),
       upi_id: checkUpi(f.upi_id), emergency_contact_number: checkMobile(f.emergency_contact_number, 'Emergency contact number'),
     });
+    if (f.login_email_source === 'WORK' && !(f.work_email ?? '').trim()) e.work_email = 'Enter the work email the login should use.';
+    else if ((f.work_email ?? '').trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.work_email.trim())) e.work_email = 'Enter a valid email.';
     setErrs(e); setTop('');
     if (Object.keys(e).length) { setTop('Please fix the highlighted fields.'); return false; }
     const body: Record<string, unknown> = {};
@@ -99,6 +101,16 @@ export function OnboardingTab({ d, apply, canOnboard }: { d: ApplicantDetail; ap
     <div className="stack">
       {a.stage === 'COMPLETED' && <Banner kind="success">Joined. The employee record exists. {d.employee && <button className="btn btn-sm" onClick={() => nav(`/employees/${encodeId(d.employee!.id)}`)}>View employee {d.employee.employee_code}</button>}</Banner>}
       {top && <Banner kind="error">{top}</Banner>}
+      {d.login_conflict && a.stage !== 'COMPLETED' && (
+        <div className="login-conflict" role="alert">
+          <b>This candidate's login details are already in use</b>
+          <p>{d.login_conflict.message}</p>
+          {live && <div className="row">
+            <button className="btn btn-sm" onClick={() => { set('login_email_source')('WORK'); window.setTimeout(() => document.getElementById('work-email-box')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 0); }}>Use a work email for the login</button>
+            <button className="btn btn-sm" onClick={async () => { if (await save()) { setCreateUser(false); setCErr(''); setConfirmOpen(true); } }}>Convert without a login</button>
+          </div>}
+        </div>
+      )}
       <Card>
         <h3>Joining</h3>
         <div className="form-3">
@@ -121,6 +133,8 @@ export function OnboardingTab({ d, apply, canOnboard }: { d: ApplicantDetail; ap
           {sel('tax_regime', 'Tax regime', [{ value: 'OLD', label: 'Old regime' }, { value: 'NEW', label: 'New regime' }])}
           {T('bank_account_number', 'Bank account number', { kind: 'digits', maxLength: 18 })}{T('bank_ifsc', 'IFSC', { kind: 'upper-alnum', maxLength: 11 })}
           {T('bank_name', 'Bank name')}{T('bank_branch', 'Bank branch')}{T('upi_id', 'UPI id', { kind: 'no-space' })}
+          <div id="work-email-box">{T('work_email', 'Work email', { kind: 'no-space', type: 'email', hint: 'Optional. The company email, if they have one.' })}</div>
+          {sel('login_email_source', 'Login uses', [{ value: 'PERSONAL', label: 'Personal email' }, { value: 'WORK', label: 'Work email' }], { info: 'Which email the login (and Google sign-in) uses. Work needs a work email.' })}
           {T('emergency_contact_name', 'Emergency contact name', { kind: 'name' })}{T('emergency_contact_number', 'Emergency contact number', { kind: 'digits', maxLength: 10 })}{T('emergency_contact_relation', 'Relation')}
         </div>
         {live && <div style={{ marginTop: 12 }}><button className="btn btn-primary" disabled={busy} onClick={() => void save()}>{busy ? 'Saving…' : 'Save details'}</button></div>}

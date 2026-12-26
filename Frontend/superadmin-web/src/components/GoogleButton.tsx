@@ -31,31 +31,41 @@ function loadGsi(): Promise<void> {
   return loading;
 }
 
-/** Renders nothing when no client ID is set. */
-export default function GoogleButton({ onToken, disabled }: { onToken: (idToken: string) => void; disabled?: boolean }) {
+/**
+ * Renders nothing when no client ID is set. The visible button is our own plain "Continue with Google"
+ * (no remembered name or email on it). Google's real button sits invisibly on top so the click still
+ * opens Google's account chooser in a popup; the user picks the account there.
+ */
+export default function GoogleButton({ onToken, disabled, label = 'Continue with Google' }: { onToken: (idToken: string) => void; disabled?: boolean; label?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const cb = useRef(onToken);
   cb.current = onToken;
-  const [failed, setFailed] = useState(false);
+  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
 
   useEffect(() => {
     if (!GOOGLE_CLIENT_ID) return;
     let live = true;
     loadGsi().then(() => {
       if (!live || !ref.current || !window.google) return;
-      window.google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: (r) => r.credential && cb.current(r.credential), ux_mode: 'popup' });
-      const width = Math.min(400, ref.current.parentElement?.clientWidth || 360);
-      window.google.accounts.id.renderButton(ref.current, { type: 'standard', theme: 'outline', size: 'large', text: 'continue_with', shape: 'rectangular', logo_alignment: 'center', width });
-    }).catch(() => live && setFailed(true));
+      window.google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: (r) => r.credential && cb.current(r.credential), ux_mode: 'popup', auto_select: false });
+      const width = Math.min(400, Math.max(200, ref.current.clientWidth || 360));
+      window.google.accounts.id.renderButton(ref.current, { type: 'standard', theme: 'outline', size: 'large', text: 'continue_with', shape: 'rectangular', width });
+      setState('ready');
+    }).catch(() => live && setState('failed'));
     return () => { live = false; };
   }, []);
 
   if (!GOOGLE_CLIENT_ID) return null;
-  if (failed) return <div className="cell-sub" style={{ textAlign: 'center' }}>Google sign-in could not load.</div>;
   return (
     <>
       <div className="or-line"><span>or</span></div>
-      <div ref={ref} className="google-btn" style={disabled ? { pointerEvents: 'none', opacity: 0.6 } : undefined} />
+      <div className={`google-wrap ${disabled ? 'off' : ''}`}>
+        <button type="button" className="google-btn" tabIndex={-1} aria-hidden={state === 'ready'} disabled={disabled}>
+          <GoogleMark size={18} /><span>{label}</span>
+        </button>
+        <div ref={ref} className="google-real" aria-label={label} />
+      </div>
+      {state === 'failed' && <div className="cell-sub" style={{ textAlign: 'center', marginTop: 8 }}>Google sign-in could not load. Check your connection.</div>}
     </>
   );
 }

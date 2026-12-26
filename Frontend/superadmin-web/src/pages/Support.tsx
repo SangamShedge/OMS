@@ -8,6 +8,7 @@ import { useToast } from '../components/toast';
 import { Badge, Card, Empty, Field, Loading, PageHead, Spinner, Stat, Switch, Tabs } from '../components/ui';
 import { CATEGORIES, PRIORITIES, TICKET_STATUS, categoryOf, priorityOf, statusOf } from '../config/labels';
 import * as api from '../services/api';
+import { checkAll, rules as R } from '../core/validate';
 import type { SupportSettings, TicketRow } from '../services/models';
 
 type Tab = 'queue' | 'dashboard' | 'settings';
@@ -228,6 +229,8 @@ function SettingsTab() {
         : [...d.alert_email_events, code],
     }));
   const save = async () => {
+    const bad = checkAll({ alert_emails: [draft.alert_emails, R.emailList], first_response_hours: [draft.first_response_hours, R.num(1, 10000)], resolution_hours: [draft.resolution_hours, R.num(1, 10000)], auto_close_days: [draft.auto_close_days, R.num(1, 90, true)] });
+    if (Object.keys(bad).length) { setErrors(bad); return; }
     setBusy(true); setErrors({});
     const emails = draft.alert_emails.split(/[,\n]+/).map((x) => x.trim()).filter(Boolean);
     const r = await api.supportSettings({

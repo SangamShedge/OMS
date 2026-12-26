@@ -25,3 +25,15 @@ export function teamDecide(item: TeamItem, approve: boolean, note: string) {
   if (!approve) for (const k of ['review_remarks', 'review_note', 'note', 'comment']) if (k in body) body[k] = note;
   return post(item.review_endpoint, body);
 }
+
+// ---------------------------------------------------------------- batch 62: who approves what (read only)
+export interface FlowStep { step: number; title: string; codes: string[]; roles: { id: number; name: string }[]; reporting_manager: boolean; reporting_manager_reach?: number | string | null; different_person?: boolean }
+export interface Flow { module: string; label: string; levels: number; maker_checker: boolean; owner_override: boolean; scope_codes?: string[]; steps: FlowStep[]; no_role_warning?: string | null; updated_at?: string | null }
+export interface FlowsAnswer { reporting_managers: { enabled: boolean; reach?: number | string | null }; flows: Flow[] }
+export interface FlowPreview {
+  levels: number; message?: string | null;
+  steps: { step: number; title: string; people: { user_id: number; employee_id: number | null; employee_code: string | null; name: string; is_owner?: boolean }[] }[];
+  employee?: { id: number; employee_code?: string; name?: string; reports_to?: { id: number; name: string } | null } | null;
+}
+export const approvalFlows = () => post<FlowsAnswer>(EP.approvalFlows, {});
+export const approvalFlowPreview = (module: string, employee_id?: number) => post<FlowPreview>(EP.approvalFlowPreview, employee_id ? { module, employee_id } : { module });

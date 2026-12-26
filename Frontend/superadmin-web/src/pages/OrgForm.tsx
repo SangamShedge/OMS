@@ -5,6 +5,7 @@ import { useToast } from '../components/toast';
 import { Field, Modal, PhotoPick, Spinner } from '../components/ui';
 import PincodeInput from '../components/PincodeInput';
 import * as api from '../services/api';
+import { checkAll, rules as R } from '../core/validate';
 import { LettersInput } from './OrgAdmin';
 import type { Organization, PincodeLookup } from '../services/models';
 
@@ -43,7 +44,14 @@ export default function OrgForm({ open, onClose, onSaved }: { open: boolean; onC
 
   const close = () => { setF(EMPTY); setLogo(null); setErrors({}); setMsg(''); onClose(); };
   const save = async () => {
-    if (!f.organization_name.trim()) { setErrors({ organization_name: ['Required.'] }); return; }
+    const bad = checkAll({
+      organization_name: [f.organization_name, R.required, R.maxLen(255)],
+      email: [f.email, R.email], website: [f.website, R.url],
+      phone_number: [f.phone_number, R.phone], alternate_phone_number: [f.alternate_phone_number, R.phone],
+      gst_number: [f.gst_number, R.gstin], pan_number: [f.pan_number, R.pan], pincode: [f.pincode, R.pincode],
+      latitude: [f.latitude, R.num(-90, 90)], longitude: [f.longitude, R.num(-180, 180)],
+    });
+    if (Object.keys(bad).length) { setErrors(bad); return; }
     setBusy(true); setMsg(''); setErrors({});
     const body: Record<string, unknown> = {};
     (Object.keys(f) as (keyof F)[]).forEach((k) => { const v = f[k].trim(); if (v) body[k] = k === 'gst_number' || k === 'pan_number' || k === 'cin_number' ? v.toUpperCase() : v; });

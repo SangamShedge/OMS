@@ -26,7 +26,7 @@ import { SIMPLE_MODE_HINT, usePayslipMode } from '../payroll/usePayslipMode';
 import './employees.css';
 
 type F = Record<string, string>;
-const TEXT = ['first_name', 'middle_name', 'last_name', 'date_of_birth', 'gender', 'mobile', 'alternate_mobile', 'personal_email', 'address', 'pincode',
+const TEXT = ['first_name', 'middle_name', 'last_name', 'date_of_birth', 'gender', 'mobile', 'alternate_mobile', 'personal_email', 'work_email', 'address', 'pincode',
   'joining_date', 'emergency_contact_name', 'emergency_contact_number', 'emergency_contact_relation',
   'pf_uan', 'vpf_percentage', 'esi_ip_number', 'pan_number', 'tax_regime', 'bank_account_number', 'bank_ifsc', 'bank_name', 'bank_branch', 'upi_id', 'probation_end_date', 'employment_end_date', 'old_staff_number'] as const;
 const TAB_OF: Record<string, string> = {
@@ -38,6 +38,7 @@ const TAB_OF: Record<string, string> = {
 function blank(e?: Employee): F {
   const f: F = Object.fromEntries(TEXT.map((k) => [k, e ? ((e[k] as string | null) ?? '') : '']));
   f.branch_id = e?.branch?.id ? String(e.branch.id) : '';
+  f.login_email_source = e?.login_email_source ?? 'PERSONAL';
   f.department_id = e?.department_ref?.id ? String(e.department_ref.id) : '';
   f.designation_id = e?.designation_ref?.id ? String(e.designation_ref.id) : '';
   f.access_role_id = e?.access_role?.id ? String(e.access_role.id) : '';
@@ -93,6 +94,7 @@ export default function EmployeeForm() {
       mobile: checkMobile(f.mobile),
       alternate_mobile: checkMobile(f.alternate_mobile, 'Alternate mobile'),
       personal_email: checkEmail(f.personal_email, 'Personal email'),
+      work_email: f.login_email_source === 'WORK' && !(f.work_email ?? '').trim() ? 'Enter the work email the login should use.' : checkEmail(f.work_email, 'Work email'),
       pincode: checkPincode(f.pincode),
       emergency_contact_number: checkMobile(f.emergency_contact_number, 'Emergency number'),
       pf_uan: checkUan(f.pf_uan),
@@ -158,6 +160,13 @@ export default function EmployeeForm() {
                 <DateField label="Date of birth" value={f.date_of_birth} onChange={set('date_of_birth')} error={errs.date_of_birth} />
                 {S('gender', 'Gender', [{ value: 'MALE', label: 'Male' }, { value: 'FEMALE', label: 'Female' }, { value: 'OTHER', label: 'Other' }])}
                 {T('personal_email', 'Personal email', { type: 'email', kind: 'no-space' })}
+              </div>
+              <div className="two-col">
+                {T('work_email', 'Work email', { type: 'email', kind: 'no-space', hint: 'Optional. The company email, if they have one.' })}
+                <SelectField label="Login uses" allowEmpty={false} value={f.login_email_source || 'PERSONAL'} onChange={set('login_email_source')}
+                  options={[{ value: 'PERSONAL', label: 'Personal email' }, { value: 'WORK', label: 'Work email' }]}
+                  info="The email they sign in with (and that Google sign-in must match)."
+                  hint={(editing && ((f.login_email_source === 'WORK' ? f.work_email : f.personal_email) ?? '').trim() !== ((emp?.login_email_source === 'WORK' ? emp?.work_email : emp?.personal_email) ?? '') && !!(emp?.login_email_source === 'WORK' ? emp?.work_email : emp?.personal_email)) ? 'Google sign-in will need to be connected again with the new email.' : undefined} />
               </div>
               <div className="two-col">{T('mobile', 'Mobile', { kind: 'digits', maxLength: 10 })}{T('alternate_mobile', 'Alternate mobile', { kind: 'digits', maxLength: 10 })}</div>
               <div className="section-title">Address</div>

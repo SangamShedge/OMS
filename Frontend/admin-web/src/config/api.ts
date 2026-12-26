@@ -329,7 +329,7 @@ export const EP = {
   billDowngradeCancel: 'subscriptions/billing/downgrade/cancel/', billCancel: 'subscriptions/billing/cancel/',
   billResume: 'subscriptions/billing/resume/',
   // batch 56: legal acceptance + data export
-  pubLegal: 'subscriptions/public/legal/', legalAccept: 'subscriptions/legal/accept/',
+  pubLegal: 'subscriptions/public/legal/', legalAccept: 'subscriptions/legal/accept/', legalMy: 'subscriptions/legal/my/',
   dataExportReq: 'subscriptions/data-export/request/', dataExportList: 'subscriptions/data-export/list/',
   dataExportDl: 'subscriptions/data-export/download/',
   // batch 57: security settings, unlock, 2FA login
@@ -349,4 +349,9 @@ export const EP = {
   recOpeningsList: 'recruitment/openings/list/', recOpeningsSave: 'recruitment/openings/save/',
   recOpeningsStatus: 'recruitment/openings/status/', recOpeningsLink: 'recruitment/openings/link/',
   recOpeningsDetail: 'recruitment/openings/detail/', recCareersSettings: 'recruitment/careers/settings/',
+  // batch 62: interviews, bulk, export, org chart, approval flows
+  interviewResult: 'recruitment/interviews/result/', applicantBulk: 'recruitment/applicant/bulk/',
+  applicantExport: 'recruitment/applicant/export/', recSettings: 'recruitment/settings/',
+  orgChart: 'employees/org-chart/', orgChartChildren: 'employees/org-chart/children/', orgChartCard: 'employees/org-chart/card/',
+  reportingChain: 'employees/reporting-chain/', approvalFlows: 'approvals/flows/', approvalFlowPreview: 'approvals/flows/preview/',
 } as const;

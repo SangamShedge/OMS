@@ -50,6 +50,9 @@ export interface Employee {
   mobile: string | null;
   alternate_mobile: string | null;
   personal_email: string | null;
+  /** batch 62: login email choice */
+  work_email?: string | null;
+  login_email_source?: 'PERSONAL' | 'WORK' | null;
   address: string | null;
   state: string | null; // TEXT names
   district: string | null;

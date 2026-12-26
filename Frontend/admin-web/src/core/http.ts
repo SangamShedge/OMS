@@ -216,6 +216,8 @@ async function run<T>(path: string, send: () => Promise<AxiosResponse>): Promise
       }
     }
     checkStopped(path, res);
+    // batch 62: a legal document must be accepted first; the plan banner opens the accept screen
+    if (res.status === 428 && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('oms:legal-required'));
     return parse<T>(res);
   } catch (e) {
     const code = (e as { code?: string }).code;

@@ -33,14 +33,14 @@ export function applicantUpdate(applicant_id: number, fields: Record<string, unk
   if (!p.files.length) return post<ApplicantDetail>(EP.applicantUpdate, { applicant_id, ...fields });
   return postForm<ApplicantDetail>(EP.applicantUpdate, { applicant_id, ...jsonify(fields), ...p.fields }, p.files);
 }
-export const applicantStatus = (applicant_id: number, status: string, note?: string) =>
-  post<ApplicantDetail>(EP.applicantStatus, clean({ applicant_id, status, note }));
+export const applicantStatus = (applicant_id: number, status: string, note?: string, send_email?: boolean) =>
+  post<ApplicantDetail>(EP.applicantStatus, clean({ applicant_id, status, note, send_email }));
 export const applicantVerification = (applicant_id: number, body: Record<string, unknown>) =>
   post<ApplicantDetail>(EP.applicantVerification, { applicant_id, ...body });
 export const applicantOnboarding = (applicant_id: number, body: Record<string, unknown>) =>
   post<ApplicantDetail>(EP.applicantOnboarding, { applicant_id, ...body });
-export const applicantConvert = (applicant_id: number, create_user?: boolean) =>
-  post<ApplicantDetail>(EP.applicantConvert, clean({ applicant_id, create_user }));
+export const applicantConvert = (applicant_id: number, create_user?: boolean, extra: { work_email?: string; login_email_source?: 'PERSONAL' | 'WORK' } = {}) =>
+  post<ApplicantDetail>(EP.applicantConvert, clean({ applicant_id, create_user, ...extra }));
 export const offerLetter = (applicant_id: number, offer_id?: number) => postBlob(EP.offerLetterDownload, clean({ applicant_id, offer_id }));
 
 // ---------------------------------------------------------------- batch 46: joining link, scorecards, referral rewards
@@ -57,3 +57,20 @@ export async function referralList(f: { status?: string; page?: number }) {
   return { ...r, data: r.ok ? { items: r.data ?? [], pagination: r.raw.pagination as Pager | undefined } : null };
 }
 export const referralReview = (reward_id: number, approve: boolean, amount?: string, note?: string) => post<Reward>(EP.referralReview, { reward_id, approve, ...(amount ? { amount } : {}), ...(note ? { note } : {}) });
+
+// ---------------------------------------------------------------- batch 62: interview results, bulk actions, export, settings
+import type { Interview, NextStep, RoundsInfo } from '../models/recruitment';
+export const interviewResult = (interview_id: number, result: string, feedback?: string) =>
+  post<{ interview: Interview; next_step: NextStep | null; rounds: RoundsInfo | null }>(EP.interviewResult, clean({ interview_id, result, feedback }));
+export type BulkAction = 'SHORTLIST' | 'REJECT' | 'SCHEDULE' | 'EMAIL';
+export interface BulkAnswer {
+  action: BulkAction;
+  done: { applicant_id: number; applicant_code: string; scheduled_at?: string | null }[];
+  skipped: { applicant_id: number; reason: string; data?: Record<string, unknown> }[];
+}
+export const applicantBulk = (applicant_ids: number[], action: BulkAction, body: Record<string, unknown> = {}) =>
+  post<BulkAnswer>(EP.applicantBulk, { applicant_ids, action, ...body });
+export const applicantExport = (f: Record<string, unknown>) => postBlob(EP.applicantExport, clean(f), 'applicants.xlsx');
+export interface RecruitmentSettings { always_email_rejected: boolean }
+export const recruitmentSettings = () => post<RecruitmentSettings>(EP.recSettings, {});
+export const recruitmentSettingsSave = (always_email_rejected: boolean) => post<RecruitmentSettings>(EP.recSettings, { always_email_rejected });

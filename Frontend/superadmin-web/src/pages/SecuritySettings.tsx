@@ -5,6 +5,7 @@ import { useToast } from '../components/toast';
 import { Card, Field, Loading, PageHead, Spinner, Switch } from '../components/ui';
 import { GoogleMark } from '../components/GoogleButton';
 import * as api from '../services/api';
+import { checkAll, rules as R } from '../core/validate';
 import type { SuSecurity } from '../services/api';
 
 const BLANK: SuSecurity = {
@@ -25,6 +26,11 @@ export default function SecuritySettings() {
   );
 
   const save = async () => {
+    const bad = checkAll({
+      superadmin_trust_device_days: [f.superadmin_trust_device_days, R.num(0, 90, true)], lockout_attempts: [f.lockout_attempts, R.num(0, 20, true)],
+      lockout_minutes: [f.lockout_minutes, R.num(1, 1440, true)], password_min_length: [f.password_min_length, R.num(6, 64, true)],
+    });
+    if (Object.keys(bad).length) { setErrors(bad); return; }
     setBusy(true); setErrors({});
     const r = await api.suSecurity({
       superadmin_2fa: f.superadmin_2fa,
@@ -47,7 +53,7 @@ export default function SecuritySettings() {
   const e = (k: string) => errors[k]?.[0];
   return (
     <>
-      <PageHead icon={<Lock />} title="Platform Security" sub="Sign-in rules for super admins and every company."
+      <PageHead icon={<Lock />} title="Sign-In Security" sub="Sign-in rules for super admins and every company."
         actions={<button className="btn primary" disabled={busy} onClick={() => void save()}>{busy ? <Spinner /> : <Save />}Save</button>} />
       {(s.data?.warnings ?? []).map((w) => <div key={w} className="alert warn mb"><CircleAlert />{w}</div>)}
       <div className="split">

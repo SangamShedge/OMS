@@ -54,13 +54,19 @@ export interface Expense {
   payment_status: 'paid' | 'unpaid'; payment_date: string | null; payment_method: string | null; reference_number: string | null; notes: string | null; documents?: Doc[]; is_active: boolean;
 }
 export interface Entry {
-  id: number; recurring_expense: number; year: number; month: number; amount: string; due_date: string | null; payment_status: 'paid' | 'unpaid';
+  id: number; recurring_expense: number; year: number; month: number; amount: string | null; due_date: string | null; payment_status: 'paid' | 'unpaid';
   payment_date: string | null; payment_method: string | null; reference_number: string | null; notes: string | null; documents?: Doc[];
+  /** batch 62: made by the nightly job; amount_needed = the amount is still blank */
+  auto_created?: boolean; amount_needed?: boolean;
 }
 export interface Recurring {
   id: number; title: string; description: string | null; expense_type: string; expense_type_display: string; vendor: number | null; vendor_name: string | null;
-  project: number | null; project_name: string | null; frequency: 'monthly' | 'quarterly' | 'yearly'; frequency_display: string; start_date: string; end_date: string | null;
+  project: number | null; project_name: string | null; frequency: 'monthly' | 'bimonthly' | 'quarterly' | 'half_yearly' | 'yearly' | 'one_time'; frequency_display: string; start_date: string; end_date: string | null;
   is_active: boolean; notes: string | null; entries?: Entry[];
+  /** batch 62: autopilot */
+  default_amount?: string | null; amount_varies?: boolean; due_day?: number | null; remind_days_before?: number | null;
+  auto_create_entries?: boolean; auto_debit?: boolean; auto_debit_method?: string | null;
+  next_due?: { year: number; month: number; due_date: string } | null;
 }
 export type ReimbStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'PAID' | 'CANCELLED';
 export interface Reimb {

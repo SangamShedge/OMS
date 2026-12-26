@@ -11,6 +11,7 @@ import { useToast } from '../components/toast';
 import { Avatar, Badge, Card, Confirm, Empty, Field, Loading, Modal, Spinner } from '../components/ui';
 import UserPicker from '../components/UserPicker';
 import * as api from '../services/api';
+import { check, rules as R } from '../core/validate';
 import type { User } from '../services/models';
 
 export default function OrganizationDetail() {
@@ -180,6 +181,7 @@ function MemberModal({ open, onClose, orgId, orgName, owner, users, roles }: {
   const ready = mode === 'pick' ? !!uid : !!contact.trim();
   const save = async () => {
     if (!ready) return;
+    if (mode !== 'pick' && check(contact, R.required, mode === 'email' ? R.email : R.mobile)) return;
     setBusy(true); setMsg('');
     const target = mode === 'pick' ? { user_id: uid! } : mode === 'email' ? { email: contact.trim() } : { mobile: contact.trim() };
     const r = await api.orgAssignUser(orgId, target, role);
@@ -204,7 +206,7 @@ function MemberModal({ open, onClose, orgId, orgName, owner, users, roles }: {
             <UserPicker users={users} value={uid} onChange={setUid} exclude={owner ? [owner] : []} />
           </Field>
         ) : (
-          <Field label={mode === 'email' ? 'Email' : 'Mobile'}>
+          <Field label={mode === 'email' ? 'Email' : 'Mobile'} error={contact.trim() ? check(contact, mode === 'email' ? R.email : R.mobile) : undefined}>
             <input className="input" value={contact} onChange={(e) => setContact(e.target.value)} placeholder={mode === 'email' ? 'user@example.com' : '10-digit mobile'} />
           </Field>
         )}

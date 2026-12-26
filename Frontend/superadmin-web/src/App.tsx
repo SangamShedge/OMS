@@ -18,6 +18,7 @@ import AuditLog from './pages/AuditLog';
 import ProfilePage from './pages/Profile';
 import MySecurity from './pages/MySecurity';
 import Storage from './pages/Storage';
+import AppVersions from './pages/AppVersions';
 import PlatformSetup from './pages/PlatformSetup';
 import Plans from './pages/Plans';
 import CompanyPlans from './pages/CompanyPlans';
@@ -63,6 +64,7 @@ export default function App() {
         <Route path="audit" element={<AuditLog />} />
         <Route path="backups" element={<Backups />} />
         <Route path="storage" element={<Storage />} />
+        <Route path="app-versions" element={<AppVersions />} />
         <Route path="setup" element={<PlatformSetup />} />
         <Route path="notifications" element={<Notifications />} />
         <Route path="profile" element={<ProfilePage />} />

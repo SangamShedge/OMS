@@ -5,6 +5,7 @@ import { useLoad } from '../core/useLoad';
 import { useToast } from '../components/toast';
 import { Avatar, Badge, Card, Confirm, Empty, Field, Loading, Modal, PageHead, Pager, PhotoPick, Spinner, Switch, usePaged } from '../components/ui';
 import * as api from '../services/api';
+import { checkAll, rules as R } from '../core/validate';
 import type { Role, User, UserLookupResult } from '../services/models';
 
 export default function Users() {
@@ -106,8 +107,8 @@ export default function Users() {
       </Card>
       <UserForm open={edit !== null} user={edit === 'new' ? null : edit} roles={roles.data ?? []} onClose={() => setEdit(null)} onSaved={() => users.reload()} />
       <Confirm open={!!drop} onClose={() => setDrop(null)} onConfirm={deactivate} busy={busy} icon={<UserMinus />}
-        title="Deactivate User" confirmLabel="Deactivate"
-        text={<>The person is signed out everywhere and cannot sign in until reactivated. ({drop && fullName(drop)})</>} />
+        title="Deactivate User" confirmLabel="Deactivate" reversible
+        text={<>The person is signed out everywhere and cannot sign in until reactivated. Their data is not deleted. ({drop && fullName(drop)})</>} />
       <SecurityModal user={sec} onClose={() => setSec(null)} />
       <Modal open={!!react} onClose={() => setReact(null)} title="Reactivate User" icon={<RotateCcw />}
         footer={<><button className="btn" onClick={() => setReact(null)}>Cancel</button><button className="btn primary" disabled={busy} onClick={reactivate}>{busy && <Spinner />}Reactivate</button></>}>
@@ -212,6 +213,7 @@ function UserForm({ open, user, roles, onClose, onSaved }: { open: boolean; user
   const blank = { username: '', first_name: '', last_name: '', email: '', mobile: '', role: '', password: '', confirm_password: '' };
   const [f, setF] = useState(blank);
   const [active, setActive] = useState(true);
+  const [removePic, setRemovePic] = useState(false);
   const [photo, setPhoto] = useState<File | null>(null);
   const [show, setShow] = useState(false);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
@@ -226,7 +228,7 @@ function UserForm({ open, user, roles, onClose, onSaved }: { open: boolean; user
       const employee = roles.find((r) => r.name.toLowerCase() === 'employee');
       setF(user ? { ...blank, first_name: user.first_name, last_name: user.last_name, email: user.email, mobile: user.mobile, role: user.role ? String(user.role) : '' }
         : { ...blank, role: employee ? String(employee.id) : '' });
-      setActive(user?.is_active ?? true); setPhoto(null); setErrors({}); setMsg('');
+      setActive(user?.is_active ?? true); setPhoto(null); setRemovePic(false); setErrors({}); setMsg('');
       if (user) api.userDetail(user.id).then((r) => { if (r.ok && r.data) { const d = r.data; setF((s) => ({ ...s, first_name: d.first_name, last_name: d.last_name, email: d.email, mobile: d.mobile, role: d.role ? String(d.role) : '' })); setActive(d.is_active); } });
     }
   }
@@ -234,6 +236,13 @@ function UserForm({ open, user, roles, onClose, onSaved }: { open: boolean; user
   const e = (k: string) => errors[k]?.[0];
 
   const save = async () => {
+    const bad = checkAll({
+      first_name: [f.first_name, R.required],
+      ...(isNew ? { username: [f.username, R.required], password: [f.password, R.required] } : {}),
+      email: [f.email, R.required, R.email], mobile: [f.mobile, R.required, R.mobile],
+      ...(isNew && f.confirm_password !== undefined && f.password && f.confirm_password && f.password !== f.confirm_password ? { confirm_password: ['', () => 'Passwords do not match.'] } : {}),
+    } as Record<string, [unknown, ...((v: string) => string)[]]>);
+    if (Object.keys(bad).length) { setErrors(bad); return; }
     setBusy(true); setErrors({}); setMsg('');
     let r;
     if (isNew) {
@@ -243,6 +252,7 @@ function UserForm({ open, user, roles, onClose, onSaved }: { open: boolean; user
       (['first_name', 'last_name', 'email', 'mobile'] as const).forEach((k) => { if (f[k] !== (user as User)[k]) body[k] = f[k]; });
       if (String(user!.role ?? '') !== f.role && f.role) body.role = f.role;
       if (active !== user!.is_active) body.is_active = active;
+      if (removePic && !photo) body.remove_profile_photo = true;
       r = await api.userUpdate(user!.id, body, photo);
     }
     setBusy(false);
@@ -256,7 +266,7 @@ function UserForm({ open, user, roles, onClose, onSaved }: { open: boolean; user
       footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={busy} onClick={save}>{busy && <Spinner />}{isNew ? 'Create User' : 'Save'}</button></>}>
       {msg && <div className="alert bad mb"><CircleAlert />{msg}</div>}
       <div className="form-grid">
-        <div className="full"><PhotoPick name={`${f.first_name} ${f.last_name}`} current={user?.profile_photo} file={photo} onFile={setPhoto} /></div>
+        <div className="full"><PhotoPick name={`${f.first_name} ${f.last_name}`} current={user?.profile_photo} file={photo} onFile={setPhoto} removed={removePic} onRemovedChange={isNew ? undefined : setRemovePic} /></div>
         <Field label="First Name" required error={e('first_name')}><input className="input" value={f.first_name} onChange={(ev) => set('first_name', ev.target.value)} /></Field>
         <Field label="Last Name" error={e('last_name')}><input className="input" value={f.last_name} onChange={(ev) => set('last_name', ev.target.value)} /></Field>
         {isNew ? (

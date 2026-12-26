@@ -241,7 +241,26 @@ export const billPayRefund = (f: { payment_id: number; amount?: string | number;
 
 // ---------------------------------------------------------------- batch 56: legal, sign-ups, export, deletion
 export const suLegalList = (kind?: string) => post<Record<string, unknown>[]>(EP.suLegalList, kind ? { kind } : {});
-export const suLegalPublish = (f: { kind: string; version: string; title: string; content?: string; url?: string }) => post(EP.suLegalPublish, f);
+export const suLegalPublish = (f: {
+  kind: string; version: string; title: string; content?: string; url?: string;
+  audience?: 'OWNER' | 'ADMINS' | 'ALL'; requires_acceptance?: boolean; effective_from?: string; grace_days?: number;
+  major_change?: boolean; change_summary?: string;
+}) => post(EP.suLegalPublish, f);
+
+/** batch 62: who accepted one document. */
+export interface LegalReport {
+  document: { id: number; kind: string; version: string; audience: string };
+  required: number; accepted: number; pending: number;
+  companies: { organization_id: number; name: string; required: number; accepted: number; pending: number; owner_accepted: boolean }[];
+}
+export const suLegalReport = (f: { document_id?: number; kind?: string }) => post<LegalReport>(EP.suLegalReport, f);
+
+/** batch 62: mobile app versions (update prompts and forced updates). */
+export interface AppVersionRow {
+  platform: string; label: string; latest_version: string; min_supported_version: string;
+  store_url: string; message: string; force_message: string; is_active: boolean; updated_at: string | null;
+}
+export const suAppVersions = (f: Partial<Omit<AppVersionRow, 'label' | 'updated_at'>> = {}) => post<AppVersionRow[]>(EP.suAppVersions, f);
 export const suSignupsList = (f: { status?: string; search?: string } = {}) => post<Record<string, unknown>[]>(EP.suSignupsList, f);
 export const suDataExportReq = (organization_id: number) => post(EP.suDataExportReq, { organization_id });
 export const suDataExportList = (organization_id: number) => post<Record<string, unknown>[]>(EP.suDataExportList, { organization_id });

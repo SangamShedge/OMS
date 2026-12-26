@@ -1,4 +1,4 @@
-import { CalendarPlus, FilePlus2, Play, UserPlus, Megaphone, Receipt, Laptop, DoorOpen, KeyRound, Palette, UserCircle, Gift, ShieldCheck } from 'lucide-react';
+import { CalendarPlus, FilePlus2, Play, UserPlus, Megaphone, Receipt, Laptop, DoorOpen, KeyRound, Palette, UserCircle, Gift, ShieldCheck, CreditCard, HardDrive, Briefcase, Network } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 /** Things people want to DO, found by the search box (Ctrl+K). The path is where it starts; `anyOf` is the permission (empty = everyone). */
@@ -14,8 +14,14 @@ export const ACTIONS: SearchAction[] = [
   { title: 'Add a company expense', where: 'Business › Expenses', to: '/expenses', icon: Receipt, anyOf: ['expense.manage'], keywords: 'bill spend' },
   { title: 'Add an asset', where: 'Office › Assets', to: '/assets', icon: Laptop, anyOf: ['asset.manage'], keywords: 'laptop device register' },
   { title: 'Register a visitor', where: 'Office › Front desk', to: '/visitors', icon: DoorOpen, anyOf: ['visitor.manage'], keywords: 'guest check in' },
+  { title: 'Plan & billing: pay a bill or see invoices', where: 'Admin › Company account', to: '/settings/plan', icon: CreditCard, anyOf: ['settings.manage'], keywords: 'billing pay payment invoice subscription plan due renew' },
+  { title: 'Upgrade or change plan', where: 'Admin › Company account', to: '/settings/plan', icon: CreditCard, anyOf: ['settings.manage'], keywords: 'upgrade downgrade plan modules limit employees trial' },
+  { title: 'Check storage used', where: 'Admin › Company account', to: '/settings/storage', icon: HardDrive, anyOf: ['settings.manage'], keywords: 'storage space files quota disk' },
+  { title: 'Turn on 2FA for the company', where: 'Admin › Company account › Security & 2FA', to: '/settings/security', icon: ShieldCheck, anyOf: ['settings.manage'], keywords: '2fa two factor otp security password lockout require' },
+  { title: 'Post a job opening', where: 'People › Recruitment', to: '/recruitment/openings', icon: Briefcase, anyOf: ['applicant.update'], keywords: 'job vacancy hiring careers link share' },
+  { title: 'Team structure', where: 'People › Team structure', to: '/employees/team-structure', icon: Network, keywords: 'org chart organisation organization reporting manager hierarchy tree team who reports' },
   { title: 'Change my password', where: 'Account', to: '/change-password', icon: KeyRound, keywords: 'security sign in' },
-  { title: 'Set up an authenticator app (2-step sign-in)', where: 'Account › Sign-in security', to: '/security', icon: ShieldCheck, keywords: '2fa otp two factor google recovery codes trusted devices' },
+  { title: 'Set up an authenticator app for 2FA', where: 'Account › My security & 2FA', to: '/security', icon: ShieldCheck, keywords: '2fa otp two factor google recovery codes trusted devices' },
   { title: 'Change theme and colours', where: 'Account › Appearance', to: '/appearance', icon: Palette, keywords: 'dark mode light sidebar' },
   { title: 'My profile', where: 'Account', to: '/profile', icon: UserCircle, keywords: 'photo name' },
 ];

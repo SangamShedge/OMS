@@ -8,6 +8,7 @@ import { clearTokens } from '../core/http';
 import { useToast } from '../components/toast';
 import { Badge, Card, Confirm, Field, PageHead, PhotoPick, Spinner } from '../components/ui';
 import * as api from '../services/api';
+import { checkAll, rules as R } from '../core/validate';
 
 export default function ProfilePage() {
   const { profile, refreshProfile } = useAuth();
@@ -15,6 +16,7 @@ export default function ProfilePage() {
   const orgs = useLoad(api.myOrganizations);
   const [f, setF] = useState({ first_name: '', last_name: '', email: '', mobile: '' });
   const [photo, setPhoto] = useState<File | null>(null);
+  const [removePic, setRemovePic] = useState(false);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [busy, setBusy] = useState(false);
   const [pw, setPw] = useState({ old: '', next: '', confirm: '' });
@@ -29,16 +31,22 @@ export default function ProfilePage() {
   if (!profile) return null;
 
   const save = async () => {
+    const bad = checkAll({ first_name: [f.first_name, R.required], email: [f.email, R.required, R.email], mobile: [f.mobile, R.required, R.mobile] });
+    if (Object.keys(bad).length) { setErrors(bad); return; }
     setBusy(true); setErrors({});
     const body: Record<string, unknown> = {};
     (Object.keys(f) as (keyof typeof f)[]).forEach((k) => { if (f[k] !== profile[k]) body[k] = f[k]; });
+    if (removePic && !photo) body.remove_profile_photo = true;
     const r = await api.myProfileUpdate(body, photo);
     setBusy(false);
     if (!r.ok) { setErrors(r.errors); toast(false, r.message); return; }
     toast(true, r.message || 'Profile saved.');
-    setPhoto(null); refreshProfile();
+    setPhoto(null); setRemovePic(false); refreshProfile();
   };
   const changePw = async () => {
+    if (!pw.old || !pw.next) { setPwErr('Enter your current and new password.'); return; }
+    if (pw.next !== pw.confirm) { setPwErr('New passwords do not match.'); return; }
+    if (pw.next === pw.old) { setPwErr('The new password must be different.'); return; }
     setPwBusy(true); setPwErr('');
     const r = await api.changePassword(pw.old, pw.next, pw.confirm);
     setPwBusy(false);
@@ -54,7 +62,7 @@ export default function ProfilePage() {
     if (r.ok) { clearTokens(); window.location.assign('/login'); }
   };
   const e = (k: string) => errors[k]?.[0];
-  const dirty = photo || (Object.keys(f) as (keyof typeof f)[]).some((k) => f[k] !== profile[k]);
+  const dirty = photo || removePic || (Object.keys(f) as (keyof typeof f)[]).some((k) => f[k] !== profile[k]);
 
   return (
     <>
@@ -63,7 +71,7 @@ export default function ProfilePage() {
         <div className="stack">
           <Card title="Details" icon={<UserRound />} foot={<button className="btn primary" disabled={!dirty || busy} onClick={save}>{busy ? <Spinner /> : <Save />}Save</button>}>
             <div className="form-grid">
-              <div className="full"><PhotoPick name={fullName(profile)} current={profile.profile_photo} file={photo} onFile={setPhoto} /></div>
+              <div className="full"><PhotoPick name={fullName(profile)} current={profile.profile_photo} file={photo} onFile={setPhoto} removed={removePic} onRemovedChange={setRemovePic} /></div>
               <Field label="First Name" error={e('first_name')}><input className="input" value={f.first_name} onChange={(ev) => setF({ ...f, first_name: ev.target.value })} /></Field>
               <Field label="Last Name" error={e('last_name')}><input className="input" value={f.last_name} onChange={(ev) => setF({ ...f, last_name: ev.target.value })} /></Field>
               <Field label="Email" error={e('email')}><input className="input" type="email" value={f.email} onChange={(ev) => setF({ ...f, email: ev.target.value })} /></Field>

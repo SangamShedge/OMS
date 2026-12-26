@@ -222,7 +222,7 @@ function SheetTab() {
                           </ToneBadge>
                           {curRec.entry_source && (
                             <ToneBadge tone={curRec.entry_source === 'PUNCH' ? 'info' : 'neutral'}>
-                              {curRec.entry_source === 'PUNCH' ? 'App punch' : curRec.entry_source}
+                              {curRec.entry_source === 'PUNCH' ? 'App punch' : curRec.entry_source === 'DEVICE' ? 'Device import' : curRec.entry_source}
                             </ToneBadge>
                           )}
                         </div>

@@ -6,8 +6,9 @@ import { checkEmail, checkGst, checkMobile, checkPan, checkReminderDays, compact
 import type { InputKind } from '../core/validate';
 import { useLoad } from '../core/useLoad';
 import { useToast } from '../components/toast';
-import { Badge, Card, Empty, Field, Loading, Modal, PageHead, Spinner, Stat } from '../components/ui';
+import { Badge, Card, Empty, Field, Loading, Modal, PageHead, Spinner, Stat, Pager, usePaged } from '../components/ui';
 import * as api from '../services/api';
+import { UnsavedBar, isChanged } from '../core/unsaved';
 
 type AnyObj = Record<string, any>;
 
@@ -102,6 +103,7 @@ function InvoicesTab() {
   const [busy, setBusy] = useState(false);
 
   const rows = Array.isArray(list.data) ? list.data : [];
+  const pr = usePaged(rows, 20);
 
   const downloadPdf = async (inv: AnyObj) => {
     const r = await api.billInvPdf(inv.id, `${inv.invoice_number || `invoice_${inv.id}`}.pdf`);
@@ -159,9 +161,9 @@ function InvoicesTab() {
       {list.loading && !list.data ? <Loading /> : list.error ? <div className="card-body"><div className="alert bad">{list.error}</div></div> : rows.length === 0 ? (
         <Empty icon={<Receipt />} title="No Invoices Found" />
       ) : (
-        <div className="table-wrap"><table className="table">
+        <><div className="table-wrap"><table className="table">
           <thead><tr><th>Invoice</th><th>Company</th><th>Kind</th><th>Total</th><th>Status</th><th>Due</th><th /></tr></thead>
-          <tbody>{rows.map((inv: AnyObj) => (
+          <tbody>{pr.slice.map((inv: AnyObj) => (
             <tr key={inv.id}>
               <td><div className="cell-main mono">{inv.invoice_number || `Draft #${inv.id}`}</div><div className="cell-sub">{fmtDate(inv.created_at)}</div></td>
               <td>{inv.organization_name || inv.organization?.name || `Org #${inv.organization_id ?? inv.organization}`}</td>
@@ -183,6 +185,7 @@ function InvoicesTab() {
             </tr>
           ))}</tbody>
         </table></div>
+          <Pager {...pr} noun="invoices" /></>
       )}
 
       <InvoiceDetailModal invoiceId={detailId} onClose={() => setDetailId(null)} onChanged={() => list.reload()} />
@@ -342,15 +345,15 @@ function ProfileTab() {
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    if (!prof.data) return;
-    const d = prof.data as AnyObj;
+  const fromData = (d: AnyObj) => {
     const next: Record<string, string> = {};
     [...PROFILE_FIELDS.map((x) => x.key), 'state_name', 'address', 'bank_details', 'footer_note'].forEach((k) => {
       next[k] = d[k] == null ? '' : String(d[k]);
     });
-    setF(next);
-  }, [prof.data]);
+    return next;
+  };
+  useEffect(() => { if (prof.data) setF(fromData(prof.data as AnyObj)); }, [prof.data]); // eslint-disable-line react-hooks/exhaustive-deps
+  const dirty = !!prof.data && isChanged(f, fromData(prof.data as AnyObj));
 
   const gw = ((prof.data as AnyObj | null)?.gateway ?? {}) as AnyObj;
   const setVal = (k: string, v: string, kind?: InputKind) => {
@@ -419,6 +422,7 @@ function ProfileTab() {
         </div>
         <div style={{ marginTop: 14 }}><button className="btn primary" disabled={busy} onClick={() => void save()}>{busy && <Spinner />}Save Billing Profile</button></div>
       </Card>
+      <UnsavedBar dirty={dirty} busy={busy} onSave={() => void save()} onDiscard={() => { if (prof.data) setF(fromData(prof.data as AnyObj)); setErrs({}); }} />
     </div>
   );
 }

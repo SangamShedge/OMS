@@ -4,8 +4,8 @@
  */
 
 /** Backend root WITH a trailing slash. */
-export const API_BASE_URL: string = 'https://crummy-gestation-unrigged.ngrok-free.dev/';
-// export const API_BASE_URL: string = 'https://api.myofficehrms.com/';
+// export const API_BASE_URL: string = 'https://crummy-gestation-unrigged.ngrok-free.dev/';
+export const API_BASE_URL: string = 'https://api.myofficehrms.com/';
 
 /**
  * Prefix for file paths such as "users/profile/abc.jpg" (S3 bucket or CDN), with trailing slash.
@@ -212,7 +212,10 @@ export const EP = {
   ppCreate: 'payments/project/payment-create/', ppList: 'payments/project/payment-list/', ppDetail: 'payments/project/payment-detail/',
   ppUpdate: 'payments/project/payment-update/', ppCancel: 'payments/project/payment-cancel/',
   txCreate: 'payments/project/transaction/create/', txUpdate: 'payments/project/transaction/update/',
-  ppByProject: 'payments/project/payments-details-by-project/', ppReminder: 'payments/payment-reminder/', ppInvoice: 'payments/project-invoice/pdf-download/',
+  ppByProject: 'payments/project/payments-details-by-project/',
+  // batch 64: payment plan, receive payment, automatic reminders
+  ppPlan: 'payments/project/payment-plan/', ppReceive: 'payments/project/receive-payment/', ppRemindSwitch: 'payments/project/reminders-switch/',
+  ppRemindSettings: 'payments/reminder-settings/', ppRemindLog: 'payments/reminder-log/', ppReminder: 'payments/payment-reminder/', ppInvoice: 'payments/project-invoice/pdf-download/',
   // communications
   deviceTokenRegister: 'communications/device-token/register/',
   notifList: 'communications/notifications/list/', notifRead: 'communications/notifications/mark-read/', notifReadAll: 'communications/notifications/mark-all-read/',
@@ -233,6 +236,7 @@ export const EP = {
   asCatCreate: 'assets/category/create/', asCatList: 'assets/category/list/', asCatUpdate: 'assets/category/update/', asCatDeactivate: 'assets/category/deactivate/',
   asCreate: 'assets/asset/create/', asList: 'assets/asset/list/', asDetail: 'assets/asset/detail/', asUpdate: 'assets/asset/update/',
   asAssign: 'assets/asset/assign/', asReturn: 'assets/asset/return/', asDeactivate: 'assets/asset/deactivate/', asMy: 'assets/asset/my-assets/',
+  asDocUpload: 'assets/asset/document/upload/', asDocList: 'assets/asset/document/list/', asDocDelete: 'assets/asset/document/delete/', // batch 64
   // visitors
   vsCreate: 'visitors/visit/create/', vsList: 'visitors/visit/list/', vsDetail: 'visitors/visit/detail/', vsUpdate: 'visitors/visit/update/',
   vsCheckOut: 'visitors/visit/check-out/', vsDeactivate: 'visitors/visit/deactivate/', vsLookup: 'visitors/visit/lookup/', vsMy: 'visitors/visit/my-visitors/',
@@ -349,6 +353,10 @@ export const EP = {
   recOpeningsList: 'recruitment/openings/list/', recOpeningsSave: 'recruitment/openings/save/',
   recOpeningsStatus: 'recruitment/openings/status/', recOpeningsLink: 'recruitment/openings/link/',
   recOpeningsDetail: 'recruitment/openings/detail/', recCareersSettings: 'recruitment/careers/settings/',
+  // batch 63: late summary, device file import, face index
+  lateSummary: 'attendance/late-summary/', attImportInspect: 'attendance/import/inspect/', attImportPreview: 'attendance/import/preview/',
+  attImportUndo: 'attendance/import/undo/', attImportProfiles: 'attendance/import/profiles/', attImportLinkIds: 'attendance/import/link-ids/',
+  faceIndex: 'attendance/face-index/',
   // batch 62: interviews, bulk, export, org chart, approval flows
   interviewResult: 'recruitment/interviews/result/', applicantBulk: 'recruitment/applicant/bulk/',
   applicantExport: 'recruitment/applicant/export/', recSettings: 'recruitment/settings/',

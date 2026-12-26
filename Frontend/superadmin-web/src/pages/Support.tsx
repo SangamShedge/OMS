@@ -5,10 +5,11 @@ import { ago, fmtNum } from '../core/format';
 import type { Pagination } from '../core/types';
 import { useLoad } from '../core/useLoad';
 import { useToast } from '../components/toast';
-import { Badge, Card, Empty, Field, Loading, PageHead, Spinner, Stat, Switch, Tabs } from '../components/ui';
+import { Badge, Card, Empty, Field, Loading, PageHead, Spinner, Stat, Switch, Tabs, Pagination as PageBar } from '../components/ui';
 import { CATEGORIES, PRIORITIES, TICKET_STATUS, categoryOf, priorityOf, statusOf } from '../config/labels';
 import * as api from '../services/api';
-import { checkAll, rules as R } from '../core/validate';
+import { UnsavedBar } from '../core/unsaved';
+import { check, checkAll, rules as R } from '../core/validate';
 import type { SupportSettings, TicketRow } from '../services/models';
 
 type Tab = 'queue' | 'dashboard' | 'settings';
@@ -44,6 +45,7 @@ function Queue() {
   });
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  const [size, setSize] = useState(25);
   const [rows, setRows] = useState<TicketRow[] | null>(null);
   const [pg, setPg] = useState<Pagination | null>(null);
   const [error, setError] = useState('');
@@ -52,7 +54,7 @@ function Queue() {
   useEffect(() => { setPage(1); }, [f]);
   useEffect(() => {
     let live = true;
-    const body: Record<string, unknown> = { page, page_size: 25, order: f.order };
+    const body: Record<string, unknown> = { page, page_size: size, order: f.order };
     (['status', 'priority', 'category', 'assigned_to', 'organization_id', 'search'] as const).forEach((k) => { if (f[k]) body[k] = f[k]; });
     if (f.overdue) body.overdue = true;
     api.ticketList(body).then((r) => {
@@ -60,7 +62,7 @@ function Queue() {
       if (r.ok) { setRows(r.data ?? []); setPg((r.raw.pagination as Pagination) ?? null); setError(''); } else setError(r.message);
     });
     return () => { live = false; };
-  }, [f, page]);
+  }, [f, page, size]);
 
   const set = (k: keyof typeof f, v: string | boolean) => setF((s) => ({ ...s, [k]: v }));
   const statuses = [{ id: 'OPEN_ANY', label: 'Open' }, ...TICKET_STATUS.filter((s) => s.id !== 'OPEN'), { id: '', label: 'All' }];
@@ -127,15 +129,7 @@ function Queue() {
               </tbody>
             </table>
           </div>
-          {pg && pg.total_pages > 1 && (
-            <div className="pager">
-              <span>Page {pg.page} of {pg.total_pages} · {pg.total} tickets</span>
-              <div className="btns">
-                <button className="btn sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
-                <button className="btn sm" disabled={page >= pg.total_pages} onClick={() => setPage(page + 1)}>Next</button>
-              </div>
-            </div>
-          )}
+          {pg && <PageBar page={page} pages={pg.total_pages} total={pg.total} size={size} onPage={setPage} onSize={(n) => { setSize(n); setPage(1); }} sizes={[25, 50, 100]} noun="tickets" />}
         </>
       )}
     </Card>
@@ -229,7 +223,8 @@ function SettingsTab() {
         : [...d.alert_email_events, code],
     }));
   const save = async () => {
-    const bad = checkAll({ alert_emails: [draft.alert_emails, R.emailList], first_response_hours: [draft.first_response_hours, R.num(1, 10000)], resolution_hours: [draft.resolution_hours, R.num(1, 10000)], auto_close_days: [draft.auto_close_days, R.num(1, 90, true)] });
+    const bad = checkAll({ alert_emails: [draft.alert_emails, R.emailList], auto_close_days: [draft.auto_close_days, R.num(1, 90, true)] });
+    for (const k of ['first_response_hours', 'resolution_hours'] as const) if (Object.values(draft[k]).some((v) => check(v, R.num(0.1, 10000)))) bad[k] = ['Hours must be above 0.'];
     if (Object.keys(bad).length) { setErrors(bad); return; }
     setBusy(true); setErrors({});
     const emails = draft.alert_emails.split(/[,\n]+/).map((x) => x.trim()).filter(Boolean);
@@ -309,6 +304,7 @@ function SettingsTab() {
           <ul className="list-plain">{st.data.agents.map((a) => <li key={a.id}><span className="avatar" style={{ width: 28, height: 28, fontSize: 11 }}>{a.name.slice(0, 2).toUpperCase()}</span>{a.name}</li>)}</ul>
         )}
       </Card>
+      <UnsavedBar dirty={changed} busy={busy} onSave={() => void save()} onDiscard={() => { setDraft(toDraft(st.data!)); setErrors({}); }} />
     </div>
   );
 }

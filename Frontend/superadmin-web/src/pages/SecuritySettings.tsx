@@ -5,12 +5,13 @@ import { useToast } from '../components/toast';
 import { Card, Field, Loading, PageHead, Spinner, Switch } from '../components/ui';
 import { GoogleMark } from '../components/GoogleButton';
 import * as api from '../services/api';
+import { UnsavedBar, isChanged } from '../core/unsaved';
 import { checkAll, rules as R } from '../core/validate';
 import type { SuSecurity } from '../services/api';
 
 const BLANK: SuSecurity = {
   superadmin_2fa: false, superadmin_trust_device_days: 7, force_admin_2fa: false, lockout_attempts: 5, lockout_minutes: 15,
-  password_min_length: 8, google_login_enabled: true, google_signup_enabled: true,
+  password_min_length: 8, google_login_enabled: true, google_signup_enabled: true, superadmin_reset_app_code: false,
 };
 
 export default function SecuritySettings() {
@@ -41,12 +42,14 @@ export default function SecuritySettings() {
       password_min_length: Number(f.password_min_length) || 8,
       google_login_enabled: f.google_login_enabled,
       google_signup_enabled: f.google_signup_enabled,
+      superadmin_reset_app_code: !!f.superadmin_reset_app_code,
     });
     setBusy(false);
     toast(r.ok, r.message || (r.ok ? 'Security settings saved.' : 'Failed.'));
     if (r.ok && r.data) s.setData(r.data); else setErrors(r.errors);
   };
 
+  const dirty = !!s.data && isChanged(f, { ...BLANK, ...s.data });
   if (s.loading && !s.data) return <Loading />;
   if (s.error && !s.data) return <div className="alert bad">{s.error}</div>;
   const google = s.data?.google_configured !== false;
@@ -62,6 +65,10 @@ export default function SecuritySettings() {
             <div className="stack" style={{ gap: 14 }}>
               <Switch checked={f.superadmin_2fa} onChange={(v) => set('superadmin_2fa', v)} label="Super admins must use 2-step sign-in" />
               <Switch checked={f.force_admin_2fa} onChange={(v) => set('force_admin_2fa', v)} label="Every company's admins must use 2-step sign-in" />
+              <div>
+                <Switch checked={!!f.superadmin_reset_app_code} onChange={(v) => set('superadmin_reset_app_code', v)} label="Ask the security code on forgot password (super admins)" />
+                <div className="cell-sub" style={{ marginTop: 4 }}>Off: email code only. On: after the email code, super admins who sign in with an authenticator app also enter its code. Companies set this for their own people in the admin website.</div>
+              </div>
               <Field label="Trust A Device For (Days)" hint="0 asks for a code every time. Up to 90." error={e('superadmin_trust_device_days')}>{num('superadmin_trust_device_days')}</Field>
             </div>
           </Card>
@@ -82,6 +89,7 @@ export default function SecuritySettings() {
           </div>
         </Card>
       </div>
+      <UnsavedBar dirty={dirty} busy={busy} onSave={() => void save()} onDiscard={() => { if (s.data) setF({ ...BLANK, ...s.data }); setErrors({}); }} />
     </>
   );
 }

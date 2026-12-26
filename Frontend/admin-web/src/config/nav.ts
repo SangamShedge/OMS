@@ -55,13 +55,13 @@ export const NAV: NavModule[] = [
   {
     id: 'time', title: 'Attendance & leave', icon: Clock,
     entries: [
-      e('Attendance', ['/attendance', 'Daily'], ['/attendance/corrections', 'Corrections'], ['/attendance/shift-swaps', 'Shift swaps']),
+      e('Attendance', ['/attendance', 'Daily'], ['/attendance/manual', 'Mark attendance'], ['/attendance/corrections', 'Corrections'], ['/attendance/shift-swaps', 'Shift swaps'], ['/attendance/import', 'Import from device']),
       e('Shifts and offs', ['/shift-assignments', 'Shift assignments'], ['/weekly-offs', 'Weekly offs']),
       e('Leave', ['/leave/applications', 'Applications'], ['/leave/comp-off', 'Comp-off'], ['/leave/optional-holidays', 'Optional holidays'], ['/leave/balances', 'Balances'], ['/leave/history', 'History']),
       e('Holidays', '/holidays'),
       e('Work diary', '/worklog'),
     ],
-    settings: [{ path: '/attendance-settings' }, { path: '/shifts' }, { path: '/attendance-devices' }, { path: '/leave/types' }, { path: '/worklog/settings' }],
+    settings: [{ path: '/attendance-settings' }, { path: '/shifts' }, { path: '/attendance-devices' }, { path: '/attendance/face-index' }, { path: '/leave/types' }, { path: '/worklog/settings' }],
   },
   {
     id: 'payroll', title: 'Payroll', icon: IndianRupee,
@@ -70,7 +70,7 @@ export const NAV: NavModule[] = [
       e('Pay runs', ['/payroll/runs', 'Pay runs'], ['/payroll/payments', 'Payments'], ['/payouts/history', 'Payout history']),
       e('Salary', ['/payroll/assignments', 'Assignments'], ['/payroll/structures', 'Structures'], ['/payroll/calculator', 'Calculator']),
       e('Adjustments', ['/payroll/arrears', 'Arrears'], ['/payroll/one-time', 'One-time lines'], ['/payroll/loans', 'Loans'], ['/payroll/bonus', 'Bonus']),
-      e('Income tax', ['/tax', 'Declarations'], ['/tax/form-138', 'Form 138']),
+      e('Income tax', ['/tax', 'Declarations'], ['/tax/form-138', 'Form 138'], ['/tax/challans', 'Challans']),
     ],
     settings: [{ path: '/payroll/settings' }, { path: '/payroll/statutory-rates' }, { path: '/payroll/loans/policies' }, { path: '/tax/settings' }, { path: '/settings/payout-providers' }],
   },
@@ -81,7 +81,7 @@ export const NAV: NavModule[] = [
       e('Projects', ['/projects', 'Projects'], ['/projects/tasks', 'Tasks'], ['/projects/team', 'Team allocation'], ['/project-chat', 'Chat']),
       e('Clients and billing', ['/clients', 'Clients'], ['/payments', 'Payments'], ['/payments/invoices', 'Invoices']),
     ],
-    settings: [],
+    settings: [{ path: '/payments/settings' }],
   },
   {
     id: 'office', title: 'Office', icon: Building,

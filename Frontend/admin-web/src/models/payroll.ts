@@ -27,6 +27,13 @@ export interface PayrollSettings {
   /** Late mark deduction: late minutes (after grace) × per-minute pay × multiplier */
   late_deduction_enabled: boolean;
   late_deduction_multiplier: string;
+  /** batch 63: the late rule (replaces late_deduction_enabled + adjust_late_with_overtime) */
+  late_penalty_mode?: 'NONE' | 'PER_MINUTE' | 'COUNT_RULE';
+  late_free_count?: number;
+  late_penalty?: 'HALF_DAY' | 'FULL_DAY';
+  overtime_covers_late?: boolean;
+  /** batch 63c */
+  late_ot_basis?: 'SAME_DAY' | 'PERIOD';
   standard_work_hours_per_day: string;
   missing_attendance_action: MissingAction;
   payslip_mode: PayslipMode;
@@ -148,8 +155,18 @@ export interface LineItem {
   };
 }
 
+/** batch 63: COUNT_RULE outcome on the payslip */
+export interface LateRuleOut {
+  free: number; penalty: 'HALF_DAY' | 'FULL_DAY'; late_days: number; free_used: number;
+  penalty_days: string[]; covered_by_overtime: string[];
+  ot_basis?: 'SAME_DAY' | 'PERIOD' | null; ot_used_minutes?: number;
+}
 export interface Breakdown {
   adjust_late_with_overtime?: boolean;
+  late_penalty_mode?: 'NONE' | 'PER_MINUTE' | 'COUNT_RULE';
+  late_rule?: LateRuleOut | null;
+  /** batch 63c: PERIOD | SAME_DAY | COUNT_RULE_PERIOD | COUNT_RULE_SAME_DAY */
+  late_overtime_basis?: string | null;
   late_overtime_adjusted_minutes?: number;
   late_minutes_after_adjustment?: number;
   overtime_minutes_after_adjustment?: number;

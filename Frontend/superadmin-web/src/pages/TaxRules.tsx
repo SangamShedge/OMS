@@ -7,6 +7,7 @@ import { useToast } from '../components/toast';
 import { Badge, Card, Field, Loading, PageHead, Seg, Spinner, Switch } from '../components/ui';
 import { DEDUCTION_KEYS } from '../config/labels';
 import * as api from '../services/api';
+import { UnsavedBar, isChanged } from '../core/unsaved';
 import type { TaxRule } from '../services/models';
 
 type Regime = 'NEW' | 'OLD';
@@ -55,6 +56,7 @@ export default function TaxRules() {
     toast(true, r.message || 'Saved.');
     rules.reload();
   };
+  const dirty = isChanged(draft, saved ?? blank(year, regime));
   const copyPrev = () => previous && setDraft({ ...structuredClone(previous), id: undefined, tax_year: year, updated_at: undefined });
   const money = (k: 'standard_deduction' | 'rebate_income_limit' | 'rebate_max', lbl: string) => (
     <Field label={lbl} error={e(k)}>
@@ -159,6 +161,7 @@ export default function TaxRules() {
           </Card>
         </div>
       </div>
+      <UnsavedBar dirty={dirty} busy={busy} onSave={() => void save()} onDiscard={() => { setDraft(saved ? structuredClone(saved) : blank(year, regime)); setErrors({}); }} />
     </>
   );
 }

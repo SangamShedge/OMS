@@ -3,10 +3,15 @@ import { useAuth } from '../../core/auth';
 import { useApi } from '../../core/useApi';
 import * as svc from '../../services/business';
 
+export const SELF_LABEL = 'Your company (in-house)';
+
 /** Drop-down options for clients, projects and vendors. They stay empty when the caller may not list them. */
 export function useClientOptions() {
   const q = useApi(() => svc.clientList({ is_active: true }), []);
-  return useMemo(() => (q.data ?? []).filter((c) => c.is_active).map((c) => ({ value: String(c.id), label: c.client_name })), [q.data]);
+  // batch 64: the Self client (your own company) always comes first
+  return useMemo(() => (q.data ?? []).filter((c) => c.is_active)
+    .sort((a, b) => Number(!!b.is_self) - Number(!!a.is_self))
+    .map((c) => ({ value: String(c.id), label: c.is_self ? `${SELF_LABEL}` : c.client_name, self: !!c.is_self })), [q.data]);
 }
 /**
  * Projects for a drop-down. Admins (project.manage / payment.manage) get every project; anyone else gets the projects they are on

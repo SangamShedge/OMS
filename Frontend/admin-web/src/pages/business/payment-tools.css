@@ -1,0 +1,16 @@
+/* batch 64: project payments — plan, receive, reminders */
+.pt-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 16px 12px; }
+.pt-switch { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 10px; color: var(--muted); }
+.pt-switch .toggle-row, .pt-switch label { margin: 0; }
+.pt-mode { margin: 4px 0; }
+.pt-rows .input { min-width: 0; height: 34px; }
+.pt-rows td { vertical-align: middle; }
+.pt-preview { display: flex; flex-direction: column; gap: 12px; border-top: 1px solid var(--border); padding-top: 12px; }
+.pt-group { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.pt-group-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; background: var(--neutral-soft); }
+.pt-group .mini-table { margin: 0; }
+.pt-bad tbody td { color: var(--muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--bad) 50%, transparent); }
+.mini-table .num { text-align: right; white-space: nowrap; }
+.pt-receipt { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; padding: 14px 16px; border-radius: 12px; background: var(--good-soft, var(--neutral-soft)); }
+.pt-receipt > svg { color: var(--good); }
+.pt-filters { display: flex; flex-wrap: wrap; gap: 8px; }

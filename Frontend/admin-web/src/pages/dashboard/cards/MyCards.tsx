@@ -20,7 +20,7 @@ export function MyMonthCard({ m, failed }: { m?: MyMonth; failed?: boolean }) {
           <Tile label="Overtime (h)" value={m.overtime_hours} />
         </div>
         <ApiChart chart={m.chart} height={190} />
-        {m.late_minutes > 0 && <div className="muted small">Total late time this month: {m.late_minutes} min.</div>}
+        {(m.late_minutes > 0 || (m.overtime_minutes ?? 0) > 0) && <div className="muted small">{[m.late_minutes > 0 && `Late this month: ${m.late_minutes} min`, (m.overtime_minutes ?? 0) > 0 && `Overtime: ${m.overtime_minutes} min over ${m.overtime_days ?? 0} day(s)`].filter(Boolean).join(' · ')}.</div>}
       </>}
     </Panel>
   );

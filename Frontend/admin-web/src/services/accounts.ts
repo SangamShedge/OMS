@@ -81,11 +81,13 @@ export const unlockLogin = (employee_id: number) => post(EP.secUnlock, { employe
 export const sendOtp = (email: string, purpose: string) =>
   post<{ expires_at: string }>(EP.sendOtp, { email, purpose });
 
+/** batch 64: second_step.required -> forgot-password also needs totp_code or recovery_code */
+export interface SecondStep { required: boolean; methods?: ('APP' | 'RECOVERY')[]; message?: string }
 export const verifyOtp = (email: string, otp: string, purpose: string) =>
-  post<{ remaining_attempts?: number } | null>(EP.verifyOtp, { email, otp, purpose });
+  post<{ remaining_attempts?: number; second_step?: SecondStep } | null>(EP.verifyOtp, { email, otp, purpose });
 
-export const forgotPassword = (email: string, new_password: string, confirm_password: string) =>
-  post(EP.forgotPassword, { email, new_password, confirm_password });
+export const forgotPassword = (email: string, new_password: string, confirm_password: string, second?: { totp_code?: string; recovery_code?: string }) =>
+  post<{ remaining_attempts?: number; second_step?: SecondStep } | null>(EP.forgotPassword, { email, new_password, confirm_password, ...(second ?? {}) });
 
 export const changePassword = (old_password: string, new_password: string, confirm_password: string) =>
   post(EP.changePassword, { old_password, new_password, confirm_password });

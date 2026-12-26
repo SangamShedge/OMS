@@ -24,11 +24,13 @@ export function useUnsaved<T>(value: T | null | undefined) {
  * While `dirty`: the browser asks before closing / reloading the tab, and clicking a link inside the app
  * (sidebar, breadcrumbs, cards) asks "Leave without saving?" first.
  */
-export function useLeaveGuard(dirty: boolean) {
+export function useLeaveGuard(dirty: boolean, message = 'You changed some settings but have not saved them. If you leave now, those changes are lost.') {
   const navigate = useNavigate();
   const confirm = useConfirm();
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
+  const msgRef = useRef(message);
+  msgRef.current = message;
 
   useEffect(() => {
     if (!dirty) return;
@@ -50,7 +52,7 @@ export function useLeaveGuard(dirty: boolean) {
       e.stopPropagation();
       void confirm({
         title: 'Leave without saving?',
-        message: 'You changed some settings but have not saved them. If you leave now, those changes are lost.',
+        message: msgRef.current,
         confirmText: 'Leave without saving', danger: true,
       }).then((ok) => { if (ok) { dirtyRef.current = false; navigate(to); } });
     };
@@ -58,6 +60,15 @@ export function useLeaveGuard(dirty: boolean) {
     document.addEventListener('click', onClick, true);
     return () => document.removeEventListener('click', onClick, true);
   }, [confirm, navigate]);
+}
+
+/** A Cancel / Back button on a form: asks "Leave without saving?" first while the form has changes. */
+export function useConfirmLeave(dirty: boolean, message = 'You changed this form but have not saved it. If you leave now, those changes are lost.') {
+  const confirm = useConfirm();
+  return useCallback(async (go: () => void) => {
+    if (dirty && !(await confirm({ title: 'Leave without saving?', message, confirmText: 'Leave without saving', danger: true }))) return;
+    go();
+  }, [dirty, confirm, message]);
 }
 
 /**

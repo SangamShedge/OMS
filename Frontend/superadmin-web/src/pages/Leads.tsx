@@ -3,7 +3,7 @@ import { Check, Eye, Inbox, Search, X } from 'lucide-react';
 import { fmtDate } from '../core/format';
 import { useLoad } from '../core/useLoad';
 import { useToast } from '../components/toast';
-import { Badge, Card, Empty, Field, Loading, Modal, PageHead, Spinner, Switch } from '../components/ui';
+import { Badge, Card, Empty, Field, Loading, Modal, PageHead, Spinner, Switch, Pager, usePaged } from '../components/ui';
 import * as api from '../services/api';
 import { check, rules as R } from '../core/validate';
 
@@ -23,6 +23,7 @@ export default function Leads() {
 
   const d = (list.data ?? {}) as AnyObj;
   const rows = Array.isArray(d.leads) ? d.leads : Array.isArray(d.items) ? d.items : Array.isArray(list.data) ? list.data : [];
+  const pr = usePaged(rows, 20);
   const planRows = Array.isArray(plans.data) ? plans.data : [];
 
   return (
@@ -38,9 +39,9 @@ export default function Leads() {
           <button className={`chip ${followUp ? 'on' : ''}`} onClick={() => setFollowUp((v) => !v)}>Follow-up Due</button>
         </div>
         {list.loading && !list.data ? <Loading /> : rows.length === 0 ? <Empty icon={<Inbox />} title="No Requests" /> : (
-          <div className="table-wrap"><table className="table">
+          <><div className="table-wrap"><table className="table">
             <thead><tr><th>Company</th><th>Contact</th><th>Size / City</th><th>Status</th><th>Follow-up</th><th /></tr></thead>
-            <tbody>{rows.map((l: AnyObj) => (
+            <tbody>{pr.slice.map((l: AnyObj) => (
               <tr key={l.id}>
                 <td><b>{l.company_name}</b><div className="cell-sub">{fmtDate(l.created_at)}</div></td>
                 <td className="cell-sub">{l.contact_name}<br />{l.email} · {l.mobile}</td>
@@ -51,6 +52,7 @@ export default function Leads() {
               </tr>
             ))}</tbody>
           </table></div>
+          <Pager {...pr} noun="leads" /></>
         )}
       </Card>
       <LeadModal leadId={openId} plans={planRows} onClose={() => setOpenId(null)} onChanged={() => list.reload()} />

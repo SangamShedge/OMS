@@ -14,6 +14,10 @@ export function AttendanceTodayCard({ d, title, hint, failed }: { d?: DayCounts 
       {d && <>
         <Ring size={150} center={<><b>{d.present}</b><span>of {d.total}</span></>}
           data={[{ name: 'On time', value: Math.max(d.present - d.late, 0) }, { name: 'Late', value: d.late }, { name: 'On leave', value: d.on_leave }, { name: 'Absent', value: d.absent }, { name: 'Day off', value: d.day_off }, { name: 'Not punched yet', value: d.not_punched }]} />
+        {(d.late > 0 || (d.overtime ?? 0) > 0) && <div className="today-extra">
+          {d.late > 0 && <span className="te-late"><b>{d.late}</b> late</span>}
+          {(d.overtime ?? 0) > 0 && <span className="te-ot"><b>{d.overtime}</b> with overtime</span>}
+        </div>}
         {d.recent_punches && d.recent_punches.length > 0 && <>
           <div className="mini-head">Latest punches</div>
           <div className="mini-list">{d.recent_punches.map((p, i) => (

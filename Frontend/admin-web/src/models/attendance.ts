@@ -46,6 +46,10 @@ export interface AttendanceSettings {
   max_optional_holidays_per_year?: number;
   /** batch 60: PUNCH | MANUAL | BOTH */
   attendance_mode?: 'PUNCH' | 'MANUAL' | 'BOTH';
+  /** batch 63 */
+  device_import_merge?: 'MERGE' | 'KEEP_APP' | 'DEVICE_WINS';
+  kiosk_face_identify?: boolean; kiosk_match_scope?: 'BRANCH' | 'COMPANY'; kiosk_liveness_required?: boolean; kiosk_code_fallback?: boolean;
+  kiosk_identify_threshold?: number; kiosk_identify_margin?: number; kiosk_undo_seconds?: number;
 }
 
 export interface Shift {
@@ -113,7 +117,7 @@ export interface AttendanceRecord {
   status: AttendanceStatus;
   punches: Punch[];
   /** batch 59 */
-  entry_source?: 'PUNCH' | 'MANUAL' | 'BULK';
+  entry_source?: 'PUNCH' | 'MANUAL' | 'BULK' | 'DEVICE';
   manual_note?: string | null;
 }
 
@@ -202,10 +206,16 @@ export interface AttendanceRegisterData {
     name: string;
     department: string | null;
     days: Record<string, RegisterCell | undefined>;
-    totals: Partial<Record<AttendanceStatus, number>>;
+    totals: RegisterTotals;
   }[];
   holidays: { date: string; name: string; pay_type: string; is_optional: boolean }[];
+  /** batch 64: everyone listed added up (footer row) */
+  summary?: RegisterTotals & { employees?: number };
 }
+/** Per-employee totals for the range. batch 64 adds late / overtime (time as "1 h 55 min"). */
+export type RegisterTotals = Partial<Record<AttendanceStatus, number>> & {
+  late_days?: number; late_minutes?: number; late_time?: string; overtime_days?: number; overtime_minutes?: number; overtime_time?: string;
+};
 
 export interface RegisterPagination { page: number; page_size: number; total: number; total_pages: number }
 

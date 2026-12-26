@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useConfirmLeave, useLeaveGuard } from '../../components/SaveBar';
 import { useNavigate, useParams } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { PageHeader, Card, Banner, BackLink } from '../../components/Page';
@@ -28,9 +29,9 @@ import './employees.css';
 type F = Record<string, string>;
 const TEXT = ['first_name', 'middle_name', 'last_name', 'date_of_birth', 'gender', 'mobile', 'alternate_mobile', 'personal_email', 'work_email', 'address', 'pincode',
   'joining_date', 'emergency_contact_name', 'emergency_contact_number', 'emergency_contact_relation',
-  'pf_uan', 'vpf_percentage', 'esi_ip_number', 'pan_number', 'tax_regime', 'bank_account_number', 'bank_ifsc', 'bank_name', 'bank_branch', 'upi_id', 'probation_end_date', 'employment_end_date', 'old_staff_number'] as const;
+  'pf_uan', 'vpf_percentage', 'esi_ip_number', 'pan_number', 'tax_regime', 'bank_account_number', 'bank_ifsc', 'bank_name', 'bank_branch', 'upi_id', 'probation_end_date', 'employment_end_date', 'old_staff_number', 'biometric_id'] as const;
 const TAB_OF: Record<string, string> = {
-  joining_date: 'job', old_staff_number: 'job', probation_end_date: 'job', employment_type: 'job', employment_end_date: 'job', branch_id: 'job', department_id: 'job', designation_id: 'job', access_role_id: 'job', reports_to_id: 'job', work_state: 'job', create_user: 'job',
+  joining_date: 'job', old_staff_number: 'job', biometric_id: 'job', probation_end_date: 'job', employment_type: 'job', employment_end_date: 'job', branch_id: 'job', department_id: 'job', designation_id: 'job', access_role_id: 'job', reports_to_id: 'job', work_state: 'job', create_user: 'job',
   pf_uan: 'bank', vpf_percentage: 'bank', esi_ip_number: 'bank', pan_number: 'bank', tax_regime: 'bank', bank_account_number: 'bank', bank_ifsc: 'bank', bank_name: 'bank', bank_branch: 'bank', upi_id: 'bank',
   documents: 'docs',
 };
@@ -79,6 +80,11 @@ export default function EmployeeForm() {
 
   useEffect(() => { if (emp) { setF(blank(emp)); setRemote(emp.attendance_location_exempt); } }, [emp]);
   const set = (k: string) => (v: string) => setF((p) => ({ ...p, [k]: v }));
+  // queued: warn before leaving with unsaved changes (sidebar links, closing the tab, Cancel)
+  const baseForm = useMemo(() => JSON.stringify(blank(emp ?? undefined)), [emp]);
+  const dirty = (!editing || !!emp) && (JSON.stringify(f) !== baseForm || !!photo || docs.length > 0 || (!!emp && remote !== emp.attendance_location_exempt));
+  useLeaveGuard(dirty, 'You changed this employee but have not saved. If you leave now, those changes are lost.');
+  const leave = useConfirmLeave(dirty, 'You changed this employee but have not saved. If you leave now, those changes are lost.');
   const T = (k: string, label: string, x: { required?: boolean; type?: string; kind?: InputKind; maxLength?: number; multiline?: boolean; disabled?: boolean; hint?: string } = {}) =>
     <TextField label={label} value={f[k] ?? ''} onChange={set(k)} error={errs[k]} {...x} />;
   const S = (k: string, label: string, options: { value: string; label: string }[], required = false, disabled = false) =>
@@ -117,6 +123,7 @@ export default function EmployeeForm() {
     if (!editing && createUser) body.create_user = true;
     if (!can('access.manage')) delete body.access_role_id;
     // batch 51: empty on create is left out; on edit an emptied number is sent as '' to clear it
+    if (!String(body.biometric_id ?? '').trim()) { if (editing && detail.data?.biometric_id) body.biometric_id = ''; else delete body.biometric_id; } else body.biometric_id = String(body.biometric_id).trim();
     if (!String(body.old_staff_number ?? '').trim()) { if (editing && detail.data?.old_staff_number) body.old_staff_number = ''; else delete body.old_staff_number; } else body.old_staff_number = String(body.old_staff_number).trim();
     // batch 46: no end date for full / part time; clear a saved one when it is no longer wanted
     if (!FIXED_TERM.includes(String(body.employment_type)) || !body.employment_end_date) { if (editing && detail.data?.employment_end_date) body.employment_end_date = ''; else delete body.employment_end_date; }
@@ -199,6 +206,8 @@ export default function EmployeeForm() {
                   hint="HR gets a reminder before this date. Leave empty if not known yet." />}
                 <TextField label="Old staff number (optional)" value={f.old_staff_number ?? ''} onChange={set('old_staff_number')} error={errs.old_staff_number} maxLength={30}
                   placeholder="From your previous system" info="The number this person had in your old system or payroll. Search finds it, and imports can use it instead of the employee code. The employee code itself is given automatically." />
+                <TextField label="Device ID (optional)" value={f.biometric_id ?? ''} onChange={set('biometric_id')} error={errs.biometric_id} maxLength={30}
+                  placeholder="e.g. 1024" info="This person's number in your fingerprint / face attendance machine. Attendance files from the machine use it to find the right employee. Must be different for every employee." />
               </div>
               <div className="two-col">
                 {S('work_state', 'Work state', (states.data ?? []).map((s) => ({ value: String(s.id), label: s.state_name })))}
@@ -229,7 +238,7 @@ export default function EmployeeForm() {
           </div>
         </Card>
         <div className="sticky-actions">
-          <button className="btn" onClick={() => nav(-1)}>Cancel</button>
+          <button className="btn" onClick={() => void leave(() => nav(-1))}>Cancel</button>
           <button className="btn btn-primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : editing ? 'Save changes' : 'Create employee'}</button>
         </div>
       </Async>

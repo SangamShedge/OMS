@@ -193,6 +193,9 @@ function Forgot({ onBack }: { onBack: () => void }) {
   const [otp, setOtp] = useState('');
   const [pw, setPw] = useState('');
   const [pw2, setPw2] = useState('');
+  const [second, setSecond] = useState<{ required: boolean; message?: string } | null>(null);   // batch 64
+  const [appCode, setAppCode] = useState('');
+  const [useRecovery, setUseRecovery] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [errors, setErrors] = useState<Record<string, string[]>>({});
@@ -207,11 +210,20 @@ function Forgot({ onBack }: { onBack: () => void }) {
       r.ok ? setStep(2) : (setError(r.message), setErrors(r.errors));
     } else if (step === 2) {
       const r = await api.verifyOtp(email.trim(), otp.trim());
-      r.ok ? setStep(3) : (setError(r.message), setErrors(r.errors));
+      if (r.ok) {
+        const ss = (r.data as { second_step?: { required: boolean; message?: string } } | null)?.second_step;
+        setSecond(ss?.required ? ss : null); setAppCode(''); setUseRecovery(false); setStep(3);
+      } else { setError(r.message); setErrors(r.errors); }
     } else if (step === 3) {
       if (pw !== pw2) { setErrors({ confirm_password: ['Passwords do not match.'] }); setBusy(false); return; }
-      const r = await api.forgotPassword(email.trim(), pw, pw2);
-      r.ok ? setStep(4) : (setError(r.message), setErrors(r.errors));
+      if (second?.required && (useRecovery ? appCode.trim().length < 4 : appCode.length !== 6)) {
+        setErrors(useRecovery ? { recovery_code: ['Enter a recovery code.'] } : { totp_code: ['Enter the 6-digit security code.'] }); setBusy(false); return;
+      }
+      const r = await api.forgotPassword(email.trim(), pw, pw2, second?.required ? (useRecovery ? { recovery_code: appCode.trim() } : { totp_code: appCode }) : undefined);
+      if (r.ok) setStep(4);
+      else if (r.data?.second_step?.required && !second) { setSecond(r.data.second_step); setError(r.message); }
+      else if (r.data?.remaining_attempts === 0) { setStep(1); setOtp(''); setAppCode(''); setSecond(null); setError(r.message); }
+      else { setError(r.message); setErrors(r.errors); setAppCode(''); }
     }
     setBusy(false);
   };
@@ -243,6 +255,20 @@ function Forgot({ onBack }: { onBack: () => void }) {
             )}
             {step === 3 && (
               <>
+                {second?.required && (
+                  <div className="second-step">
+                    <div className="ok-line"><CircleCheck size={14} />Email code verified</div>
+                    <div className="cell-main">{useRecovery ? 'Recovery Code' : 'Security Code'}</div>
+                    <div className="cell-sub" style={{ marginBottom: 10 }}>{useRecovery ? 'Enter one of your saved recovery codes. Each works once.' : 'Your account has an extra security step. Enter the 6-digit code from your authenticator app.'}</div>
+                    {useRecovery
+                      ? <input className="input mono" placeholder="xxxx-xxxx" value={appCode} onChange={(e) => setAppCode(e.target.value.trim())} />
+                      : <OtpInput value={appCode} onChange={setAppCode} invalid={!!(errors.totp_code)} />}
+                    {(errors.totp_code?.[0] || errors.recovery_code?.[0]) && <div className="field-error" style={{ marginTop: 6 }}>{errors.totp_code?.[0] || errors.recovery_code?.[0]}</div>}
+                    <button type="button" className="btn ghost sm" style={{ marginTop: 6 }} onClick={() => { setUseRecovery((v) => !v); setAppCode(''); setErrors({}); }}>
+                      <LifeBuoy size={14} />{useRecovery ? 'Use the security code instead' : 'Use a recovery code instead'}
+                    </button>
+                  </div>
+                )}
                 <Field label="New Password" error={errors.new_password?.[0]}>
                   <input className="input" type="password" autoFocus value={pw} onChange={(e) => setPw(e.target.value)} />
                 </Field>

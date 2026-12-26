@@ -5,6 +5,7 @@ export interface Client {
   id: number; client_code: string; client_name: string; company_name: string | null; mobile: string | null; email: string | null; gst_number: string | null;
   address: string | null; state: string | null; district: string | null; taluka: string | null; pincode: string | null; notes: string | null;
   documents?: Doc[]; is_active: boolean; created_at: string;
+  /** batch 64: the company itself, used for in-house projects */ is_self?: boolean;
 }
 export interface VendorPayoutBeneficiary {
   bank_transfer_configured: boolean;

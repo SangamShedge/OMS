@@ -4,8 +4,9 @@ import { saveBlob } from '../core/http';
 import { ago, fileSize, fmtDateTime, fullName } from '../core/format';
 import { useLoad } from '../core/useLoad';
 import { useToast } from '../components/toast';
-import { Badge, Card, Empty, Field, Loading, Modal, PageHead, Spinner, Stat, Switch } from '../components/ui';
+import { Badge, Card, Empty, Field, Loading, Modal, PageHead, Spinner, Stat, Switch, Pager, usePaged } from '../components/ui';
 import * as api from '../services/api';
+import { UnsavedBar, isChanged } from '../core/unsaved';
 import type { Backup } from '../services/models';
 
 const PHRASE = 'RESTORE DATABASE';
@@ -20,6 +21,7 @@ export default function Backups() {
   const [restore, setRestore] = useState(false);
   const allRows = list.data?.backups ?? [];
   const rows = kindFilter === 'ALL' ? allRows : allRows.filter((b) => String((b as unknown as Record<string, unknown>).kind || 'MANUAL') === kindFilter);
+  const pb = usePaged(rows, 20);
   const total = allRows.reduce((s, b) => s + (b.file_size || 0), 0);
 
   const create = async () => {
@@ -61,11 +63,11 @@ export default function Backups() {
         {list.loading && !list.data ? <Loading /> : list.error ? <div className="card-body"><div className="alert bad">{list.error}</div></div> : rows.length === 0 ? (
           <Empty icon={<DatabaseBackup />} title="No Backups Yet" action={<button className="btn primary" onClick={create}><Plus />Create Backup</button>} />
         ) : (
-          <div className="table-wrap">
+          <><div className="table-wrap">
             <table className="table">
               <thead><tr><th>File</th><th>Kind</th><th>Created</th><th>By</th><th className="num">Size</th><th /></tr></thead>
               <tbody>
-                {rows.map((b) => {
+                {pb.slice.map((b) => {
                   const raw = b as unknown as Record<string, unknown>;
                   const kind = String(raw.kind || 'MANUAL');
                   const dur = raw.duration_seconds != null ? `${raw.duration_seconds}s` : '';
@@ -83,6 +85,7 @@ export default function Backups() {
               </tbody>
             </table>
           </div>
+          <Pager {...pb} noun="backups" /></>
         )}
       </Card>
       <RestoreModal open={restore} onClose={() => setRestore(false)} />
@@ -98,13 +101,14 @@ function AutoBackupCard({ onRan }: { onRan: () => void }) {
   const [keepManual, setKeepManual] = useState('30');
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    if (!s.data) return;
-    const d = s.data as Record<string, unknown>;
+  const apply = (d: Record<string, unknown>) => {
     setEnabled(Boolean(d.auto_backup_enabled));
     setKeepAuto(String(d.keep_auto_backups ?? 7));
     setKeepManual(String(d.keep_manual_days ?? 30));
-  }, [s.data]);
+  };
+  useEffect(() => { if (s.data) apply(s.data as Record<string, unknown>); }, [s.data]);
+  const orig = (s.data ?? {}) as Record<string, unknown>;
+  const dirty = !!s.data && isChanged({ enabled, keepAuto, keepManual }, { enabled: Boolean(orig.auto_backup_enabled), keepAuto: String(orig.keep_auto_backups ?? 7), keepManual: String(orig.keep_manual_days ?? 30) });
 
   const d = (s.data ?? {}) as Record<string, unknown>;
   const save = async (runNow = false) => {
@@ -133,6 +137,7 @@ function AutoBackupCard({ onRan }: { onRan: () => void }) {
         </div>
       ) : null}
       <div style={{ marginTop: 10 }}><button className="btn primary sm" disabled={busy} onClick={() => void save(false)}>Save Settings</button></div>
+      <UnsavedBar dirty={dirty} busy={busy} onSave={() => void save(false)} onDiscard={() => s.data && apply(s.data as Record<string, unknown>)} />
     </Card>
   );
 }

@@ -60,7 +60,9 @@ export const twoFactorReset = (user_id: number, allow_skip: boolean) =>
   post<{ devices_forgotten?: number; skip_until?: string | null }>(EP.secTwoFactorReset, { user_id, allow_skip });
 export const sendOtp = (email: string) => post(EP.sendOtp, { email, purpose: 'FORGOT_PASSWORD' });
 export const verifyOtp = (email: string, otp: string) => post(EP.verifyOtp, { email, otp, purpose: 'FORGOT_PASSWORD' });
-export const forgotPassword = (email: string, new_password: string, confirm_password: string) => post(EP.forgotPassword, { email, new_password, confirm_password });
+/** batch 64: users with an authenticator app also send totp_code or recovery_code. */
+export const forgotPassword = (email: string, new_password: string, confirm_password: string, second?: { totp_code?: string; recovery_code?: string }) =>
+  post<{ remaining_attempts?: number; second_step?: { required: boolean; methods: string[]; message?: string } }>(EP.forgotPassword, { email, new_password, confirm_password, ...(second ?? {}) });
 export const changePassword = (old_password: string, new_password: string, confirm_password: string) => post(EP.changePassword, { old_password, new_password, confirm_password });
 export const myProfile = () => post<Profile>(EP.myProfile, {});
 export const myProfileUpdate = (f: Record<string, unknown>, file?: File | null) => postForm<User>(EP.myProfileUpdate, f, photo('profile_photo', file));
@@ -279,7 +281,7 @@ export const suLeadLink = (f: { lead_id: number; organization_id: number }) => p
 export interface SuSecurity {
   superadmin_2fa: boolean; superadmin_trust_device_days: number | string; force_admin_2fa: boolean; lockout_attempts: number | string;
   lockout_minutes: number | string; password_min_length: number | string; google_login_enabled: boolean; google_signup_enabled: boolean;
-  google_configured?: boolean; warnings?: string[]; updated_at?: string;
+  superadmin_reset_app_code?: boolean; google_configured?: boolean; warnings?: string[]; updated_at?: string;
 }
 export const suSecurity = (f: Partial<SuSecurity> = {}) => post<SuSecurity>(EP.suSecuritySettings, f);
 export const secUnlock = (user_id: number) => post(EP.secUnlock, { user_id });

@@ -56,6 +56,7 @@ export default function SecuritySettings() {
       allow_email_2fa: f.allow_email_2fa !== false,
       allow_app_2fa: f.allow_app_2fa !== false,
       ...(d.data?.google_available === false ? {} : { allow_google_login: f.allow_google_login !== false }),
+      reset_requires_app_code: f.reset_requires_app_code === true, // batch 64b, off by default
     });
     setBusy(false); toast.result(r);
     if (r.ok) d.reload();
@@ -85,6 +86,9 @@ export default function SecuritySettings() {
               info="Off: everyone who needs 2FA must use an authenticator app." />
             <Toggle label="Authenticator app" hint="People can set up Google Authenticator or a similar app on their My security & 2FA page, and get recovery codes." checked={f.allow_app_2fa !== false} onChange={set('allow_app_2fa')}
               info="Off: codes always come by email. People who already set up an app go back to email codes." />
+            {f.allow_app_2fa !== false && <Toggle label="Ask the authenticator code when someone resets a forgotten password" checked={f.reset_requires_app_code === true} onChange={set('reset_requires_app_code')}
+              hint="Only people who sign in with an authenticator app are asked. Off: email code only."
+              info="On: after the email code, these people also enter the code from their app (or a recovery code) before choosing a new password. Safer if someone else can read their email." />}
             {methodsOff && <Banner kind="error">Keep at least one way to get codes: email or authenticator app.</Banner>}
             <Toggle label="Sign in with Google" disabled={d.data?.google_available === false}
               hint={d.data?.google_available === false ? 'Not set up on the server.' : '“Continue with Google” on the sign-in page. The Google email must match the person’s login email.'}

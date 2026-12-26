@@ -1,8 +1,8 @@
 import { EP } from '../config/api';
-import { post, postBlob } from '../core/http';
+import { post, postBlob, postForm } from '../core/http';
 import { clean } from '../core/helpers';
 import type { ApiResult } from '../models/common';
-import type { Asset, AssetCategory, AssetDetail, AssetSummary, MyAsset } from '../models/assets';
+import type { Asset, AssetCategory, AssetDetail, AssetDocument, AssetSummary, MyAsset } from '../models/assets';
 
 /** assets app: one function per endpoint. */
 
@@ -29,3 +29,9 @@ export const myAssets = () => post<MyAsset[]>(EP.asMy, {});
 
 /** Excel of the asset register: the same filters as the list plus format "xlsx". */
 export const assetExcel = (f: Record<string, unknown> = {}) => postBlob(EP.asList, { ...clean(f), format: 'xlsx' }, 'asset_register.xlsx');
+
+// batch 64: asset documents
+export const docUpload = (f: { asset_id: number; title?: string; doc_type: string; expiry_date?: string; notes?: string }, file: File) =>
+  postForm<AssetDocument>(EP.asDocUpload, clean(f), [{ field: 'file', file }]);
+export const docList = (f: { asset_id?: number; expiring_within_days?: number } = {}) => post<AssetDocument[]>(EP.asDocList, clean(f));
+export const docDelete = (document_id: number) => post(EP.asDocDelete, { document_id });

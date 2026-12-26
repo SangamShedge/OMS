@@ -28,6 +28,8 @@ const AttendanceDevices = lazy(() => import('./pages/attendance/AttendanceDevice
 const Shifts = lazy(() => import('./pages/attendance/Shifts'));
 const ShiftAssignments = lazy(() => import('./pages/attendance/ShiftAssignments'));
 const AttendanceSettings = lazy(() => import('./pages/attendance/AttendanceSettings'));
+const AttendanceImport = lazy(() => import('./pages/attendance/AttendanceImport'));
+const FaceIndex = lazy(() => import('./pages/attendance/FaceIndex'));
 const LeaveApplications = lazy(() => import('./pages/leave/LeaveApplications'));
 const LeaveBalances = lazy(() => import('./pages/leave/LeaveBalances'));
 const LeaveTypes = lazy(() => import('./pages/leave/LeaveTypes'));
@@ -85,6 +87,7 @@ const ProjectChat = lazy(() => import('./pages/business/ProjectChat'));
 const Clients = lazy(() => import('./pages/business/Clients'));
 const Vendors = lazy(() => import('./pages/business/Vendors'));
 const PaymentsPage = lazy(() => import('./pages/business/PaymentsView'));
+const PaymentSettings = lazy(() => import('./pages/business/PaymentSettings'));
 const Invoices = lazy(() => import('./pages/business/Invoices'));
 const Expenses = lazy(() => import('./pages/business/Expenses'));
 const RecurringPage = lazy(() => import('./pages/business/Recurring'));
@@ -210,6 +213,8 @@ export default function App() {
           {g('/attendance/manual', <ManualAttendance />)}
           {g('/attendance/shift-swaps', <ShiftSwaps />)}
           {g('/attendance/corrections', <Corrections />)}
+          {g('/attendance/import', <AttendanceImport />)}
+          {g('/attendance/face-index', <FaceIndex />)}
           {g('/shifts', <Shifts />)}
           {g('/attendance-devices', <AttendanceDevices />)}
           {g('/shift-assignments', <ShiftAssignments />)}
@@ -261,6 +266,7 @@ export default function App() {
           {g('/clients', <Clients />)}
           {g('/vendors', <Vendors />)}
           {g('/payments', <PaymentsPage />)}
+          {g('/payments/settings', <PaymentSettings />)}
           {g('/payments/invoices', <Invoices />)}
           {g('/expenses', <Expenses />)}
           {g('/expenses/recurring', <RecurringPage />)}

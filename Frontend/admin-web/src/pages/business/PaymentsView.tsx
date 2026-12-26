@@ -23,6 +23,7 @@ import * as svc from '../../services/business';
 import { opts, pretty, today, money } from './labels';
 import { useProjectOptions } from './useLookups';
 import { CapNote } from '../../components/CapNote';
+import { LogIcon, PaymentPlanDialog, PlanIcon, ReceivePaymentDialog, ReminderLogDialog, ReminderSwitch } from './PaymentTools';
 
 const STATUS = ['PENDING', 'PARTIALLY_PAID', 'PAID', 'OVERDUE', 'CANCELLED'];
 const blank = { project: '', payment_type: 'INSTALLMENT', installment_number: '', title: '', amount: '', due_date: '', notes: '' };
@@ -32,7 +33,7 @@ const txBlank = { amount: '', payment_method: 'BANK_TRANSFER', transaction_date:
  * Money expected from clients, per project: advance and instalments, with each amount received.
  * With `projectId` it is one project's ledger; without it, all projects. Click a row to see transactions and record money received.
  */
-export function PaymentsView({ projectId }: { projectId?: number }) {
+export function PaymentsView({ projectId, totalCost }: { projectId?: number; totalCost?: string }) {
   const toast = useToast(); const confirm = useConfirm(); const { can } = useAuth();
   const manage = can('payment.manage');
   const projects = useProjectOptions();
@@ -46,6 +47,7 @@ export function PaymentsView({ projectId }: { projectId?: number }) {
   const [f, setF] = useState(blank); const [errs, setErrs] = useState<FieldErrors>({}); const [busy, setBusy] = useState(false);
   const [files, setFiles] = useState<File[]>([]); const [removed, setRemoved] = useState<number[]>([]);
   const [view, setView] = useState<number | null>(null);
+  const [dlg, setDlg] = useState<'plan' | 'receive' | 'log' | null>(null); // batch 64
   const cur = rows.find((p) => p.id === view) ?? null;
   const [tx, setTx] = useState(false); const [t, setT] = useState(txBlank); const [tErr, setTErr] = useState<FieldErrors>({});
   const set = (k: keyof typeof blank) => (v: string) => setF((p) => ({ ...p, [k]: v }));
@@ -103,6 +105,14 @@ export function PaymentsView({ projectId }: { projectId?: number }) {
       <div className="stats-row" style={{ padding: '12px 16px' }}>
         <span>Expected <b>{fmtInr(tot.due)}</b></span><span>Received <b className="text-good">{fmtInr(tot.got)}</b></span><span>Outstanding <b className={tot.left > 0 ? 'text-bad' : ''}>{fmtInr(tot.left)}</b></span>
       </div>
+      {manage && <div className="pt-bar">
+        {projectId && <>
+          <button className="btn btn-primary btn-sm" onClick={() => setDlg('receive')} disabled={tot.left <= 0} title={tot.left <= 0 ? 'Nothing is due on this project.' : undefined}><ReceiptIndianRupee size={15} /> Receive payment</button>
+          <button className="btn btn-sm" onClick={() => setDlg('plan')}><PlanIcon size={15} /> Set payment plan</button>
+          <ReminderSwitch projectId={projectId} />
+        </>}
+        <button className="btn btn-sm btn-ghost" style={{ marginLeft: 'auto' }} onClick={() => setDlg('log')}><LogIcon size={15} /> Reminder log</button>
+      </div>}
       <FilterBar>
         <SearchBox onSearch={setSearch} placeholder="Search title or project" />
         {!projectId && <FilterSelect value={proj} onChange={setProj} placeholder="All projects" options={projects} />}
@@ -112,7 +122,7 @@ export function PaymentsView({ projectId }: { projectId?: number }) {
       </FilterBar>
       <Async loading={list.loading} error={list.error} hasData={!!list.data} onRetry={list.retry}><CapNote raw={list.raw} what="payments" />
         <DataTable rows={rows} rowKey={(p) => p.id} onRowClick={(p) => setView(p.id)}
-          emptyTitle="No payments yet" emptyHint={manage ? 'Add the advance first, then instalments.' : undefined} emptyAction={manage ? { label: 'Add payment', onClick: () => open('new') } : undefined}
+          emptyTitle="No payments yet" emptyHint={manage ? (projectId ? 'Set a payment plan to add the advance and every instalment at once.' : 'Add the advance first, then instalments.') : undefined} emptyAction={manage ? (projectId ? { label: 'Set payment plan', onClick: () => setDlg('plan') } : { label: 'Add payment', onClick: () => open('new') }) : undefined}
           columns={[
             { header: 'Payment', render: (p) => <div><b>{p.title || (p.payment_type === 'ADVANCE' ? 'Advance' : `Instalment ${p.installment_number}`)}</b>{!projectId && <div className="small muted">{p.project_name}</div>}</div> },
             { header: 'Due', render: (p) => fmtDate(p.due_date), hideOnMobile: true },
@@ -127,6 +137,10 @@ export function PaymentsView({ projectId }: { projectId?: number }) {
             { label: 'Cancel payment', icon: <Ban size={16} />, danger: true, hidden: (p) => !manage || p.status === 'CANCELLED' || num(p.paid_amount) > 0, onClick: cancel },
           ]} />
       </Async>
+
+      {projectId && <PaymentPlanDialog projectId={projectId} totalCost={totalCost} open={dlg === 'plan'} onClose={() => setDlg(null)} onSaved={list.reload} />}
+      {projectId && <ReceivePaymentDialog projectId={projectId} outstanding={tot.left} open={dlg === 'receive'} onClose={() => setDlg(null)} onSaved={list.reload} />}
+      <ReminderLogDialog projectId={projectId} open={dlg === 'log'} onClose={() => setDlg(null)} />
 
       <Modal open={edit !== null} title={edit === 'new' ? 'Add payment' : 'Edit payment'} onClose={() => setEdit(null)} width={640}
         footer={<><button className="btn" onClick={() => setEdit(null)}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</button></>}>

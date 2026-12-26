@@ -7,9 +7,10 @@ import {
 import { ago, fmtDateTime, fmtNum } from '../core/format';
 import { useLoad } from '../core/useLoad';
 import { useToast } from '../components/toast';
-import { Badge, Card, Confirm, Empty, Field, Loading, Modal, PageHead, Pager, Spinner, Stat, Switch, Tabs, usePaged } from '../components/ui';
+import { Badge, Card, Confirm, Empty, Field, Loading, Modal, PageHead, Pager, Spinner, Stat, Switch, Tabs, usePaged, Pagination as PageBar } from '../components/ui';
 import type { Tone } from '../components/ui';
 import * as api from '../services/api';
+import { UnsavedBar } from '../core/unsaved';
 import type { Organization, StPolicy, StPreview } from '../services/models';
 
 type Tab = 'usage' | 'policies' | 'orphans' | 'log';
@@ -198,6 +199,7 @@ function Policies({ onClean }: { onClean: (c: string) => void }) {
           );
         })}
       </div>
+    <UnsavedBar dirty={changed.length > 0} busy={busy} onSave={() => void save()} onDiscard={() => { if (p.data) { const d: Record<string, Draft> = {}; p.data.forEach((x) => { d[x.category] = { enabled: x.enabled, value: val(x) }; }); setDraft(d); setErrors({}); } }} saveLabel={`Save ${changed.length} Change${changed.length === 1 ? '' : 's'}`} />
     </Card>
   );
 }
@@ -347,9 +349,9 @@ function Log({ orgs }: { orgs: Organization[] }) {
   const [status, setStatus] = useState('');
   const [org, setOrg] = useState('');
   const [page, setPage] = useState(1);
-  const size = 25;
+  const [size, setSize] = useState(25);
   const logs = useLoad(() => api.stLogs({ page, page_size: size, ...(runType ? { run_type: runType } : {}), ...(category ? { category } : {}), ...(status ? { status } : {}), ...(org ? { organization_id: Number(org) } : {}) }),
-    [runType, category, status, org, page]);
+    [runType, category, status, org, page, size]);
   useEffect(() => { setPage(1); }, [runType, category, status, org]);
   const running = (logs.data ?? []).some((l) => l.status === 'RUNNING');
   useEffect(() => {
@@ -401,23 +403,10 @@ function Log({ orgs }: { orgs: Organization[] }) {
               ))}</tbody>
             </table>
           </div>
-          <ServerPager page={page} setPage={setPage} count={rows.length} size={size} />
+          <PageBar page={page} hasNext={rows.length >= size} size={size} onPage={setPage} onSize={(n) => { setSize(n); setPage(1); }} sizes={[25, 50, 100]} />
         </>
       )}
     </Card>
   );
 }
 
-/** Previous / Next for server paging when the total is not needed. */
-function ServerPager({ page, setPage, count, size }: { page: number; setPage: (n: number) => void; count: number; size: number }) {
-  if (page === 1 && count < size) return null;
-  return (
-    <div className="pager">
-      <span>Page {page}</span>
-      <div className="btns">
-        <button className="btn sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
-        <button className="btn sm" disabled={count < size} onClick={() => setPage(page + 1)}>Next</button>
-      </div>
-    </div>
-  );
-}

@@ -79,3 +79,14 @@ All paths live in `src/config/api.ts`; one function per endpoint in `src/service
 
 - Number fields (all): no mouse-wheel or arrow-key changes, no minus sign or "e", no spinner arrows (`installNumberGuards` in `src/core/validate.ts`).
 - Forms check values in the browser with the same rules as the backend before sending: email, web links, mobile, phone, PIN code, PAN, GSTIN, app versions, plan codes, number ranges, date order and matching passwords (`rules` / `checkAll` in `src/core/validate.ts`).
+
+## Batch 64 and queued items
+
+- Forgot password: when the account has an authenticator app, step 3 asks for the app code (or a recovery code) with the new password (`totp_code` / `recovery_code`); 5 wrong codes start again from the email step.
+- Pagination (`Pagination` / `Pager` in `src/components/ui.tsx`): First / Previous / page numbers with gaps / Next / Last, "Go to page", rows per page, "Showing a–b of N". Used on every paged list.
+- Unsaved changes (`src/core/unsaved.tsx`): settings forms show a bottom bar (Discard / Save) when changed; leaving the page asks first; closing the tab shows the browser warning.
+
+## Batch 64b
+
+- Sign-In Security: new switch "Ask the security code on forgot password (super admins)" (`superadmin_reset_app_code`, off by default).
+- Forgot password follows `second_step.required` from verify-otp, so with the switch off it is email code + new password only.

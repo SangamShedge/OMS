@@ -63,7 +63,7 @@ export default function ProjectDetail() {
             </div>}
             {tab === 'team' && <TeamPanel projectId={p.id} onChanged={q.reload} />}
             {tab === 'tasks' && <TasksPanel projectId={p.id} />}
-            {tab === 'payments' && <PaymentsView projectId={p.id} />}
+            {tab === 'payments' && <PaymentsView projectId={p.id} totalCost={p.total_cost} />}
           </div>
         </div>}
       </Async>

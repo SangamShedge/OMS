@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useConfirmLeave, useLeaveGuard } from '../../components/SaveBar';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Plus, X } from 'lucide-react';
 import { PageHeader, Card, Banner, BackLink } from '../../components/Page';
@@ -63,6 +64,15 @@ export default function ApplicantForm() {
   }, [existing.data]);
   const set = (k: string) => (v: string) => setF((x) => ({ ...x, [k]: v }));
   const initial = useMemo(() => blank(existing.data), [existing.data]);
+  // queued: warn before leaving with unsaved changes. District / taluka are filled in by the location picker, so they don't count alone.
+  const dirty = (!editing || !!existing.data) && (
+    TEXT.some((k) => k !== 'district' && k !== 'taluka' && (f[k] ?? '') !== (initial[k] ?? ''))
+    || ['designation_id', 'department_id', 'branch_id', 'referred_by_id', 'assigned_to_id'].some((k) => (f[k] ?? '') !== (initial[k] ?? ''))
+    || !!resume || docs.length > 0 || removeDocs.length > 0
+    || JSON.stringify(edu) !== JSON.stringify(existing.data?.applicant.education ?? [])
+    || JSON.stringify(exp) !== JSON.stringify(existing.data?.applicant.experience ?? []));
+  useLeaveGuard(dirty, 'You changed this applicant but have not saved. If you leave now, those changes are lost.');
+  const leave = useConfirmLeave(dirty, 'You changed this applicant but have not saved. If you leave now, those changes are lost.');
 
   function validate(): FieldErrors {
     return compact({
@@ -181,7 +191,7 @@ export default function ApplicantForm() {
               </div>
             </div>
           </Card>
-          <div className="row-actions"><button className="btn" onClick={() => nav(-1)}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : editing ? 'Save changes' : 'Add applicant'}</button></div>
+          <div className="row-actions"><button className="btn" onClick={() => void leave(() => nav(-1))}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : editing ? 'Save changes' : 'Add applicant'}</button></div>
         </div>
       </Async>
     </div>

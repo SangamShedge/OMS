@@ -16,6 +16,8 @@ import { fmtDate } from '../../core/format';
 import * as oc from '../../services/orgchart';
 import type { OrgCard, OrgNode, Today } from '../../services/orgchart';
 import { empBulkTransfer } from '../../services/batch53';
+import { useRefs } from '../../components/useRefs';
+import { FilterSelect } from '../../components/FilterBar';
 import './orgchart.css';
 
 const TODAY: Record<string, { label: string; cls: string }> = {
@@ -27,11 +29,17 @@ const todayOf = (t: Today) => (t ? TODAY[t] ?? { label: t.replace(/_/g, ' ').toL
 
 /** Batch 62: People › Team structure. Tree of who reports to whom, with today's status, "No manager set" and "Reporting loops". */
 export default function OrgChart() {
-  const q = useApi(() => oc.orgChart(2), []);
+  const refs = useRefs();
+  const [branchId, setBranchId] = useState('');
+  const [deptId, setDeptId] = useState('');
+  const [search, setSearch] = useState('');
+  const [term, setTerm] = useState('');
+  useEffect(() => { const t = window.setTimeout(() => setTerm(search.trim()), 400); return () => window.clearTimeout(t); }, [search]);
+  const filter = useMemo(() => ({ branch_id: branchId, department_id: deptId, search: term }), [branchId, deptId, term]);
+  const q = useApi(() => oc.orgChart(2, filter), [filter]);
   const [extra, setExtra] = useState<Record<number, OrgNode[]>>({});
   const [open, setOpen] = useState<Set<number>>(new Set());
   const [card, setCard] = useState<number | null>(null);
-  const [search, setSearch] = useState('');
   const [focusId, setFocusId] = useState<number | null>(null);
   const data = q.data;
 
@@ -41,6 +49,9 @@ export default function OrgChart() {
     const ids = new Set<number>();
     data.roots.forEach((r) => { ids.add(r.id); });
     if (data.me) ids.add(data.me);
+    // filtered views and small companies come fully opened: open every node that brought its team
+    const walk = (n: OrgNode) => { if (n.children?.length) { ids.add(n.id); n.children.forEach(walk); } };
+    if (data.filtered || data.total <= 300) data.roots.forEach(walk);
     setOpen(ids); setExtra({});
   }, [data]);
 
@@ -50,7 +61,7 @@ export default function OrgChart() {
     if (next.has(n.id)) { next.delete(n.id); setOpen(next); return; }
     next.add(n.id); setOpen(next);
     if (n.direct_count > (kidsOf(n).length) && !extra[n.id]) {
-      const r = await oc.orgChartChildren(n.id, 1);
+      const r = await oc.orgChartChildren(n.id, 1, filter);
       if (r.ok && r.data) setExtra((x) => ({ ...x, [n.id]: r.data!.children }));
     }
   }
@@ -58,7 +69,7 @@ export default function OrgChart() {
   async function ensureKids(n: OrgNode, loaded: Record<number, OrgNode[]>): Promise<OrgNode[]> {
     const have = loaded[n.id] ?? n.children ?? [];
     if (have.length >= n.direct_count) return have;
-    const r = await oc.orgChartChildren(n.id, 1);
+    const r = await oc.orgChartChildren(n.id, 1, filter);
     const kids = r.ok && r.data ? r.data.children : have;
     loaded[n.id] = kids;
     return kids;
@@ -85,22 +96,17 @@ export default function OrgChart() {
       const node = find(level, pid); if (!node) break;
       next.add(node.id); level = await ensureKids(node, loaded);
     }
-    setExtra(loaded); setOpen(next); setCard(null); setSearch('');
+    setExtra(loaded); setOpen(next); setCard(null);
     setFocusId(id);
   }
 
-  // search: only the people already loaded; matching paths stay open
-  const s = search.trim().toLowerCase();
-  const match = useCallback((n: OrgNode) => `${n.name} ${n.employee_code} ${n.designation ?? ''} ${n.department ?? ''}`.toLowerCase().includes(s), [s]);
-  const visible = useMemo(() => {
-    if (!s || !data) return null;
-    const keep = new Set<number>();
-    const walk = (n: OrgNode): boolean => { let any = match(n); kidsOf(n).forEach((c) => { if (walk(c)) any = true; }); if (any) keep.add(n.id); return any; };
-    data.roots.forEach(walk);
-    return keep;
-  }, [s, data, match, kidsOf]);
+  // batch 63d: the server filters (branch, department, search); people outside the filter are only context -> dimmed
+  const filtered = !!data?.filtered;
+  const inFilter = useCallback((n: OrgNode) => n.in_filter !== false, []);
+  const clearFilters = () => { setBranchId(''); setDeptId(''); setSearch(''); setTerm(''); };
 
-  const subtitle = data ? (data.scope === 'all' ? `${data.total} ${data.total === 1 ? 'person' : 'people'} in the company` : data.scope === 'team' ? 'You and the people who report to you' : 'You and the people above you') : undefined;
+  const SCOPE: Record<string, string> = { BRANCH: 'Your branch', DEPARTMENT: 'Your department', LINE_AND_PEERS: 'Your line and peers', MY_LINE: 'Your reporting line', team: 'You and the people who report to you', self: 'You and the people above you' };
+  const subtitle = data ? (filtered ? 'Showing the people that match, with their managers' : data.scope === 'all' || data.scope === 'COMPANY' ? `${data.total} ${data.total === 1 ? 'person' : 'people'} in the company` : SCOPE[data.scope] ?? '') : undefined;
 
   return (
     <div className="page orgchart-page">
@@ -125,16 +131,20 @@ export default function OrgChart() {
           )}
           <Card flush>
             <div className="oc-toolbar">
-              <div className="oc-search"><Search size={15} aria-hidden="true" /><input aria-label="Find a person" placeholder="Find a person in the chart" value={search} onChange={(e) => setSearch(e.target.value)} />{search && <button type="button" aria-label="Clear" onClick={() => setSearch('')}><X size={14} /></button>}</div>
-              <span className="small muted">Click a person for details. Drag to move, Ctrl + scroll to zoom.</span>
+              <div className="oc-search"><Search size={15} aria-hidden="true" /><input aria-label="Find a person" placeholder="Name, employee code or designation" value={search} onChange={(e) => setSearch(e.target.value)} />{search && <button type="button" aria-label="Clear" onClick={() => { setSearch(''); setTerm(''); }}><X size={14} /></button>}</div>
+              <FilterSelect value={branchId} onChange={setBranchId} options={refs.branches} placeholder="All branches" />
+              <FilterSelect value={deptId} onChange={setDeptId} options={refs.departments} placeholder="All departments" />
+              {filtered
+                ? <span className="oc-found"><b>{data.matched ?? 0}</b> found · faded cards are their managers <button type="button" className="link-btn" onClick={clearFilters}>Clear</button></span>
+                : <span className="small muted">Click a person for details. Drag to move, Ctrl + scroll to zoom.</span>}
             </div>
-            {data.roots.length === 0 && <p className="muted" style={{ padding: 16 }}>No reporting lines yet. Set each employee's manager (Reports to) on their profile.</p>}
+            {data.roots.length === 0 && <p className="muted" style={{ padding: 16 }}>{filtered ? 'Nobody matches. Try another name or clear the filters.' : "No reporting lines yet. Set each employee's manager (Reports to) on their profile."}</p>}
             {data.roots.length > 0 && (
-              <ZoomCanvas focusId={focusId} onFocused={() => setFocusId(null)} onExpand={() => void expandLevel()} onCollapse={collapseAll}>
+              <ZoomCanvas key={`${branchId}|${deptId}|${term}`} focusId={focusId} onFocused={() => setFocusId(null)} onExpand={() => void expandLevel()} onCollapse={collapseAll}>
                 <ul className="oc-tree" role="tree" aria-label="Team structure">
                   {data.roots.map((r) => (
                     <Branch key={r.id} n={r} open={open} kidsOf={kidsOf} onToggle={toggle} onPick={setCard} me={data.me}
-                      visible={visible} highlight={s ? match : null} />
+                      visible={null} highlight={filtered ? inFilter : null} />
                   ))}
                 </ul>
               </ZoomCanvas>

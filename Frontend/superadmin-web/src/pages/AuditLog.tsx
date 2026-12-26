@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { ago, fmtDateTime, fullName, titleCase } from '../core/format';
 import type { Pagination } from '../core/types';
 import { useLoad } from '../core/useLoad';
-import { Avatar, Badge, Card, Empty, Loading, PageHead } from '../components/ui';
+import { Avatar, Badge, Card, Empty, Loading, PageHead, Pagination as PageBar } from '../components/ui';
 import type { Tone } from '../components/ui';
 import * as api from '../services/api';
 import type { AuditRow } from '../services/models';
@@ -34,6 +34,7 @@ export default function AuditLog() {
   const [f, setF] = useState(BLANK);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  const [size, setSize] = useState(50);
   const [rows, setRows] = useState<AuditRow[] | null>(null);
   const [pg, setPg] = useState<Pagination | null>(null);
   const [error, setError] = useState('');
@@ -42,7 +43,7 @@ export default function AuditLog() {
   useEffect(() => { setPage(1); }, [f]);
   useEffect(() => {
     let live = true;
-    const body: Record<string, unknown> = { page, page_size: 50 };
+    const body: Record<string, unknown> = { page, page_size: size };
     (Object.keys(f) as (keyof typeof BLANK)[]).forEach((k) => { if (f[k]) body[k] = f[k]; });
     setRows(null);
     api.auditList(body).then((r) => {
@@ -50,7 +51,7 @@ export default function AuditLog() {
       if (r.ok) { setRows(r.data ?? []); setPg((r.raw.pagination as Pagination) ?? null); setError(''); } else { setError(r.message); setRows([]); }
     });
     return () => { live = false; };
-  }, [f, page]);
+  }, [f, page, size]);
 
   const set = (k: keyof typeof BLANK, v: string) => setF((s) => ({ ...s, [k]: v }));
   const filtered = (Object.keys(BLANK) as (keyof typeof BLANK)[]).some((k) => f[k]);
@@ -123,15 +124,7 @@ export default function AuditLog() {
                 </tbody>
               </table>
             </div>
-            {pg && (
-              <div className="pager">
-                <span>Page {pg.page} of {Math.max(1, pg.total_pages)} · {pg.total} entries</span>
-                <div className="btns">
-                  <button className="btn sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
-                  <button className="btn sm" disabled={page >= pg.total_pages} onClick={() => setPage(page + 1)}>Next</button>
-                </div>
-              </div>
-            )}
+            {pg && <PageBar page={page} pages={pg.total_pages} total={pg.total} size={size} onPage={setPage} onSize={(n) => { setSize(n); setPage(1); }} sizes={[50, 100]} noun="entries" />}
           </>
         )}
       </Card>

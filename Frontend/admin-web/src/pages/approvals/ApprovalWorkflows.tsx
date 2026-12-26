@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Async } from '../../components/EmptyState';
-import { Toggle } from '../../components/Field';
+import { SelectField, Toggle } from '../../components/Field';
 import { Guide } from '../../components/Guide';
 import { InfoTip } from '../../components/InfoTip';
 import { Banner, Card, PageHeader } from '../../components/Page';
@@ -10,7 +10,7 @@ import { DEFAULT_ROLE_PERMISSIONS, permLabel } from '../../config/permissions';
 import { fmtDateTime } from '../../core/format';
 import { explain } from '../../core/helpers';
 import { useApi } from '../../core/useApi';
-import type { Workflow } from '../../models/approvals';
+import type { OrgChartView, Workflow } from '../../models/approvals';
 import { accessRoleList } from '../../services/accounts';
 import * as svc from '../../services/approvals';
 import { HowApprovalsWork } from './HowApprovalsWork';
@@ -105,13 +105,23 @@ export default function ApprovalWorkflows() {
   </div>;
 }
 
+const ORG_VIEW: { value: OrgChartView; label: string }[] = [
+  { value: 'COMPANY', label: 'Whole company' }, { value: 'BRANCH', label: 'Their branch' }, { value: 'DEPARTMENT', label: 'Their department' },
+  { value: 'LINE_AND_PEERS', label: 'Their line and peers' }, { value: 'MY_LINE', label: 'Only their reporting line' },
+];
+const ORG_VIEW_HINT: Record<OrgChartView, string> = {
+  COMPANY: 'Everyone sees the whole company.', BRANCH: 'People in their own branch, plus their line.',
+  DEPARTMENT: 'People in their own department, plus their line.', LINE_AND_PEERS: 'Their line plus colleagues with the same manager.',
+  MY_LINE: 'Only their managers above and the people below them.',
+};
+
 /** Batch 32: reporting managers approve their own team's first step without an access role. */
 function ManagerSettingsCard() {
   const toast = useToast();
   const q = useApi(() => svc.managerSettings(), []);
   const [busy, setBusy] = useState(false);
   const st = q.data;
-  async function save(f: { enabled?: boolean; reach?: 'DIRECT' | 'ALL_LEVELS' }) {
+  async function save(f: { enabled?: boolean; reach?: 'DIRECT' | 'ALL_LEVELS'; org_chart_employee_view?: OrgChartView }) {
     setBusy(true);
     const r = await svc.managerSettings(f);
     setBusy(false);
@@ -134,6 +144,15 @@ function ManagerSettingsCard() {
           <b>{t}</b><span>{h}</span>
         </button>)}
     </div>}
+    {st?.org_chart_employee_view && (
+      <div className="rm-orgview">
+        <SelectField label="Employees can see in Team structure" allowEmpty={false} value={st.org_chart_employee_view} disabled={busy}
+          onChange={(v) => v !== st.org_chart_employee_view && void save({ org_chart_employee_view: v as OrgChartView })}
+          options={(st.org_chart_employee_view_choices?.length ? st.org_chart_employee_view_choices : ORG_VIEW).map((o) => ({ value: o.value, label: o.label }))}
+          hint={ORG_VIEW_HINT[st.org_chart_employee_view]}
+          info="For employees without “view all employees” access. Everyone always sees their own line up to the top and everyone below them. Admins and the owner always see the whole company. Other people's phone numbers and emails are hidden. Saved as soon as you choose." />
+      </div>
+    )}
     {st?.updated_at && <div className="small muted" style={{ marginTop: 8 }}>Last changed {fmtDateTime(st.updated_at)}</div>}
   </Card>;
 }

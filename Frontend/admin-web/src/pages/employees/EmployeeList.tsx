@@ -134,7 +134,7 @@ function EmployeeListFull() {
             columns={[
               { header: 'Employee', render: (e) => (
                 <div className="emp-cell"><Avatar name={e.full_name} src={e.profile_photo} size={36} />
-                  <div><b>{e.full_name}</b><div className="small muted">{e.employee_code}</div></div></div>) },
+                  <div><b>{e.full_name}</b><div className="small muted">{e.employee_code}{e.biometric_id ? ` · Device ${e.biometric_id}` : ''}</div></div></div>) },
               ...(rows.some((e) => e.old_staff_number) ? [{ header: 'Old staff no.', render: (e: Employee) => e.old_staff_number || '—', hideOnMobile: true }] : []),
               { header: 'Branch', render: (e) => e.branch?.name ?? '—', hideOnMobile: true },
               { header: 'Department', render: (e) => e.department_ref?.name ?? e.department ?? '—', hideOnMobile: true },

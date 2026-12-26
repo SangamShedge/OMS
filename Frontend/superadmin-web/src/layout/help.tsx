@@ -60,6 +60,7 @@ export const HELP: Record<string, PageHelp> = {
   '/security': { title: 'Platform Security', points: [
     'Sign-in rules for super admins and every company: 2-step sign-in, lockout after wrong passwords, password length.',
     'Trusted devices skip the code for the number of days set here.',
+    'Forgot password always starts with an email code. The security code is asked as well only when the forgot-password switch is on and the super admin signs in with an authenticator app.',
     'Google sign-in only works when the backend has the Google client IDs configured.',
   ] },
   '/audit': { title: 'Audit Log', points: [

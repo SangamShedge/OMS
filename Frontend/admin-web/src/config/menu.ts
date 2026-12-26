@@ -4,7 +4,7 @@ import {
   UserCircle, KeyRound, Palette, Shapes, CalendarCheck, FileClock, Clock, CalendarRange, Settings2,
   Palmtree, CalendarDays, Wallet, ScrollText, CalendarOff, PartyPopper,
   IndianRupee, Play, Banknote, UserCog, Layers, Calculator, SlidersHorizontal, CreditCard, HardDrive,
-  UserPlus, Contact, Hourglass, Gift, Sparkles, LogOut, ClipboardCheck, Workflow, History, Landmark, DoorClosed, Briefcase, ListChecks, UsersRound, MessagesSquare, Building, Truck, Receipt, Repeat, HandCoins, FileText, Megaphone, Bell, LifeBuoy, Inbox, Tags, Laptop, Boxes, DoorOpen, UserCheck, UserMinus, FileSpreadsheet, Percent, PiggyBank, ListPlus, ShieldEllipsis, Target, Smile, ClipboardList, Heart, CalendarClock, FileWarning, UserPen,
+  UserPlus, Contact, Hourglass, Gift, Sparkles, LogOut, ClipboardCheck, Workflow, History, Landmark, DoorClosed, Briefcase, ListChecks, UsersRound, MessagesSquare, Building, Truck, Receipt, Repeat, HandCoins, FileText, Megaphone, Bell, LifeBuoy, Inbox, Tags, Laptop, Boxes, DoorOpen, UserCheck, UserMinus, FileSpreadsheet, Percent, PiggyBank, ListPlus, ShieldEllipsis, Target, Smile, ClipboardList, Heart, CalendarClock, FileWarning, UserPen, FileUp, ScanFace,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -135,6 +135,7 @@ export const MENU: MenuGroup[] = [
     items: [
       { label: 'Daily attendance', path: '/attendance', icon: CalendarCheck, anyOf: ['attendance.view_all', 'attendance.view_team'] },
       { label: 'Mark attendance', path: '/attendance/manual', icon: CalendarCheck, anyOf: ['attendance.correct'] },
+      { label: 'Import from device', path: '/attendance/import', icon: FileUp, anyOf: ['attendance.correct'] },
       { label: 'Corrections', path: '/attendance/corrections', icon: FileClock, scope: ['attendance.view_all', 'attendance.view_team'], anyOf: ['attendance.view_all', 'attendance.view_team', 'attendance.approve_correction'] },
       { label: 'Shift swaps', path: '/attendance/shift-swaps', icon: Repeat, anyOf: ['attendance.view_self', 'attendance.view_team', 'attendance.view_all'] },
       { label: 'Shift assignments', path: '/shift-assignments', icon: CalendarRange, anyOf: ['settings.manage'] },
@@ -142,6 +143,7 @@ export const MENU: MenuGroup[] = [
       { divider: 'Settings', label: 'Shifts', path: '/shifts', icon: Clock, anyOf: ['settings.manage'] },
       { divider: 'Settings', label: 'Attendance settings', path: '/attendance-settings', icon: Settings2, anyOf: ['settings.manage'] },
       { divider: 'Settings', label: 'Attendance devices', path: '/attendance-devices', icon: TabletSmartphone, anyOf: ['attendance.device_manage'] },
+      { divider: 'Settings', label: 'Face index', path: '/attendance/face-index', icon: ScanFace, anyOf: ['settings.manage', 'attendance.correct'] },
     ],
   },
   {
@@ -219,6 +221,7 @@ export const MENU: MenuGroup[] = [
       { label: 'Clients', path: '/clients', icon: Building, anyOf: ['client.manage'] },
       { label: 'Project payments', path: '/payments', icon: IndianRupee, anyOf: ['payment.manage'] },
       { label: 'Invoices and reminders', path: '/payments/invoices', icon: FileText, anyOf: ['payment.manage'] },
+      { divider: 'Settings', label: 'Payment settings', path: '/payments/settings', icon: Settings2, anyOf: ['payment.manage'] },
     ],
   },
 

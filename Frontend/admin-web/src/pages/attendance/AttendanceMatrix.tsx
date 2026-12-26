@@ -5,7 +5,7 @@ import { Async, EmptyState } from '../../components/EmptyState';
 import { Modal } from '../../components/Modal';
 import { Pager } from '../../components/ServerPager';
 import type { DateRange } from '../../components/DateRangeBar';
-import type { AttendanceStatus, RegisterCell, RegisterPagination } from '../../models/attendance';
+import type { AttendanceStatus, RegisterCell, RegisterPagination, RegisterTotals } from '../../models/attendance';
 
 import { useToast } from '../../components/Toast';
 import { useAuth } from '../../core/auth';
@@ -28,6 +28,20 @@ const badges = {
   PENDING_REVIEW: { code: 'PR', label: 'Pending review', tone: 'review' },
   MISSING: { code: 'M', label: 'Missing record', tone: 'missing' },
 } satisfies Record<AttendanceStatus | 'MISSING', { code: string; label: string; tone: string }>;
+
+/** batch 64: totals at the end of each row (status counts, then late and overtime for the range). */
+const TOTAL_COLS = [
+  { key: 'PRESENT', label: 'P', title: 'Present days' }, { key: 'HALF_DAY', label: 'HD', title: 'Half days' },
+  { key: 'ABSENT', label: 'A', title: 'Absent days' }, { key: 'ON_LEAVE', label: 'L', title: 'Days on leave' },
+] as const;
+function TotalCells({ t }: { t: RegisterTotals }) {
+  const time = (d?: number, txt?: string, min?: number) => (d ? <><b>{d}</b><span className="att-matrix-time">{txt || `${min ?? 0} min`}</span></> : <span className="muted">—</span>);
+  return <>
+    {TOTAL_COLS.map((c, i) => <td key={c.key} className={`att-matrix-total ${i === 0 ? 'first' : ''}`}>{t[c.key] ? <b>{t[c.key]}</b> : <span className="muted">0</span>}</td>)}
+    <td className="att-matrix-total time late">{time(t.late_days, t.late_time, t.late_minutes)}</td>
+    <td className="att-matrix-total time ot">{time(t.overtime_days, t.overtime_time, t.overtime_minutes)}</td>
+  </>;
+}
 
 const dayFormat = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const weekdayFormat = new Intl.DateTimeFormat('en-IN', { weekday: 'short', timeZone: 'UTC' });
@@ -136,6 +150,9 @@ export function AttendanceMatrix({ range, scope, employeeId }: {
                 {days.map((day) => (
                   <th key={day.key} scope="col" title={day.full}><span>{day.weekday}</span><strong>{day.date}</strong></th>
                 ))}
+                {TOTAL_COLS.map((c, i) => <th key={c.key} scope="col" className={`att-matrix-total ${i === 0 ? 'first' : ''}`} title={c.title}><span>Total</span><strong>{c.label}</strong></th>)}
+                <th scope="col" className="att-matrix-total time" title="Days late, and late time added up"><span>Days · time</span><strong>Late</strong></th>
+                <th scope="col" className="att-matrix-total time" title="Days with overtime, and overtime added up"><span>Days · time</span><strong>OT</strong></th>
               </tr>
             </thead>
             <tbody>
@@ -161,9 +178,19 @@ export function AttendanceMatrix({ range, scope, employeeId }: {
                       </td>
                     );
                   })}
+                  <TotalCells t={employee.totals} />
                 </tr>
               ))}
             </tbody>
+            {register.data?.summary && employees.length > 1 && (
+              <tfoot>
+                <tr>
+                  <th scope="row" className="att-matrix-person"><strong>{pagination && pagination.total_pages > 1 ? 'Everyone on this page' : 'Everyone'}</strong><span>{register.data.summary.employees ?? employees.length} employees</span></th>
+                  {days.map((day) => <td key={day.key} />)}
+                  <TotalCells t={register.data.summary} />
+                </tr>
+              </tfoot>
+            )}
           </table>
         </div>
       )}

@@ -22,6 +22,19 @@ import { SaveBar, useUnsaved } from '../../components/SaveBar';
 type F = Record<string, string | boolean>;
 const NUM = ['cycle_start_day', 'default_pay_day', 'absent_deduction_multiplier', 'half_day_deduction_multiplier', 'unpaid_leave_multiplier', 'overtime_rate_multiplier', 'late_deduction_multiplier', 'standard_work_hours_per_day'];
 
+const LATE_HINT: Record<string, string> = {
+  NONE: 'Late minutes are recorded in attendance; pay is not cut.',
+  PER_MINUTE: 'Late minutes are cut from the salary at the per-minute pay.',
+  COUNT_RULE: 'Example: 3 allowed → the 4th, 8th, 12th late day in a pay period is deducted.',
+};
+function freeHint(n: string, pen: string) {
+  const k = Number(n); const what = pen === 'FULL_DAY' ? 'a full day' : 'a half day';
+  if (!Number.isInteger(k) || k < 0) return 'Late days in a pay period before one is deducted.';
+  if (k === 0) return `Every late day counts as ${what}.`;
+  const nth = (x: number) => `${x}${x % 10 === 1 && x !== 11 ? 'st' : x % 10 === 2 && x !== 12 ? 'nd' : x % 10 === 3 && x !== 13 ? 'rd' : 'th'}`;
+  return `Every ${nth(k + 1)} late day in a pay period counts as ${what}.`;
+}
+
 function rulesErrors(f: F): FieldErrors {
   const e: FieldErrors = {};
   const n = (k: string) => Number(f[k]);
@@ -33,6 +46,7 @@ function rulesErrors(f: F): FieldErrors {
   if (f.off_day_extra_pay_enabled === true) ['off_day_weekly_off_multiplier', 'off_day_holiday_multiplier'].forEach((k) => {
     if (!(n(k) >= 0.5 && n(k) <= 5)) e[k] = 'Enter a number from 0.5 to 5.';
   });
+  if (f.late_penalty_mode === 'COUNT_RULE' && !(Number.isInteger(n('late_free_count')) && n('late_free_count') >= 0 && n('late_free_count') <= 31)) e.late_free_count = 'Enter 0 to 31 days.';
   if (!(n('standard_work_hours_per_day') > 0)) e.standard_work_hours_per_day = 'Enter more than 0 hours.';
   return e;
 }
@@ -91,7 +105,7 @@ function Rules({ onDirty, onModeChange }: { onDirty: (dirty: boolean) => void; o
     if (Object.keys(e).length) { toast.err('Please correct the highlighted fields.'); return; }
     setBusy(true);
     const body: Record<string, unknown> = {};
-    Object.entries(f).forEach(([k, v]) => { if (['currency', 'comp_off_enabled', 'updated_at'].includes(k)) return; body[k] = NUM.includes(k) && k.endsWith('_day') ? Number(v) : v; });
+    Object.entries(f).forEach(([k, v]) => { if (['currency', 'comp_off_enabled', 'updated_at', 'late_deduction_enabled', 'adjust_late_with_overtime'].includes(k)) return; if (k === 'late_free_count') { body[k] = Number(v); return; } body[k] = NUM.includes(k) && k.endsWith('_day') ? Number(v) : v; });
     const r = await svc.settingsSave(body);
     setBusy(false); toast.result(r);
     if (r.ok) {
@@ -161,28 +175,56 @@ function Rules({ onDirty, onModeChange }: { onDirty: (dirty: boolean) => void; o
         </Card>
         <Card>
           <h3>Late marks</h3>
-          <Toggle label="Deduct pay for late arrival" checked={f.late_deduction_enabled === true} onChange={set('late_deduction_enabled')}
-            hint="Late minutes from attendance (after the grace time) are cut from the salary."
-            info="Only days marked Present count. A late half day is already deducted as a half day, so it is not charged twice. When off, late minutes are still recorded but nothing is cut." />
-          {f.late_deduction_enabled === true && (
-            <div className="stack-sm" style={{ marginTop: 12 }}>
+          <div className="stack-sm">
+            <SelectField label="Late rule" value={s('late_penalty_mode') || 'NONE'} onChange={set('late_penalty_mode')} error={errs.late_penalty_mode}
+              options={[
+                { value: 'NONE', label: 'Record only (no deduction)' },
+                { value: 'PER_MINUTE', label: 'Deduct pay for every late minute' },
+                { value: 'COUNT_RULE', label: 'Allow some late days, then count one as a half / full day' },
+              ]}
+              hint={LATE_HINT[s('late_penalty_mode') || 'NONE']}
+              info="Late minutes come from attendance (after the grace time). Only days marked Present count: a day that is already a half day or absent is not charged twice. Attendance records never change." />
+            {s('late_penalty_mode') === 'PER_MINUTE' && (
+              <>
+                <div className="form-2">
+                  <TextField label="Late deduction rate" kind="decimal" value={s('late_deduction_multiplier')} onChange={set('late_deduction_multiplier')} error={errs.late_deduction_multiplier} required hint="× the normal per-minute pay"
+                    placeholder="e.g. 1.00" info="1.00 cuts exactly the pay of the minutes missed. 2.00 cuts double. 0 cuts nothing." />
+                </div>
+                <div className="small muted">
+                  Example: with a one-day pay of ₹1,000, an {s('standard_work_hours_per_day') || '8'}-hour day and rate {s('late_deduction_multiplier') || '1'}, being 30 minutes late costs about ₹{(((1000 / ((Number(s('standard_work_hours_per_day')) || 8) * 60)) * 30) * (Number(s('late_deduction_multiplier')) || 0)).toFixed(2)}. It never takes net pay below zero.
+                </div>
+              </>
+            )}
+            {s('late_penalty_mode') === 'COUNT_RULE' && (
+              <>
+                <div className="form-2">
+                  <TextField label="Late days allowed before a penalty" kind="digits" maxLength={2} value={s('late_free_count')} onChange={set('late_free_count')} error={errs.late_free_count} required
+                    placeholder="e.g. 3" hint={freeHint(s('late_free_count'), s('late_penalty'))}
+                    info="Counted per pay period, in date order. The count starts again each pay period: left-over late days do not carry over. 0 means every late day counts." />
+                  <SelectField label="That late day counts as" value={s('late_penalty') || 'HALF_DAY'} onChange={set('late_penalty')} error={errs.late_penalty}
+                    options={[{ value: 'HALF_DAY', label: 'Half day' }, { value: 'FULL_DAY', label: 'Full day (absent)' }]}
+                    info="The day is deducted like a half day or an absent day, using the rates in Salary calculation above." />
+                </div>
+              </>
+            )}
+            <Toggle label={s('late_penalty_mode') === 'COUNT_RULE' ? 'Overtime cancels a late day' : 'Overtime cancels late minutes'}
+              checked={f.overtime_covers_late === true} onChange={set('overtime_covers_late')}
+              hint={s('late_penalty_mode') === 'COUNT_RULE' ? 'A late day covered by enough overtime is not counted.' : 'Late minutes are reduced by overtime minutes before any deduction.'}
+              info="Works whether overtime pay is on or off. Overtime used to cancel late is not paid as overtime." />
+            {errs.overtime_covers_late && <span className="err" role="alert">{errs.overtime_covers_late}</span>}
+            {f.overtime_covers_late === true && (
               <div className="form-2">
-                <TextField label="Late deduction rate" kind="decimal" value={s('late_deduction_multiplier')} onChange={set('late_deduction_multiplier')} error={errs.late_deduction_multiplier} required hint="× the normal per-minute pay"
-                  info="1.00 cuts exactly the pay of the minutes missed. 2.00 cuts double. 0 cuts nothing." />
+                <SelectField label="Which overtime counts" value={s('late_ot_basis') || 'PERIOD'} onChange={set('late_ot_basis')} error={errs.late_ot_basis}
+                  options={[{ value: 'PERIOD', label: 'Whole pay period' }, { value: 'SAME_DAY', label: 'Same day only' }]}
+                  hint={s('late_ot_basis') === 'SAME_DAY' ? "Only that day's overtime can cancel that day's late." : 'All overtime in the pay period is pooled and used on the earliest late days first.'}
+                  info="Overtime used to cancel late is not paid as overtime." />
               </div>
-              <div className="small muted">
-                Example: with a one-day pay of ₹1,000, an {s('standard_work_hours_per_day') || '8'}-hour day and rate {s('late_deduction_multiplier') || '1'}, being 30 minutes late costs about ₹{(((1000 / ((Number(s('standard_work_hours_per_day')) || 8) * 60)) * 30) * (Number(s('late_deduction_multiplier')) || 0)).toFixed(2)}. It never takes net pay below zero.
-              </div>
-            </div>
-          )}
+            )}
+          </div>
         </Card>
         <Card>
           <h3>Attendance adjustments</h3>
           <div className="stack-sm">
-            <Toggle label="Adjust late minutes against overtime" checked={f.adjust_late_with_overtime === true}
-              onChange={set('adjust_late_with_overtime')}
-              hint="Net recorded minutes across the pay period before applying the late deduction and overtime pay switches." />
-            {errs.adjust_late_with_overtime && <span className="err" role="alert">{errs.adjust_late_with_overtime}</span>}
             <Toggle label="Offset absent days with weekly-off work" checked={f.weekly_off_work_adjustment_enabled === true}
               onChange={set('weekly_off_work_adjustment_enabled')}
               disabled={f.off_day_extra_pay_enabled === true || f.comp_off_enabled === true}

@@ -17,6 +17,8 @@ import * as svc from '../../services/assets';
 import { Link } from 'react-router-dom';
 import { ASSET_STATUS_TEXT, ASSET_TONE, COND_TEXT } from './labels';
 import { AssetFormDialog, AssignDialog, ReturnDialog } from './AssetDialogs';
+import { AssetDocuments } from './AssetDocs';
+import './asset-docs.css';
 
 const BAD = { ok: false as const, status: 0, message: 'This asset link is not valid.', data: null, errors: {}, raw: {} };
 
@@ -61,6 +63,7 @@ export default function AssetDetail() {
                 : <div className="muted">Nobody. {a.status === 'AVAILABLE' ? 'It is free to give out.' : `It is ${ASSET_STATUS_TEXT[a.status].toLowerCase()}.`}</div>}
             </InfoSection>
           </div>
+          <AssetDocuments assetId={a.id} docs={d.documents ?? []} manage={manage} onChanged={q.reload} />
           <Card flush>
             <div className="card-head"><h3>History</h3></div>
             <DataTable rows={d.assignments} rowKey={(r) => r.id} emptyTitle="Never given out" emptyHint="Each time it is given to someone, a row appears here."

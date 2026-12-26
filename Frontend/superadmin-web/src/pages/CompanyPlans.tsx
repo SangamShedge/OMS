@@ -3,7 +3,7 @@ import { Building2, CircleAlert, HardDrive, Plus, Search, Trash2 } from 'lucide-
 import { fmtDate } from '../core/format';
 import { useLoad } from '../core/useLoad';
 import { useToast } from '../components/toast';
-import { Badge, Card, Empty, Field, Loading, Modal, PageHead, Spinner, Switch } from '../components/ui';
+import { Badge, Card, Empty, Field, Loading, Modal, PageHead, Spinner, Switch, Pager, usePaged } from '../components/ui';
 import * as api from '../services/api';
 import type { PlanModule, SubCompanyDetail, SubCompanyRow, SubCompanyStorage } from '../services/models';
 
@@ -36,6 +36,7 @@ export default function CompanyPlans() {
   );
   const [openOrg, setOpenOrg] = useState<{ id: number; name: string } | null>(null);
   const rows = Array.isArray(list.data) ? list.data : [];
+  const pr = usePaged(rows, 20);
   const planRows = Array.isArray(plans.data) ? plans.data : [];
   const moduleList = Array.isArray(mods.data?.modules) ? mods.data!.modules : [];
 
@@ -64,9 +65,9 @@ export default function CompanyPlans() {
         {list.loading && !list.data ? <Loading /> : list.error ? <div className="card-body"><div className="alert bad">{list.error}</div></div> : rows.length === 0 ? (
           <Empty icon={<Building2 />} title="No Companies Match" />
         ) : (
-          <div className="table-wrap"><table className="table">
+          <><div className="table-wrap"><table className="table">
             <thead><tr><th>Company</th><th>Plan</th><th>Status</th><th>Employees</th><th>Storage</th><th>Ends / Renewal</th><th /></tr></thead>
-            <tbody>{rows.map((r: SubCompanyRow) => (
+            <tbody>{pr.slice.map((r: SubCompanyRow) => (
               <tr key={r.organization_id}>
                 <td><div className="cell-main">{r.organization_name}</div>{r.organization_code && <div className="cell-sub mono">{r.organization_code}</div>}</td>
                 <td>{r.plan?.name || <span className="muted">No plan</span>}</td>
@@ -81,6 +82,7 @@ export default function CompanyPlans() {
               </tr>
             ))}</tbody>
           </table></div>
+          <Pager {...pr} noun="companies" /></>
         )}
       </Card>
       )}

@@ -6,11 +6,13 @@ import { ago, fullName } from '../core/format';
 import { Avatar } from '../components/ui';
 import * as api from '../services/api';
 import { NAV, titleFor } from './nav';
+import { LeaveGuard, confirmLeave } from '../core/unsaved';
 
 export default function Shell() {
   const { profile, signOut } = useAuth();
   const loc = useLocation();
-  const nav = useNavigate();
+  const rawNav = useNavigate();
+  const nav = (to: string) => confirmLeave(() => rawNav(to));
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -83,7 +85,7 @@ export default function Shell() {
   };
 
   const name = fullName(profile);
-  const logout = async () => { await signOut(); nav('/login'); };
+  const logout = () => confirmLeave(async () => { await signOut(); rawNav('/login'); });
 
   return (
     <div className={`shell ${open ? 'open' : ''}`}>
@@ -240,6 +242,7 @@ export default function Shell() {
           </div>
         </header>
         <main className="content"><Outlet /></main>
+        <LeaveGuard />
       </div>
     </div>
   );

@@ -25,6 +25,10 @@ export default function ForgotPassword({ onDone }: { onDone: (message: string) =
   const [expires, setExpires] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
   const [resendAt, setResendAt] = useState(0);
+  // batch 64: people with an authenticator app also give its code (or a recovery code) with the new password
+  const [second, setSecond] = useState<accounts.SecondStep | null>(null);
+  const [useRecovery, setUseRecovery] = useState(false);
+  const [code2, setCode2] = useState('');
 
   useEffect(() => {
     if (step !== 2) return;
@@ -59,7 +63,7 @@ export default function ForgotPassword({ onDone }: { onDone: (message: string) =
     setBusy(true); setError('');
     const r = await accounts.verifyOtp(email.trim(), otp, PURPOSE);
     setBusy(false);
-    if (r.ok) { setStep(3); return; }
+    if (r.ok) { setSecond(r.data?.second_step?.required ? r.data.second_step : null); setUseRecovery(false); setCode2(''); setStep(3); return; }
     if (RESTART.test(r.message)) { restart(r.message); return; }
     const rem = r.data?.remaining_attempts;
     setError(rem != null ? `${r.message} (${rem} attempts left)` : r.message);
@@ -68,9 +72,17 @@ export default function ForgotPassword({ onDone }: { onDone: (message: string) =
   async function reset() {
     if (busy) return;
     setBusy(true); setError(''); setErrs({});
-    const r = await accounts.forgotPassword(email.trim(), pw, pw2);
+    if (second?.required && !code2.trim()) { setErrs({ code2: useRecovery ? 'Enter one of your recovery codes.' : 'Enter the 6-digit code from your authenticator app.' }); return; }
+    const extra = second?.required ? (useRecovery ? { recovery_code: code2.trim() } : { totp_code: code2.trim() }) : undefined;
+    const r = await accounts.forgotPassword(email.trim(), pw, pw2, extra);
     setBusy(false);
-    if (!r.ok) { setError(explain(r)); setErrs(fieldErrors(r)); return; }
+    if (!r.ok) {
+      if (r.data?.second_step?.required && !second) { setSecond(r.data.second_step); setError(r.data.second_step.message || 'Enter the code from your authenticator app.'); return; }
+      if (RESTART.test(r.message) || r.data?.remaining_attempts === 0) { restart(r.message); return; }
+      const fe = fieldErrors(r);
+      if (fe.totp_code || fe.recovery_code) fe.code2 = fe.totp_code || fe.recovery_code;
+      setError(explain(r)); setErrs(fe); return;
+    }
     onDone('Password updated. Please log in.');
   }
 
@@ -94,7 +106,23 @@ export default function ForgotPassword({ onDone }: { onDone: (message: string) =
         </>}
         {step === 3 && <>
           <TextField label="New password" type="password" value={pw} onChange={setPw} autoFocus error={errs.new_password} autoComplete="new-password" />
-          <TextField label="Confirm password" type="password" value={pw2} onChange={setPw2} error={errs.confirm_password} autoComplete="new-password" onEnter={reset} />
+          <TextField label="Confirm password" type="password" value={pw2} onChange={setPw2} error={errs.confirm_password} autoComplete="new-password" onEnter={second?.required ? undefined : reset} />
+          {second?.required && (
+            <div className="stack-sm forgot-second">
+              <div className="small muted">{second.message || 'Your account uses an authenticator app, so we need its code too.'}</div>
+              {useRecovery
+                ? <TextField label="Recovery code" value={code2} onChange={setCode2} error={errs.code2} placeholder="e.g. 7KQ2-M9XD" kind="no-space" onEnter={reset} hint="Each recovery code works once." />
+                : <div className="field"><label>Code from your authenticator app</label>
+                  <input className="input otp-input" inputMode="numeric" maxLength={6} value={code2} autoComplete="one-time-code"
+                    onChange={(e) => setCode2(e.target.value.replace(/\D/g, ''))} onKeyDown={(e) => { if (e.key === 'Enter') void reset(); }} />
+                  {errs.code2 && <span className="err" role="alert">{errs.code2}</span>}</div>}
+              {(second.methods ?? ['RECOVERY']).includes('RECOVERY') && (
+                <button type="button" className="link-btn" onClick={() => { setUseRecovery((v) => !v); setCode2(''); setErrs({}); }}>
+                  {useRecovery ? 'Use the authenticator app instead' : 'Use a recovery code instead'}
+                </button>
+              )}
+            </div>
+          )}
           <button className="btn btn-primary btn-block" disabled={busy} onClick={reset}>{busy ? 'Saving…' : 'Update password'}</button>
         </>}
         <div className="login-links"><Link to="/login">Back to log in</Link></div>

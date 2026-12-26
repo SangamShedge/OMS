@@ -18,6 +18,8 @@ import type { Asset, AssetStatus } from '../../models/assets';
 import * as svc from '../../services/assets';
 import * as accounts from '../../services/accounts';
 import { ASSET_STATUS_TEXT, ASSET_TONE } from './labels';
+import { ExpiringDocs } from './AssetDocs';
+import './asset-docs.css';
 import { AssetFormDialog, AssignDialog, ReturnDialog } from './AssetDialogs';
 
 /** /assets: the asset register. Tiles count by status; people with only asset.view can look but not change. */
@@ -58,6 +60,7 @@ export default function Assets() {
         {tile('Available', n('AVAILABLE'), 'AVAILABLE')}{tile('Assigned', n('ASSIGNED'), 'ASSIGNED')}{tile('In repair', n('IN_REPAIR'), 'IN_REPAIR')}
         <button type="button" className={`stat-tile ${status === 'RETIRED' ? 'active' : ''}`} onClick={() => setStatus(status === 'RETIRED' ? '' : 'RETIRED')}><span className="muted small">Retired / lost</span><b>{n('RETIRED') + n('LOST')}</b></button>
       </div>
+      <ExpiringDocs />
       <Card flush>
         <FilterBar>
           <SearchBox onSearch={setSearch} placeholder="Search code, name, serial or person" />

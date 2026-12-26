@@ -1,5 +1,6 @@
 import { CompanyStatusCard } from './CompanyStatus';
 import { useEffect, useState } from 'react';
+import { useLeaveGuard } from '../../components/SaveBar';
 import { FileBadge, Info, MapPin, Pencil, Phone, Save, X } from 'lucide-react';
 import { PageHeader, Card } from '../../components/Page';
 import { DetailHero, InfoSection } from '../../components/Detail';
@@ -53,6 +54,9 @@ export default function OrgSettings() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => { if (org && !editing) setF(toForm(org)); }, [org, editing]);
+  // queued: warn before leaving with unsaved company details
+  const dirty = editing && !!org && (!!logo || TEXT_KEYS.some((k) => (f[k] ?? '') !== (toForm(org)[k] ?? '')));
+  useLeaveGuard(dirty, 'You changed the company details but have not saved them. If you leave now, those changes are lost.');
   const set = (k: string) => (v: string) => setF((p) => ({ ...p, [k]: v }));
   const T = (k: string, label: string, x: { required?: boolean; kind?: 'name' | 'digits' | 'upper-alnum' | 'no-space' | 'phone'; maxLength?: number; multiline?: boolean; type?: string } = {}) =>
     <TextField label={label} value={f[k] ?? ''} onChange={set(k)} error={errs[k]} {...x} />;

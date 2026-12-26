@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { CircleHelp, Info, Inbox, Loader2, RotateCcw, Trash2, TriangleAlert, Upload, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, CircleHelp, Info, Inbox, Loader2, RotateCcw, Trash2, TriangleAlert, Upload, X } from 'lucide-react';
 import { helpFor } from '../layout/help';
 import { initials, mediaUrl } from '../core/format';
 
@@ -223,25 +223,79 @@ export function PhotoPick({ current, name, file, onFile, square, removed, onRemo
   );
 }
 
-/** Simple client-side pager over an array. */
-export function usePaged<T>(rows: T[], size = 20) {
+/** Client-side paging over an array, with a rows-per-page choice. */
+export function usePaged<T>(rows: T[], initialSize = 20) {
   const [page, setPage] = useState(1);
+  const [size, setSizeState] = useState(initialSize);
   const pages = Math.max(1, Math.ceil(rows.length / size));
-  useEffect(() => { if (page > pages) setPage(1); }, [page, pages]);
-  return { page, setPage, pages, slice: rows.slice((page - 1) * size, page * size), total: rows.length, size };
+  useEffect(() => { if (page > pages) setPage(pages); }, [page, pages]);
+  const setSize = (n: number) => { setSizeState(n); setPage(1); };
+  return { page, setPage, pages, slice: rows.slice((page - 1) * size, page * size), total: rows.length, size, setSize };
 }
 
-export function Pager({ page, pages, total, size, setPage }: { page: number; pages: number; total: number; size: number; setPage: (n: number) => void }) {
-  if (total <= size) return null;
+/** Page numbers with gaps: 1 … 4 5 6 … 100 */
+function pageList(page: number, pages: number): (number | '…')[] {
+  if (pages <= 7) return Array.from({ length: pages }, (_, i) => i + 1);
+  const set = new Set([1, pages, page - 1, page, page + 1]);
+  if (page <= 3) [2, 3, 4].forEach((n) => set.add(n));
+  if (page >= pages - 2) [pages - 3, pages - 2, pages - 1].forEach((n) => set.add(n));
+  const nums = [...set].filter((n) => n >= 1 && n <= pages).sort((a, b) => a - b);
+  const out: (number | '…')[] = [];
+  nums.forEach((n, i) => { if (i && n - nums[i - 1] > 1) out.push('…'); out.push(n); });
+  return out;
+}
+
+/**
+ * Full pagination bar: "Showing 41–60 of 1,234", rows per page, First / Previous / numbers / Next / Last and a
+ * "Go to page" box. When the total is unknown (server lists without a count), pass hasNext instead of pages.
+ */
+export function Pagination({ page, pages, total, size, onPage, onSize, sizes = [20, 50, 100], hasNext, noun = 'rows' }: {
+  page: number; pages?: number; total?: number; size: number; onPage: (n: number) => void; onSize?: (n: number) => void;
+  sizes?: number[]; hasNext?: boolean; noun?: string;
+}) {
+  const [jump, setJump] = useState('');
+  const known = pages != null;
+  const last = known ? Math.max(1, pages!) : undefined;
+  const canNext = known ? page < last! : !!hasNext;
+  if (known && last === 1 && (total ?? 0) <= Math.min(size, ...sizes)) return null;
+  if (!known && page === 1 && !hasNext) return null;
+  const go = (n: number) => { const t = Math.max(1, last ? Math.min(last, n) : n); if (t !== page) onPage(t); };
   const from = (page - 1) * size + 1;
-  const to = Math.min(total, page * size);
+  const to = total != null ? Math.min(total, page * size) : page * size;
+  const sizeOpts = Array.from(new Set([...sizes, size])).sort((a, b) => a - b);
   return (
     <div className="pager">
-      <span>{from}–{to} of {total}</span>
-      <div className="btns">
-        <button className="btn sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
-        <button className="btn sm" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</button>
+      <div className="pager-info">
+        <span>{total != null ? <>Showing <b>{from.toLocaleString('en-IN')}–{to.toLocaleString('en-IN')}</b> of <b>{total.toLocaleString('en-IN')}</b> {noun}</> : <>Page <b>{page}</b></>}</span>
+        {onSize && (
+          <label className="pager-size">Rows
+            <select className="select sm" value={size} onChange={(e) => onSize(Number(e.target.value))}>
+              {sizeOpts.map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </label>
+        )}
+      </div>
+      <div className="pager-nav">
+        {known && <button className="pg-btn" disabled={page <= 1} onClick={() => go(1)} aria-label="First page" title="First page"><ChevronsLeft /></button>}
+        <button className="pg-btn" disabled={page <= 1} onClick={() => go(page - 1)} aria-label="Previous page" title="Previous page"><ChevronLeft /></button>
+        {known && <span className="pg-nums">{pageList(page, last!).map((n, i) => n === '…'
+          ? <span key={`g${i}`} className="pg-gap">…</span>
+          : <button key={n} className={`pg-btn num ${n === page ? 'on' : ''}`} onClick={() => go(n)} aria-current={n === page ? 'page' : undefined}>{n}</button>)}</span>}
+        {known && <span className="pg-compact">Page {page} of {last}</span>}
+        <button className="pg-btn" disabled={!canNext} onClick={() => go(page + 1)} aria-label="Next page" title="Next page"><ChevronRight /></button>
+        {known && <button className="pg-btn" disabled={page >= last!} onClick={() => go(last!)} aria-label="Last page" title="Last page"><ChevronsRight /></button>}
+        {known && last! > 7 && (
+          <form className="pg-jump" onSubmit={(e) => { e.preventDefault(); const n = Number(jump); if (n) go(n); setJump(''); }}>
+            <input className="input sm" type="number" min={1} max={last} placeholder="Page" value={jump} onChange={(e) => setJump(e.target.value)} aria-label="Go to page" />
+            <button className="btn sm" disabled={!jump}>Go</button>
+          </form>
+        )}
       </div>
     </div>
   );
+}
+
+/** Pager for usePaged() results. */
+export function Pager({ page, pages, total, size, setPage, setSize, noun }: { page: number; pages: number; total: number; size: number; setPage: (n: number) => void; setSize?: (n: number) => void; noun?: string }) {
+  return <Pagination page={page} pages={pages} total={total} size={size} onPage={setPage} onSize={setSize} noun={noun} />;
 }

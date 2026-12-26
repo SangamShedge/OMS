@@ -22,6 +22,11 @@ const NUM = [
 const DEFAULTS: Record<string, number> = { comp_off_expiry_days: 60, comp_off_request_window_days: 30, max_optional_holidays_per_year: 2 };
 const BOOL = ['photo_required', 'location_required', 'overtime_include_threshold', 'auto_mark_absent', 'shift_swap_enabled', 'shift_swap_requires_approval', 'deduct_unpaid_breaks', 'comp_off_enabled', 'punch_reminders_enabled'] as const;
 
+/** batch 63 kiosk numbers: [key, default, min, max] */
+const KIOSK_NUM: [keyof Settings & string, number, number, number][] = [
+  ['kiosk_identify_threshold', 45, 30, 90], ['kiosk_identify_margin', 6, 0, 30], ['kiosk_undo_seconds', 30, 0, 120],
+];
+
 function toForm(s: Settings): F {
   const f: F = { face_match_threshold: String(s.face_match_threshold ?? ''), default_start_time: hhmm(s.default_start_time), default_end_time: hhmm(s.default_end_time) };
   NUM.forEach((k) => { f[k] = String(s[k] ?? DEFAULTS[k] ?? ''); });
@@ -30,6 +35,13 @@ function toForm(s: Settings): F {
   f.punch_reminders_enabled = s.punch_reminders_enabled ?? true;
   f.shift_swap_peer_scope = s.shift_swap_peer_scope ?? 'BRANCH_DEPARTMENT';
   f.attendance_mode = s.attendance_mode ?? 'PUNCH';
+  // batch 63: device file import + face-only kiosk
+  f.device_import_merge = s.device_import_merge ?? 'MERGE';
+  f.kiosk_face_identify = !!s.kiosk_face_identify;
+  f.kiosk_match_scope = s.kiosk_match_scope ?? 'BRANCH';
+  f.kiosk_liveness_required = s.kiosk_liveness_required ?? true;
+  f.kiosk_code_fallback = s.kiosk_code_fallback ?? true;
+  KIOSK_NUM.forEach(([k, d]) => { f[k] = String(s[k] ?? d); });
   return f;
 }
 
@@ -57,12 +69,14 @@ export default function AttendanceSettings() {
     if (Number(f.absent_threshold_minutes) > 0 && Number(f.absent_threshold_minutes) >= Number(f.half_day_threshold_minutes)) e.absent_threshold_minutes = 'Must be less than the minimum work for a full day.';
     if (Number(f.absent_threshold_minutes) > 1440) e.absent_threshold_minutes = 'At most 1440.';
     if (!f.default_start_time) e.default_start_time = 'Required.';
+    KIOSK_NUM.forEach(([k, , lo, hi]) => { const v = Number(f[k]); if (String(f[k]).trim() === '' || !Number.isInteger(v) || v < lo || v > hi) e[k] = `Enter ${lo} to ${hi}.`; });
     if (!f.default_end_time) e.default_end_time = 'Required.';
     setErrs(e);
     if (Object.keys(e).length) return;
     const body: Record<string, unknown> = { ...f };
     NUM.forEach((k) => { body[k] = Number(f[k]); });
     body.face_match_threshold = th.toFixed(2);
+    KIOSK_NUM.forEach(([k]) => { body[k] = Number(f[k]); });
     setBusy(true);
     const r = await svc.settingsSave(body);
     setBusy(false);
@@ -100,6 +114,48 @@ export default function AttendanceSettings() {
                   <TextField label="Face match threshold (0–100)" kind="decimal" maxLength={6} value={String(f.face_match_threshold)} onChange={set('face_match_threshold')} error={errs.face_match_threshold} hint="Higher is stricter." />
                 </div>
                 <div className="muted small">The office location comes from the organization (or the employee's branch). Set it under <Link to="/organization" className="link">Organization</Link> and <Link to="/branches" className="link">Branches</Link>.</div>
+              </div>
+            </Card>
+            <Card>
+              <h3>Files from attendance devices</h3>
+              <div className="stack-sm">
+                <SelectField label="When a file has days that also have app punches" allowEmpty={false} value={String(f.device_import_merge)} onChange={set('device_import_merge')} error={errs.device_import_merge}
+                  options={[
+                    { value: 'MERGE', label: 'Merge: earliest in and latest out of both' },
+                    { value: 'KEEP_APP', label: 'Keep the app punches (skip the file for that day)' },
+                    { value: 'DEVICE_WINS', label: 'Use the file (replace the app punches)' },
+                  ]}
+                  info="Used by Attendance › Import from device. Days marked by hand in the register are always kept unless you choose to replace them during the import." />
+                <div className="muted small">Import device or register files from <Link to="/attendance/import" className="link">Import from device</Link>.</div>
+              </div>
+            </Card>
+            <Card>
+              <h3>Face-only kiosk</h3>
+              <div className="stack-sm">
+                <Toggle label="Recognise people by face at the kiosk" checked={!!f.kiosk_face_identify} onChange={set('kiosk_face_identify')}
+                  hint="The kiosk finds the person from their face, without typing an employee code."
+                  info="Uses each employee's profile photo. Switching this on builds the face index in the background. No photo is copied." />
+                {f.kiosk_face_identify === true && (
+                  <>
+                    <Banner kind="warn">Employees should accept the biometric notice first. Publish it from your legal documents before you turn this on.</Banner>
+                    <div className="form-2">
+                      <SelectField label="Look for the person in" allowEmpty={false} value={String(f.kiosk_match_scope)} onChange={set('kiosk_match_scope')} error={errs.kiosk_match_scope}
+                        options={[{ value: 'BRANCH', label: "The kiosk's branch" }, { value: 'COMPANY', label: 'The whole company' }]}
+                        info="Branch is faster and safer. A kiosk without a branch always looks in the whole company." />
+                      <TextField label="Seconds to undo (“Not you?”)" kind="digits" maxLength={3} value={String(f.kiosk_undo_seconds)} onChange={set('kiosk_undo_seconds')} error={errs.kiosk_undo_seconds}
+                        placeholder="30" hint="0 to 120. 0 hides the button." />
+                    </div>
+                    <Toggle label="Liveness check" checked={!!f.kiosk_liveness_required} onChange={set('kiosk_liveness_required')} hint="The person blinks or turns their head, so a printed photo cannot punch." />
+                    <Toggle label="Allow employee code when the face is not recognised" checked={!!f.kiosk_code_fallback} onChange={set('kiosk_code_fallback')} hint="Off: only faces can punch." />
+                    <div className="form-2">
+                      <TextField label="Match strictness" kind="digits" maxLength={2} value={String(f.kiosk_identify_threshold)} onChange={set('kiosk_identify_threshold')} error={errs.kiosk_identify_threshold}
+                        placeholder="45" hint="30 to 90. Higher is stricter." info="How close the face must be to the photo. Raise it if the wrong person is picked; lower it if people are often not recognised." />
+                      <TextField label="Lead over the next person" kind="digits" maxLength={2} value={String(f.kiosk_identify_margin)} onChange={set('kiosk_identify_margin')} error={errs.kiosk_identify_margin}
+                        placeholder="6" hint="0 to 30." info="The best match must beat the second-best person by at least this much, so look-alikes are asked for their code." />
+                    </div>
+                    <div className="muted small">See who is ready on the <Link to="/attendance/face-index" className="link">Face index</Link> page.</div>
+                  </>
+                )}
               </div>
             </Card>
             <Card>

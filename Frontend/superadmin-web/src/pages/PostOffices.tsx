@@ -6,7 +6,7 @@ import { fmtNum } from '../core/format';
 import { saveBlob } from '../core/http';
 import { useLoad } from '../core/useLoad';
 import { useToast } from '../components/toast';
-import { Badge, Card, Confirm, Empty, Field, Loading, Modal, Seg, Spinner, Switch } from '../components/ui';
+import { Badge, Card, Confirm, Empty, Field, Loading, Modal, Seg, Spinner, Switch, Pagination as PageBar } from '../components/ui';
 import * as api from '../services/api';
 import { checkAll, rules as R } from '../core/validate';
 import type { District, ImportResult, Office, State, Taluka } from '../services/models';
@@ -33,6 +33,7 @@ export default function PostOffices() {
   const [type, setType] = useState('');
   const [unlinked, setUnlinked] = useState(false);
   const [page, setPage] = useState(1);
+  const [size, setSize] = useState(50);
   const [edit, setEdit] = useState<Office | 'new' | null>(null);
   const [drop, setDrop] = useState<Office | null>(null);
   const [busy, setBusy] = useState(false);
@@ -47,7 +48,7 @@ export default function PostOffices() {
     let live = true;
     setList((x) => ({ ...x, loading: true }));
     api.officeList({
-      page, page_size: 50,
+      page, page_size: size,
       ...(stateId ? { state_id: stateId } : {}), ...(districtId ? { district_id: districtId } : {}), ...(talukaId ? { taluka_id: talukaId } : {}),
       ...(search ? (digits ? { pincode: search } : { search }) : {}), ...(type ? { office_type: type } : {}), ...(unlinked ? { unlinked: 'taluka' } : {}),
     }).then((r) => {
@@ -56,7 +57,7 @@ export default function PostOffices() {
       setPg((r.raw as { pagination?: { total: number; total_pages: number } }).pagination ?? null);
     });
     return () => { live = false; };
-  }, [page, stateId, districtId, talukaId, search, type, unlinked, digits, nonce]);
+  }, [page, size, stateId, districtId, talukaId, search, type, unlinked, digits, nonce]);
   const reload = () => setNonce((n) => n + 1);
 
   const remove = async () => {
@@ -110,15 +111,7 @@ export default function PostOffices() {
               ))}</tbody>
             </table>
           </div>
-          {pg && pg.total_pages > 1 && (
-            <div className="pager">
-              <span>Page {page} of {fmtNum(pg.total_pages)} · {fmtNum(pg.total)} offices</span>
-              <div className="btns">
-                <button className="btn sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
-                <button className="btn sm" disabled={page >= pg.total_pages} onClick={() => setPage(page + 1)}>Next</button>
-              </div>
-            </div>
-          )}
+          {pg && <PageBar page={page} pages={pg.total_pages} total={pg.total} size={size} onPage={setPage} onSize={(n) => { setSize(n); setPage(1); }} sizes={[50, 100, 200]} noun="offices" />}
         </>
       )}
       <OfficeForm target={edit} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); reload(); }} />

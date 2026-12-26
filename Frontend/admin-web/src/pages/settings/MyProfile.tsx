@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useLeaveGuard } from '../../components/SaveBar';
 import { ContactRound, IdCard, Info, Save, ShieldCheck, UserRound } from 'lucide-react';
 import { PageHeader, Card } from '../../components/Page';
 import { Async, EmptyState } from '../../components/EmptyState';
@@ -38,6 +39,10 @@ export default function MyProfile() {
     if (!profile) return;
     setFirst(profile.first_name); setLast(profile.last_name); setEmail(profile.email ?? ''); setMobile(profile.mobile ?? '');
   }, [profile]);
+
+  // queued: warn before leaving with an unsaved name, contact or new photo
+  const dirty = !!profile && (!!photo || first !== profile.first_name || last !== profile.last_name || (!emp && (email !== (profile.email ?? '') || mobile !== (profile.mobile ?? ''))));
+  useLeaveGuard(dirty, 'You changed your profile but have not saved it. If you leave now, those changes are lost.');
 
   async function save() {
     const e = compact({

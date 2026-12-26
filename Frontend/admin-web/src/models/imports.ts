@@ -1,6 +1,6 @@
 /** Data import (batch 51): employees, leave opening balances, salaries from an Excel / CSV file. */
 export type ImportKind = 'EMPLOYEES' | 'LEAVE_BALANCES' | 'SALARY';
-export type ImportStatus = 'PREVIEW' | 'QUEUED' | 'RUNNING' | 'DONE' | 'FAILED' | 'CANCELLED';
+export type ImportStatus = 'PREVIEW' | 'QUEUED' | 'RUNNING' | 'DONE' | 'FAILED' | 'CANCELLED' | 'UNDONE';
 
 export interface ImportJob {
   id: number; kind: ImportKind; kind_label: string; status: ImportStatus; status_label: string; file_name: string; create_logins: boolean;

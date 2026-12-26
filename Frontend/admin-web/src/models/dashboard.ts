@@ -2,15 +2,15 @@
 export interface ApiChartData { type: 'line' | 'bar'; labels: string[]; series: { name: string; data: number[] }[] }
 export interface Person { employee_id: number; employee_code: string; name: string; department: string | null; designation: string | null; photo: string | null; years?: number }
 
-export interface MyToday { date: string; day_type: string | null; shift: { name: string; start: string; end: string } | null; check_in: string | null; check_out: string | null; status: string; late_minutes: number; worked_hours: number; remote: boolean }
-export interface MyMonth { month: string; present: number; half_days: number; absent: number; on_leave: number; late_days: number; late_minutes: number; overtime_hours: number; chart: ApiChartData }
+export interface MyToday { date: string; day_type: string | null; shift: { name: string; start: string; end: string } | null; check_in: string | null; check_out: string | null; status: string; late_minutes: number; worked_hours: number; remote: boolean; /** batch 64 */ overtime_minutes?: number }
+export interface MyMonth { month: string; present: number; half_days: number; absent: number; on_leave: number; late_days: number; late_minutes: number; overtime_hours: number; chart: ApiChartData; /** batch 64 */ overtime_days?: number; overtime_minutes?: number }
 export interface LeaveBalanceRow { leave_type: string; code: string; allocated: number; used: number; pending: number; available: number }
 export interface MyLeave { id: number; leave_type: string; from: string; to: string; days: number; status: string }
 export interface MyWork { open_tickets: number; assigned_tickets: number; assets_held: number; tasks_due: { id: number; title: string; project: string; due_date: string; status: string; overdue: boolean }[] }
 export interface Celebrations { date: string; birthdays: Person[]; anniversaries: Person[] }
 export interface Holiday { date: string; name: string; holiday_type: string; is_optional: boolean }
 export interface AnnouncementRow { id: number; title: string; priority: string; is_pinned: boolean; created_at: string }
-export interface DayCounts { total: number; present: number; late: number; on_leave: number; absent: number; day_off: number; not_punched: number }
+export interface DayCounts { total: number; present: number; late: number; on_leave: number; absent: number; day_off: number; not_punched: number; /** batch 64 */ overtime?: number }
 export interface TeamToday extends DayCounts { team_size: number }
 export interface OrgToday extends DayCounts { recent_punches: { employee: string; employee_code: string; punch_type: string; time: string }[] }
 export interface Approvals {

@@ -19,7 +19,14 @@ export interface Assignment {
   returned_on: string | null; condition_on_return: Condition | null; return_note: string | null;
   assigned_by: { id: number; name: string } | null; returned_by: { id: number; name: string } | null; created_at: string;
 }
-export interface AssetDetail { asset: Asset; assignments: Assignment[] }
+export type AssetDocType = 'INVOICE' | 'WARRANTY' | 'INSURANCE' | 'MANUAL' | 'OTHER';
+/** batch 64 */
+export interface AssetDocument {
+  id: number; asset_id: number; title: string; doc_type: AssetDocType; doc_type_label?: string; file: string | null;
+  expiry_date: string | null; expiry_status: 'VALID' | 'EXPIRING_SOON' | 'EXPIRED' | null; days_left: number | null;
+  notes: string; uploaded_by: string | null; created_at: string; asset_code?: string; asset_name?: string;
+}
+export interface AssetDetail { asset: Asset; assignments: Assignment[]; documents?: AssetDocument[] }
 export interface AssetSummary { total: number; by_status: Partial<Record<AssetStatus, number>> }
 export interface MyAsset {
   id: number; asset_code: string; name: string; category: { id: number; name: string } | null; brand: string | null; model_number: string | null;

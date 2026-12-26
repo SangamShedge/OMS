@@ -8,6 +8,7 @@ import { clearTokens } from '../core/http';
 import { useToast } from '../components/toast';
 import { Badge, Card, Confirm, Field, PageHead, PhotoPick, Spinner } from '../components/ui';
 import * as api from '../services/api';
+import { UnsavedBar } from '../core/unsaved';
 import { checkAll, rules as R } from '../core/validate';
 
 export default function ProfilePage() {
@@ -111,6 +112,7 @@ export default function ProfilePage() {
       </div>
       <Confirm open={all} onClose={() => setAll(false)} onConfirm={signOutAll} busy={allBusy} icon={<LogOut />} title="Sign Out Everywhere" confirmLabel="Sign Out"
         text="Ends every session of this account, including this one." />
+      <UnsavedBar dirty={!!dirty} busy={busy} onSave={() => void save()} onDiscard={() => { setF({ first_name: profile.first_name, last_name: profile.last_name, email: profile.email, mobile: profile.mobile }); setPhoto(null); setRemovePic(false); setErrors({}); }} />
     </>
   );
 }

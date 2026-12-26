@@ -95,3 +95,13 @@
 .addonly h3 { margin: 2px 0 4px; }
 .addonly p { margin: 0 0 12px; max-width: 60ch; }
 .addonly-ico { flex: none; width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-ink); }
+
+/* batch 63: late card on the employee's attendance tab */
+.late-card { border: 1px solid var(--border); border-radius: 14px; background: var(--surface); padding: 14px 16px; display: grid; gap: 10px; }
+.late-card.warn { border-color: color-mix(in srgb, var(--bad, #dc2626) 40%, var(--border)); }
+.late-card-head { display: flex; align-items: center; gap: 10px; }
+.late-card-head > div { flex: 1; min-width: 0; }
+.late-card-ic { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft, #eef2ff); color: var(--accent); flex: none; }
+.late-card-stats { display: flex; flex-wrap: wrap; gap: 8px; }
+.late-stat { display: grid; gap: 2px; padding: 8px 12px; border-radius: 10px; background: var(--surface-2, #f6f7fb); min-width: 110px; }
+.late-stat b { font-size: 16px; }

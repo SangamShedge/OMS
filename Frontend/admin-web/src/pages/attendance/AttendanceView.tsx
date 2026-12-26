@@ -149,6 +149,7 @@ export function AttendanceView({ employeeId, defaultRange = 'today' }: { employe
               { header: 'Worked', render: (r) => fmtMinutes(r.net_work_minutes), hideOnMobile: true },
               { header: 'Flags', render: (r) => (
                 <span className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+                  {r.entry_source === 'DEVICE' && <span title={r.manual_note || 'Imported from an attendance device file'}><ToneBadge tone="neutral">Device import</ToneBadge></span>}
                   {(r.entry_source === 'MANUAL' || r.entry_source === 'BULK') && (
                     <span title={r.manual_note || (r.entry_source === 'BULK' ? 'Bulk marked by HR' : 'Manually marked by HR')}>
                       <ToneBadge tone="info">{r.entry_source === 'BULK' ? 'Bulk' : 'Manual'}</ToneBadge>

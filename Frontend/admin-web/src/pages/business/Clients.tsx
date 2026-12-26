@@ -65,10 +65,10 @@ export default function Clients() {
       <Card flush>
         <FilterBar><SearchBox onSearch={setSearch} placeholder="Search name, company, mobile, email" /></FilterBar>
         <Async loading={list.loading} error={list.error} hasData={!!list.data} onRetry={list.retry}><CapNote raw={list.raw} what="clients" hint="Search by name to find the rest." />
-          <DataTable rows={list.data ?? []} rowKey={(c) => c.id} onRowClick={manage ? open : undefined}
+          <DataTable rows={[...(list.data ?? [])].sort((a, b) => Number(!!b.is_self) - Number(!!a.is_self))} rowKey={(c) => c.id} onRowClick={manage ? open : undefined}
             emptyTitle="No clients yet" emptyHint={manage ? 'Add your first client.' : undefined} emptyAction={manage ? { label: 'Add client', onClick: () => open('new') } : undefined}
             columns={[
-              { header: 'Client', render: (c) => <div><b>{c.client_name}</b><div className="small muted">{c.client_code}{c.company_name ? ` · ${c.company_name}` : ''}</div></div> },
+              { header: 'Client', render: (c) => <div><b>{c.client_name}</b>{c.is_self && <span className="chip-self">Your company</span>}<div className="small muted">{c.client_code}{c.company_name ? ` · ${c.company_name}` : ''}</div></div> },
               { header: 'Contact', render: (c) => <div>{c.mobile || '—'}<div className="small muted">{c.email}</div></div>, hideOnMobile: true },
               { header: 'Location', render: (c) => [c.district, c.state].filter(Boolean).join(', ') || '—', hideOnMobile: true },
               { header: 'GST', render: (c) => c.gst_number || '—', hideOnMobile: true },
@@ -76,7 +76,7 @@ export default function Clients() {
             ]}
             actions={manage ? [
               { label: 'Edit', icon: <Pencil size={16} />, inline: true, onClick: open },
-              { label: 'Deactivate', icon: <Power size={16} />, danger: true, hidden: (c) => !c.is_active, onClick: deactivate },
+              { label: 'Deactivate', icon: <Power size={16} />, danger: true, hidden: (c) => !c.is_active || !!c.is_self, onClick: deactivate },
             ] : []} />
         </Async>
       </Card>

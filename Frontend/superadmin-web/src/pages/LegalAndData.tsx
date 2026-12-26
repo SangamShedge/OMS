@@ -4,7 +4,7 @@ import { fmtDate } from '../core/format';
 import { saveBlob } from '../core/http';
 import { useLoad } from '../core/useLoad';
 import { useToast } from '../components/toast';
-import { Badge, Card, Empty, Field, InfoTip, Loading, Modal, PageHead, Spinner, Switch } from '../components/ui';
+import { Badge, Card, Empty, Field, InfoTip, Loading, Modal, PageHead, Spinner, Switch, Pager, usePaged } from '../components/ui';
 import * as api from '../services/api';
 import { checkAll, rules as R } from '../core/validate';
 
@@ -176,6 +176,7 @@ function ReportModal({ doc, onClose }: { doc: AnyObj; onClose: () => void }) {
   const [pendingOnly, setPendingOnly] = useState(false);
   const d = r.data;
   const rows = (d?.companies ?? []).filter((c) => (!pendingOnly || c.pending > 0) && c.name.toLowerCase().includes(q.trim().toLowerCase()));
+  const rp = usePaged(rows, 20);
   const pct = d && d.required ? Math.round((d.accepted / d.required) * 100) : 0;
   return (
     <Modal open onClose={onClose} title={`Acceptance · ${doc.title} ${doc.version}`} icon={<Users />} wide
@@ -193,9 +194,9 @@ function ReportModal({ doc, onClose }: { doc: AnyObj; onClose: () => void }) {
             <Switch checked={pendingOnly} onChange={setPendingOnly} label="Pending only" />
           </div>
           {rows.length === 0 ? <Empty icon={<Users />} title="No Companies" /> : (
-            <div className="table-wrap"><table className="table">
+            <><div className="table-wrap"><table className="table">
               <thead><tr><th>Company</th><th>Accepted</th><th>Pending</th><th>Owner</th></tr></thead>
-              <tbody>{rows.map((c) => (
+              <tbody>{rp.slice.map((c) => (
                 <tr key={c.organization_id}>
                   <td className="cell-main">{c.name}</td>
                   <td>{c.accepted} / {c.required}</td>
@@ -203,7 +204,7 @@ function ReportModal({ doc, onClose }: { doc: AnyObj; onClose: () => void }) {
                   <td>{c.owner_accepted ? <Badge tone="green">Accepted</Badge> : <Badge tone="grey">Not Yet</Badge>}</td>
                 </tr>
               ))}</tbody>
-            </table></div>
+            </table></div><Pager {...rp} noun="companies" /></>
           )}
         </div>
       ) : null}
@@ -216,6 +217,7 @@ function SignupsTab() {
   const [search, setSearch] = useState('');
   const list = useLoad(() => api.suSignupsList({ ...(status ? { status } : {}), ...(search.trim() ? { search: search.trim() } : {}) }), [status, search]);
   const rows = Array.isArray(list.data) ? list.data : [];
+  const ps = usePaged(rows, 20);
 
   return (
     <Card body={false}>
@@ -229,9 +231,9 @@ function SignupsTab() {
         </select>
       </div>
       {list.loading && !list.data ? <Loading /> : rows.length === 0 ? <Empty icon={<Users />} title="No Sign-ups" /> : (
-        <div className="table-wrap"><table className="table">
+        <><div className="table-wrap"><table className="table">
           <thead><tr><th>Company</th><th>Contact</th><th>Status</th><th>Created</th></tr></thead>
-          <tbody>{rows.map((r: AnyObj, i: number) => (
+          <tbody>{ps.slice.map((r: AnyObj, i: number) => (
             <tr key={r.id ?? i}>
               <td><b>{r.organization_name}</b></td>
               <td className="cell-sub">{r.email} · {r.mobile}</td>
@@ -239,7 +241,7 @@ function SignupsTab() {
               <td className="nowrap cell-sub">{fmtDate(r.created_at)}</td>
             </tr>
           ))}</tbody>
-        </table></div>
+        </table></div><Pager {...ps} noun="sign-ups" /></>
       )}
     </Card>
   );
@@ -273,6 +275,7 @@ function ExportsTab() {
     if (r.ok) list.reload();
   };
   const rows = Array.isArray(list.data) ? list.data : [];
+  const pe = usePaged(rows, 20);
 
   return (
     <Card body={false}>
@@ -284,9 +287,9 @@ function ExportsTab() {
         <button className="btn primary" disabled={!orgId || busy} onClick={() => void req()}>{busy && <Spinner />}Request Export (ZIP)</button>
       </div>
       {!orgId ? <Empty icon={<Download />} title="Choose a Company" text="Pick a company to view or request full data exports." /> : list.loading ? <Loading /> : rows.length === 0 ? <Empty icon={<Download />} title="No Exports Yet" /> : (
-        <div className="table-wrap"><table className="table">
+        <><div className="table-wrap"><table className="table">
           <thead><tr><th>ID</th><th>Status</th><th>Size</th><th>Expires</th><th /></tr></thead>
-          <tbody>{rows.map((e: AnyObj) => (
+          <tbody>{pe.slice.map((e: AnyObj) => (
             <tr key={e.id}>
               <td className="mono">{e.id}</td>
               <td><Badge tone={e.status === 'DONE' || e.status === 'READY' ? 'green' : e.status === 'FAILED' ? 'red' : e.status === 'DELETED' ? 'grey' : 'blue'}>{e.status_label || (e.status === 'DONE' ? 'Ready' : e.status)}</Badge></td>
@@ -298,7 +301,7 @@ function ExportsTab() {
               </td>
             </tr>
           ))}</tbody>
-        </table></div>
+        </table></div><Pager {...pe} noun="exports" /></>
       )}
     </Card>
   );
@@ -316,6 +319,7 @@ function DeletionTab() {
 
   const d = (list.data ?? {}) as AnyObj;
   const companies = Array.isArray(d.companies) ? d.companies : Array.isArray(d.closed) ? d.closed : Array.isArray(list.data) ? list.data : [];
+  const pd = usePaged(companies, 20);
 
   const openPreview = async (c: AnyObj) => {
     setTarget(c); setPreview(null); setConfirmName(''); setReason(''); setBeforeRetention(false);
@@ -341,9 +345,9 @@ function DeletionTab() {
   return (
     <Card body={false}>
       {list.loading && !list.data ? <Loading /> : companies.length === 0 ? <Empty icon={<Trash2 />} title="No Closed Companies" /> : (
-        <div className="table-wrap"><table className="table">
+        <><div className="table-wrap"><table className="table">
           <thead><tr><th>Company</th><th>State</th><th>Days Left / Delete From</th><th /></tr></thead>
-          <tbody>{companies.map((c: AnyObj) => (
+          <tbody>{pd.slice.map((c: AnyObj) => (
             <tr key={c.organization_id ?? c.id}>
               <td><b>{c.organization_name || c.name}</b></td>
               <td><Badge tone={c.state === 'DUE' ? 'red' : c.state === 'WAITING' ? 'amber' : 'grey'}>{c.state}</Badge></td>
@@ -351,7 +355,7 @@ function DeletionTab() {
               <td className="act">{c.state !== 'DELETED' && <button className="btn sm danger" onClick={() => void openPreview(c)}><Trash2 />Delete Data</button>}</td>
             </tr>
           ))}</tbody>
-        </table></div>
+        </table></div><Pager {...pd} noun="companies" /></>
       )}
 
       <Modal open={!!target} onClose={() => setTarget(null)} wide title={`Delete Data: ${target?.organization_name || target?.name || ''}`} icon={<Trash2 />} tone="red"

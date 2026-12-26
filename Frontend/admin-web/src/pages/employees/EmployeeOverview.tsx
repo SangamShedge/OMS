@@ -44,6 +44,7 @@ export function EmployeeOverview({ e, showLeave = false }: { e: Employee; showLe
       <Section icon={<Briefcase size={16} />} title="Job" cols={3} rows={[
         ['Designation', orDash(e.designation_ref?.name ?? e.designation)], ['Department', orDash(e.department_ref?.name ?? e.department)], ['Branch', orDash(e.branch?.name)],
         ...(e.old_staff_number ? [['Old staff number', e.old_staff_number] as [string, string]] : []),
+        ...(e.biometric_id ? [['Device ID', e.biometric_id] as [string, string]] : []),
         ['Reports to', orDash(e.reports_to?.full_name)], ['Joining date', fmtDate(e.joining_date)], ['Status', statusLabel(e.employment_status) + (e.resignation_date ? ` (${fmtDate(e.resignation_date)})` : '')],
         ...(probation ? [['Probation', probation] as [string, string]] : []),
         ['Access role', orDash(e.access_role?.name)], ['Work state', orDash(e.work_state_name)], ['Remote / WFH', e.attendance_location_exempt ? 'Yes' : 'No'],

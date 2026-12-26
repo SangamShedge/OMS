@@ -194,3 +194,14 @@ button.att-matrix-badge:focus-visible { outline: 2px solid var(--accent); outlin
 .att-matrix tbody tr.att-matrix-highlighted > th {
   box-shadow: inset 3px 0 var(--accent), inset 0 1px var(--accent), inset 0 -1px var(--accent);
 }
+
+/* batch 64: totals at the end of each register row */
+.att-matrix .att-matrix-total { min-width: 52px; background: color-mix(in srgb, var(--accent) 4%, var(--surface)); }
+.att-matrix .att-matrix-total.first { border-left: 2px solid var(--att-grid-line); }
+.att-matrix .att-matrix-total.time { min-width: 92px; }
+.att-matrix .att-matrix-time { display: block; color: var(--muted); font-size: .7rem; white-space: nowrap; }
+.att-matrix td.att-matrix-total.late b { color: #b45309; }
+.att-matrix td.att-matrix-total.ot b { color: #1d4ed8; }
+.att-matrix tfoot :is(td, th) { position: sticky; bottom: 0; background: var(--surface-2); border-top: 2px solid var(--att-grid-line); font-weight: 600; }
+.att-matrix tfoot .att-matrix-person { z-index: 3; }
+.att-matrix tfoot .att-matrix-person span { display: block; color: var(--muted); font-weight: 400; font-size: .73rem; }

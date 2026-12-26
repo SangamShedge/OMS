@@ -89,3 +89,8 @@ button.mini-row { cursor: pointer; } button.mini-row:hover { background: var(--a
 .cele-row { display: flex; align-items: center; gap: 10px; padding: 7px 6px; border-radius: 12px; } .cele-row:hover { background: var(--accent-soft); }
 .cele-who { display: flex; flex-direction: column; min-width: 0; flex: 1; } .cele-who b { font-size: 14px; } .cele-who span { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cele-tag { font-size: 12px; font-weight: 700; color: var(--accent-ink); background: var(--accent-soft); padding: 3px 9px; border-radius: 99px; }
+/* batch 64: late and overtime under the today ring */
+.today-extra { display: flex; justify-content: center; gap: 14px; font-size: 13px; color: var(--muted); margin: 2px 0 6px; }
+.today-extra b { color: var(--text); }
+.today-extra .te-late b { color: #b45309; }
+.today-extra .te-ot b { color: #1d4ed8; }

@@ -22,7 +22,7 @@ import { PRIORITIES, PROJECT_STATUSES } from '../../models/business';
 import type { Project } from '../../models/business';
 import * as svc from '../../services/business';
 import { opts, pretty, money, overdue } from './labels';
-import { useClientOptions } from './useLookups';
+import { SELF_LABEL, useClientOptions } from './useLookups';
 import { CapNote } from '../../components/CapNote';
 
 const blank = { project_name: '', client: '', project_type: '', description: '', start_date: '', end_date: '', deadline: '', priority: 'medium', status: 'new', total_cost: '', live_url: '' };
@@ -36,6 +36,7 @@ export default function Projects() {
   const [search, setSearch] = useState('');
   const manage = can('project.manage');
   const clients = useClientOptions();
+  const selfId = clients.find((c) => c.self)?.value ?? '';
   const list = useApi(() => svc.projectList({ search, status, priority, client_id: client ? Number(client) : undefined }), [search, status, priority, client]);
 
   const [edit, setEdit] = useState<Project | 'new' | null>(null);
@@ -46,16 +47,16 @@ export default function Projects() {
 
   function openForm(p: Project | 'new') {
     setErrs({}); setFiles([]); setRemoved([]); setFull(p === 'new' ? null : p); setEdit(p);
-    setF(p === 'new' ? blank : { project_name: p.project_name, client: String(p.client), project_type: p.project_type ?? '', description: p.description ?? '', start_date: p.start_date ?? '', end_date: p.end_date ?? '', deadline: p.deadline ?? '', priority: p.priority, status: p.status, total_cost: p.total_cost ? String(Number(p.total_cost)) : '', live_url: p.live_url ?? '' });
+    setF(p === 'new' ? blank : { project_name: p.project_name, client: String(p.client) === selfId ? '' : String(p.client), project_type: p.project_type ?? '', description: p.description ?? '', start_date: p.start_date ?? '', end_date: p.end_date ?? '', deadline: p.deadline ?? '', priority: p.priority, status: p.status, total_cost: p.total_cost ? String(Number(p.total_cost)) : '', live_url: p.live_url ?? '' });
   }
   async function save() {
     const e: FieldErrors = {};
     const put = (k: string, m: string) => { if (m) e[k] = m; };
-    put('project_name', checkRequired(f.project_name, 'Project name')); put('client', checkRequired(f.client, 'Client')); put('live_url', checkUrl(f.live_url));
+    put('project_name', checkRequired(f.project_name, 'Project name')); put('live_url', checkUrl(f.live_url));
     if (f.start_date && f.end_date && f.end_date < f.start_date) e.end_date = 'End date cannot be before the start date.';
     setErrs(e); if (Object.keys(e).length) return;
     const body: Record<string, unknown> = {
-      project_name: f.project_name.trim(), client: Number(f.client), project_type: f.project_type.trim(), description: f.description.trim(), priority: f.priority, status: f.status,
+      project_name: f.project_name.trim(), ...(f.client ? { client: Number(f.client) } : selfId ? { client: Number(selfId) } : {}), project_type: f.project_type.trim(), description: f.description.trim(), priority: f.priority, status: f.status,
       start_date: f.start_date || null, end_date: f.end_date || null, deadline: f.deadline || null, total_cost: money(f.total_cost) || '0.00', live_url: f.live_url.trim(),
     };
     setBusy(true);
@@ -86,7 +87,7 @@ export default function Projects() {
           <DataTable rows={list.data ?? []} rowKey={(p) => p.id} onRowClick={open}
             emptyTitle="No projects found" emptyHint={manage ? 'Add a project, or clear the filters.' : 'Try clearing the filters.'} emptyAction={manage ? { label: 'Add project', onClick: () => openForm('new') } : undefined}
             columns={[
-              { header: 'Project', render: (p) => <div><b>{p.project_name}</b><div className="small muted">{p.client_name}{p.project_type ? ` · ${p.project_type}` : ''}</div></div> },
+              { header: 'Project', render: (p) => <div><b>{p.project_name}</b><div className="small muted">{String(p.client) === selfId ? 'Your company (in-house)' : p.client_name}{p.project_type ? ` · ${p.project_type}` : ''}</div></div> },
               { header: 'Deadline', render: (p) => <span className={overdue(p.deadline, p.status === 'completed' || p.status === 'cancelled') ? 'text-bad' : ''}>{fmtDate(p.deadline)}</span>, hideOnMobile: true },
               { header: 'Priority', render: (p) => pretty(p.priority), hideOnMobile: true },
               { header: 'Value', render: (p) => fmtInr(p.total_cost), hideOnMobile: true },
@@ -108,7 +109,7 @@ export default function Projects() {
 
 function ProjectFormModal({ open, isNew, f, set, errs, busy, onClose, onSave, clients, docs, removed, setRemoved, files, setFiles }: {
   open: boolean; isNew: boolean; f: typeof blank; set: (k: keyof typeof blank) => (v: string) => void; errs: FieldErrors; busy: boolean; onClose: () => void; onSave: () => void;
-  clients: { value: string; label: string }[]; docs: Project['documents']; removed: number[]; setRemoved: (v: number[]) => void; files: File[]; setFiles: (v: File[]) => void;
+  clients: { value: string; label: string; self?: boolean }[]; docs: Project['documents']; removed: number[]; setRemoved: (v: number[]) => void; files: File[]; setFiles: (v: File[]) => void;
 }) {
   return (
     <Modal open={open} title={isNew ? 'Add project' : 'Edit project'} onClose={onClose} width={760}
@@ -116,7 +117,7 @@ function ProjectFormModal({ open, isNew, f, set, errs, busy, onClose, onSave, cl
       <div className="stack">
         <div className="form-2">
           <TextField label="Project name" required value={f.project_name} onChange={set('project_name')} error={errs.project_name} maxLength={200} />
-          <SelectField label="Client" required value={f.client} onChange={set('client')} error={errs.client} options={clients} placeholder="Choose client…" hint={clients.length === 0 ? 'No clients yet. Add one on the Clients page first.' : undefined} />
+          <SelectField label="Client" value={f.client} onChange={set('client')} error={errs.client} options={clients.filter((c) => !c.self)} allowEmpty placeholder={SELF_LABEL} hint="Leave it on “Your company” for in-house work." />
           <TextField label="Type" value={f.project_type} onChange={set('project_type')} error={errs.project_type} placeholder="e.g. Website, Mobile app" maxLength={100} />
           <TextField label="Project value (₹)" kind="decimal" maxLength={12} value={f.total_cost} onChange={set('total_cost')} error={errs.total_cost} hint="Payments added later cannot go above this." />
           <DateField label="Start date" value={f.start_date} onChange={set('start_date')} error={errs.start_date} />

@@ -52,6 +52,8 @@ export interface Employee {
   personal_email: string | null;
   /** batch 62: login email choice */
   work_email?: string | null;
+  /** batch 63: number in the attendance device */
+  biometric_id?: string | null;
   login_email_source?: 'PERSONAL' | 'WORK' | null;
   address: string | null;
   state: string | null; // TEXT names

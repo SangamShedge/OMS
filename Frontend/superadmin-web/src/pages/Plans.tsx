@@ -9,6 +9,7 @@ const per = (cycle?: string | null) => CYCLES.find((c) => c.id === cycle)?.per ?
 const cycleLabel = (cycle?: string | null) => CYCLES.find((c) => c.id === cycle)?.label ?? 'Monthly';
 const fmtMoney = (v: string | number) => Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
 import * as api from '../services/api';
+import { UnsavedBar, isChanged } from '../core/unsaved';
 import { checkAll, rules as R } from '../core/validate';
 import type { PlanModule, SubPlan } from '../services/models';
 
@@ -213,9 +214,17 @@ function DefaultsTab() {
   const [disabledMods, setDisabledMods] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    if (!s.data) return;
-    const d = s.data as Record<string, any>;
+  const snap = (d: Record<string, any>) => ({
+    planId: d.default_plan?.id ? String(d.default_plan.id) : '', trialOn: Boolean(d.new_company_trial ?? true),
+    trialDays: String(d.trial_days ?? 14), graceDays: String(d.grace_days ?? 7), reminderDays: String(d.trial_reminder_days ?? 3),
+    signupMode: String(d.signup_mode ?? (d.public_signup_enabled ? 'OPEN' : 'CLOSED')), retentionDays: String(d.data_retention_days ?? 90),
+    delWarnDays: String(d.deletion_warning_days ?? '30,7'), exportExpDays: String(d.export_expiry_days ?? 7),
+    disabledMods: (Array.isArray(d.modules) ? d.modules.filter((m: { available?: boolean }) => m.available === false).map((m: { code: string }) => m.code)
+      : Array.isArray(d.disabled_modules) ? d.disabled_modules : []).slice().sort() as string[],
+  });
+  const current = { planId, trialOn, trialDays, graceDays, reminderDays, signupMode, retentionDays, delWarnDays, exportExpDays, disabledMods: disabledMods.slice().sort() };
+  const dirty = !!s.data && isChanged(current, snap(s.data as Record<string, any>));
+  const apply = (d: Record<string, any>) => {
     setPlanId(d.default_plan?.id ? String(d.default_plan.id) : '');
     setTrialOn(Boolean(d.new_company_trial ?? true));
     setTrialDays(String(d.trial_days ?? 14));
@@ -230,7 +239,8 @@ function DefaultsTab() {
     } else if (Array.isArray(d.disabled_modules)) {
       setDisabledMods(d.disabled_modules);
     }
-  }, [s.data]);
+  };
+  useEffect(() => { if (s.data) apply(s.data as Record<string, any>); }, [s.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const save = async () => {
     setBusy(true);
@@ -297,6 +307,7 @@ function DefaultsTab() {
           </div>
         )}
         <div><button className="btn primary" disabled={busy} onClick={save}>{busy && <Spinner />}Save Defaults</button></div>
+        <UnsavedBar dirty={dirty} busy={busy} onSave={() => void save()} onDiscard={() => s.data && apply(s.data as Record<string, any>)} />
       </div>
     </Card>
   );

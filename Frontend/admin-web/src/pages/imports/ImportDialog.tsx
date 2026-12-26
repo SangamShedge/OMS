@@ -17,7 +17,7 @@ import * as svc from '../../services/imports';
 import { IMPORT_EXAMPLES, exampleCsv } from './examples';
 import './imports.css';
 
-export const IMPORT_TONE: Record<ImportStatus, Tone> = { PREVIEW: 'info', QUEUED: 'pending', RUNNING: 'pending', DONE: 'good', FAILED: 'bad', CANCELLED: 'neutral' };
+export const IMPORT_TONE: Record<ImportStatus, Tone> = { PREVIEW: 'info', QUEUED: 'pending', RUNNING: 'pending', DONE: 'good', FAILED: 'bad', CANCELLED: 'neutral', UNDONE: 'neutral' };
 const MAX_MB = 5;
 
 /**

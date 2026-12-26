@@ -51,6 +51,7 @@ export function TodayCard({ t, name }: { t: MyToday; name: string }) {
         <div className="today-badges">
           {t.remote && <ToneBadge tone="info">Remote</ToneBadge>}
           {t.late_minutes > 0 && <ToneBadge tone="pending">Late {t.late_minutes} min</ToneBadge>}
+          {(t.overtime_minutes ?? 0) > 0 && <ToneBadge tone="info">Overtime {t.overtime_minutes} min</ToneBadge>}
           <ToneBadge tone={t.check_out ? 'good' : running ? 'info' : 'neutral'}>{t.check_in ? nice(t.status) : 'Not punched'}</ToneBadge>
         </div>
       </div>

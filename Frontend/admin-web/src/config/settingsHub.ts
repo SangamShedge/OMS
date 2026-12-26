@@ -46,6 +46,7 @@ export const SETTINGS_HUB: HubArea[] = [
       { path: '/attendance-settings', text: 'Selfie, location, grace time, half day, overtime, comp off and shift swaps.', keywords: 'grace late selfie gps radius overtime comp off swap absent' },
       { path: '/shifts', text: 'Shift timings and who works which shift.', keywords: 'timing roster' },
       { path: '/attendance-devices', text: 'Kiosk tablets and devices used to punch in.', keywords: 'kiosk tablet biometric' },
+      { path: '/attendance/face-index', text: 'Who the face-only kiosk can recognise; build face signatures.', keywords: 'face recognition kiosk photo biometric index' },
     ],
   },
   {
@@ -73,6 +74,11 @@ export const SETTINGS_HUB: HubArea[] = [
   {
     title: 'Exits', tone: 'rose', entries: [
       { path: '/exits/settings', text: 'Notice period, gratuity, pay for unused leave and the exit checklist.', keywords: 'resignation notice gratuity fnf checklist encashment' },
+    ],
+  },
+  {
+    title: 'Clients and payments', tone: 'violet', entries: [
+      { path: '/payments/settings', text: 'Automatic payment reminder emails to clients, and the reminder log.', keywords: 'payment reminder client email overdue due invoice dunning' },
     ],
   },
   {

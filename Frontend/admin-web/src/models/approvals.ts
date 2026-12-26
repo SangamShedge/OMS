@@ -68,7 +68,9 @@ export interface TeamItem {
   approve_request: Record<string, unknown>; reject_request: Record<string, unknown>;
 }
 export interface TeamSummary { total: number; counts: { module: TeamModule; label: string; pending: number }[] }
-export interface ManagerSettings { enabled: boolean; reach: 'DIRECT' | 'ALL_LEVELS'; updated_at?: string | null; codes?: string[] }
+export type OrgChartView = 'COMPANY' | 'BRANCH' | 'DEPARTMENT' | 'LINE_AND_PEERS' | 'MY_LINE';
+export interface ManagerSettings { enabled: boolean; reach: 'DIRECT' | 'ALL_LEVELS'; updated_at?: string | null; codes?: string[];
+  /** batch 63d */ org_chart_employee_view?: OrgChartView; org_chart_employee_view_choices?: { value: OrgChartView; label: string }[] }
 export interface TeamMember {
   id: number; employee_code: string; name: string; designation: string | null; department: string | null;
   profile_photo: string | null; is_direct: boolean; today: { attendance_status: string | null; on_leave: boolean };

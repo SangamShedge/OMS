@@ -11,9 +11,9 @@ import * as svc from '../../services/support';
 const MODULES = ['Employees', 'Attendance', 'Leave', 'Payroll', 'Income tax', 'Expenses', 'Projects', 'Helpdesk', 'Assets', 'Front desk', 'Recruitment', 'Exits', 'Reports', 'Settings', 'Other'];
 
 /** Raise a support ticket (batch 34): subject, category, priority (with the reply target), area, details and up to 5 files. */
-export function NewTicketDialog({ options, onClose, onDone }: { options: SupportOptions; onClose: () => void; onDone: (id: number) => void }) {
+export function NewTicketDialog({ options, subject = '', onClose, onDone }: { options: SupportOptions; subject?: string; onClose: () => void; onDone: (id: number) => void }) {
   const toast = useToast();
-  const [f, setF] = useState({ subject: '', category: options.categories[0]?.code ?? 'OTHER', priority: 'NORMAL' as SupportPriority, module: '', description: '' });
+  const [f, setF] = useState({ subject: subject.slice(0, 150), category: options.categories[0]?.code ?? 'OTHER', priority: 'NORMAL' as SupportPriority, module: '', description: '' });
   const [files, setFiles] = useState<File[]>([]);
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);

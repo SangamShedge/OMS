@@ -4,7 +4,7 @@ import {
   UserCircle, KeyRound, Palette, Shapes, CalendarCheck, FileClock, Clock, CalendarRange, Settings2,
   Palmtree, CalendarDays, Wallet, ScrollText, CalendarOff, PartyPopper,
   IndianRupee, Play, Banknote, UserCog, Layers, Calculator, SlidersHorizontal, CreditCard, HardDrive,
-  UserPlus, Contact, Hourglass, Gift, Sparkles, LogOut, ClipboardCheck, Workflow, History, Landmark, DoorClosed, Briefcase, ListChecks, UsersRound, MessagesSquare, Building, Truck, Receipt, Repeat, HandCoins, FileText, Megaphone, Bell, LifeBuoy, Inbox, Tags, Laptop, Boxes, DoorOpen, UserCheck, UserMinus, FileSpreadsheet, Percent, PiggyBank, ListPlus, ShieldEllipsis, Target, Smile, ClipboardList, Heart, CalendarClock, FileWarning, UserPen, FileUp, ScanFace,
+  UserPlus, Contact, Hourglass, Gift, Sparkles, LogOut, ClipboardCheck, Workflow, History, Landmark, DoorClosed, Briefcase, ListChecks, UsersRound, MessagesSquare, Building, Truck, Receipt, Repeat, HandCoins, FileText, Megaphone, Bell, LifeBuoy, Inbox, Tags, Laptop, Boxes, DoorOpen, UserCheck, UserMinus, FileSpreadsheet, Percent, PiggyBank, ListPlus, ShieldEllipsis, Target, Smile, ClipboardList, Heart, CalendarClock, FileWarning, UserPen, FileUp,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -143,7 +143,6 @@ export const MENU: MenuGroup[] = [
       { divider: 'Settings', label: 'Shifts', path: '/shifts', icon: Clock, anyOf: ['settings.manage'] },
       { divider: 'Settings', label: 'Attendance settings', path: '/attendance-settings', icon: Settings2, anyOf: ['settings.manage'] },
       { divider: 'Settings', label: 'Attendance devices', path: '/attendance-devices', icon: TabletSmartphone, anyOf: ['attendance.device_manage'] },
-      { divider: 'Settings', label: 'Face index', path: '/attendance/face-index', icon: ScanFace, anyOf: ['settings.manage', 'attendance.correct'] },
     ],
   },
   {

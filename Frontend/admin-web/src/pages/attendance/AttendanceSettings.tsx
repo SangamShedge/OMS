@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { FaceIndexStatus } from './FaceIndex';
 import { PageHeader, Card, Banner } from '../../components/Page';
 import { Async } from '../../components/EmptyState';
 import { SelectField, TextField, TimeField, Toggle } from '../../components/Field';
@@ -96,11 +97,12 @@ export default function AttendanceSettings() {
               <div className="form-2" style={{ marginTop: 12 }}>
                 <SelectField label="How attendance is recorded" allowEmpty={false} value={String(f.attendance_mode ?? 'PUNCH')} onChange={set('attendance_mode')} error={errs.attendance_mode}
                   options={[
-                    { value: 'PUNCH', label: 'Punch only (mobile app / kiosk)' },
+                    { value: 'PUNCH', label: 'Punch only (app / kiosk)' },
                     { value: 'MANUAL', label: 'Manual entry only (HR marks attendance)' },
-                    { value: 'BOTH', label: 'Both (punch + manual entry)' },
+                    { value: 'BOTH', label: 'Both (app / kiosk punch + HR can mark days)' },
                   ]}
-                  info="Punch only: employees punch in/out on the app or kiosk. Manual only: punching is refused and HR marks attendance from Mark attendance. Both: employees can punch and HR can also mark days manually." />
+                  hint={f.attendance_mode === 'MANUAL' ? 'App and kiosk punches are refused. HR marks attendance from Mark attendance.' : f.attendance_mode === 'BOTH' ? 'Employees punch on the app or kiosk, and HR can also mark days.' : 'Employees punch in and out on the app or kiosk.'}
+                  info="Punch only: employees punch in/out on the app or kiosk. Manual only: punching is refused (app and kiosk) and HR marks attendance from Mark attendance. Both: employees can punch on the app or kiosk and HR can also mark days manually." />
               </div>
             </Card>
             <Card>
@@ -132,6 +134,7 @@ export default function AttendanceSettings() {
             <Card>
               <h3>Face-only kiosk</h3>
               <div className="stack-sm">
+                {f.attendance_mode === 'MANUAL' && <Banner kind="warn">Kiosks can't punch while attendance mode is “Manual entry only”. Choose “Punch only” or “Both” above to use a kiosk.</Banner>}
                 <Toggle label="Recognise people by face at the kiosk" checked={!!f.kiosk_face_identify} onChange={set('kiosk_face_identify')}
                   hint="The kiosk finds the person from their face, without typing an employee code."
                   info="Uses each employee's profile photo. Switching this on builds the face index in the background. No photo is copied." />
@@ -153,9 +156,9 @@ export default function AttendanceSettings() {
                       <TextField label="Lead over the next person" kind="digits" maxLength={2} value={String(f.kiosk_identify_margin)} onChange={set('kiosk_identify_margin')} error={errs.kiosk_identify_margin}
                         placeholder="6" hint="0 to 30." info="The best match must beat the second-best person by at least this much, so look-alikes are asked for their code." />
                     </div>
-                    <div className="muted small">See who is ready on the <Link to="/attendance/face-index" className="link">Face index</Link> page.</div>
                   </>
                 )}
+                <FaceIndexStatus on={f.kiosk_face_identify === true} />
               </div>
             </Card>
             <Card>

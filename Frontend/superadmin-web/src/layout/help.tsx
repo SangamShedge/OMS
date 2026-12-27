@@ -57,10 +57,11 @@ export const HELP: Record<string, PageHelp> = {
     'Sign-ups lists companies that signed up on their own from the public page.',
     'Data exports and deletion requests come from companies under the DPDP Act. Deletion removes the company\'s personal data and cannot be undone.',
   ] },
-  '/security': { title: 'Platform Security', points: [
-    'Sign-in rules for super admins and every company: 2-step sign-in, lockout after wrong passwords, password length.',
-    'Trusted devices skip the code for the number of days set here.',
-    'Forgot password always starts with an email code. The security code is asked as well only when the forgot-password switch is on and the super admin signs in with an authenticator app.',
+  '/security': { title: 'Security Rules', points: [
+    'Platform-wide sign-in rules, sorted by who they apply to: Super Admins, Companies, Passwords & Lockout, and Google.',
+    'Your own 2-step sign-in, authenticator app and trusted devices are in My Account → Security, not here.',
+    'One person\'s locked login or lost phone: Users → open the user → Security.',
+    'Forgot password always starts with an email code. The security code is asked as well only when the forgot-password switch (Super Admins tab) is on and the person signs in with an authenticator app.',
     'Google sign-in only works when the backend has the Google client IDs configured.',
   ] },
   '/audit': { title: 'Audit Log', points: [
@@ -109,15 +110,20 @@ export const HELP: Record<string, PageHelp> = {
     'Alerts for super admins, such as new tickets and sign-up requests.',
     'Email alerts can be turned on or off under Support → Settings.',
   ] },
-  '/my-security': { title: 'My Security', points: [
+  '/account/security': { title: 'My Security', points: [
+    'Only your own sign-in. Platform-wide rules are in Security Rules.',
     '2-step sign-in asks for a code after your password. Use an authenticator app, or email if allowed.',
     'Recovery codes let you sign in if you lose your phone. Each one works once; keep them somewhere safe.',
     'Trusted devices skip the code for a while. Forget a device if you lost it or used a shared computer.',
+  ] },
+  '/account': { title: 'My Account', points: [
+    'Your name, photo, email and the companies you belong to.',
+    'Password, 2-step sign-in, authenticator app and Google are on the Security tab.',
   ] },
 };
 
 export function helpFor(path: string): PageHelp | undefined {
   if (HELP[path]) return HELP[path];
   const key = Object.keys(HELP).filter((k) => k !== '/' && path.startsWith(k)).sort((a, b) => b.length - a.length)[0];
-  return key && path === key ? HELP[key] : undefined;
+  return key ? HELP[key] : undefined;
 }

@@ -208,6 +208,8 @@ export const EP = {
   recurringUpdate: 'expenses/recurring/update/', recurringDeactivate: 'expenses/recurring/deactivate/',
   entryCreate: 'expenses/recurring/entries/create/', entryUpdate: 'expenses/recurring/entries/update/', entryDeactivate: 'expenses/recurring/entries/deactivate/',
   reimbList: 'expenses/reimbursements/list/', reimbDetail: 'expenses/reimbursements/detail/', reimbReview: 'expenses/reimbursements/review/', reimbPay: 'expenses/reimbursements/mark-paid/',
+  // batch 65: annual salary statement (financial year April - March)
+  salaryStatement: 'payroll/salary-statement/', salaryStatementBulk: 'payroll/salary-statement/bulk/',
   // project payments
   ppCreate: 'payments/project/payment-create/', ppList: 'payments/project/payment-list/', ppDetail: 'payments/project/payment-detail/',
   ppUpdate: 'payments/project/payment-update/', ppCancel: 'payments/project/payment-cancel/',

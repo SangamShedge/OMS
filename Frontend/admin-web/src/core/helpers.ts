@@ -58,11 +58,13 @@ export function allowedScopes(
 }
 
 // ---------------------------------------------------------------- date presets (used from Batch 2)
-export type RangePreset = 'today' | 'yesterday' | 'lastSevenDays' | 'lastWeek' | 'lastMonth' | 'custom';
+export type RangePreset = 'today' | 'yesterday' | 'lastSevenDays' | 'lastThirtyDays' | 'thisMonth' | 'lastWeek' | 'lastMonth' | 'custom';
 export function presetRange(p: Exclude<RangePreset, 'custom'>): { from_date: string; to_date: string } {
   const now = new Date();
   switch (p) {
     case 'lastSevenDays': return { from_date: apiDate(subDays(now, 6)), to_date: apiDate(now) };
+    case 'lastThirtyDays': return { from_date: apiDate(subDays(now, 29)), to_date: apiDate(now) };
+    case 'thisMonth': return { from_date: apiDate(startOfMonth(now)), to_date: apiDate(now) };
     case 'today': return { from_date: apiDate(now), to_date: apiDate(now) };
     case 'yesterday': { const y = subDays(now, 1); return { from_date: apiDate(y), to_date: apiDate(y) }; }
     // last full Monday-Sunday week, and the last full calendar month

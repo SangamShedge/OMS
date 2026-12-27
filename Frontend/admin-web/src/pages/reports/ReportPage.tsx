@@ -1,4 +1,5 @@
 import '../dashboard/dashboard.css';
+import { QuickRange } from '../../components/DateRangeBar';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Download, Filter, RotateCcw, SlidersHorizontal } from 'lucide-react';
@@ -134,6 +135,10 @@ export default function ReportPage() {
           {(view.options ?? []).map((o) => { const v = typeof o === 'string' ? o : o.value; return (
             <button key={v} type="button" className={draft.view === v ? 'active' : ''} aria-pressed={draft.view === v} onClick={() => { const d = { ...draft, view: v }; setDraft(d); setApplied(d); setPage(1); }}>{VIEW_LABEL[meta.key]?.[v] ?? (typeof o === 'string' ? nice(o) : o.label)}</button>); })}
         </div>}
+        {meta.filters.some((x) => x.key === 'from_date') && meta.filters.some((x) => x.key === 'to_date') && (
+          <div className="rep-quick"><span className="muted small">Dates</span>
+            <QuickRange allowAll={false} from={String(draft.from_date ?? '')} to={String(draft.to_date ?? '')} onChange={(x, y) => { const d = { ...draft, from_date: x, to_date: y }; setDraft(d); setApplied(d); setPage(1); }} /></div>
+        )}
         <div className="rep-filters">
           {shown.map((f) => <FilterInput key={f.key} f={f} value={draft[f.key] ?? ''} onChange={set(f.key)} data={data} />)}
         </div>

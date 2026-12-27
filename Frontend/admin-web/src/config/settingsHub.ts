@@ -43,10 +43,9 @@ export const SETTINGS_HUB: HubArea[] = [
   },
   {
     title: 'Attendance and shifts', tone: 'green', entries: [
-      { path: '/attendance-settings', text: 'Selfie, location, grace time, half day, overtime, comp off and shift swaps.', keywords: 'grace late selfie gps radius overtime comp off swap absent' },
+      { path: '/attendance-settings', text: 'Selfie, location, grace time, half day, overtime, comp off, shift swaps and the face-only kiosk.', keywords: 'grace late selfie gps radius overtime comp off swap absent face index kiosk recognition' },
       { path: '/shifts', text: 'Shift timings and who works which shift.', keywords: 'timing roster' },
       { path: '/attendance-devices', text: 'Kiosk tablets and devices used to punch in.', keywords: 'kiosk tablet biometric' },
-      { path: '/attendance/face-index', text: 'Who the face-only kiosk can recognise; build face signatures.', keywords: 'face recognition kiosk photo biometric index' },
     ],
   },
   {

@@ -86,10 +86,10 @@ export function UnsavedBar({ dirty: isDirty, busy, onSave, onDiscard, saveLabel 
   if (!isDirty) return null;
   return (
     <div className="unsaved-bar" role="status">
-      <span><CircleAlert />You have unsaved changes</span>
+      <span><CircleAlert /><span className="ub-long">You have unsaved changes</span><span className="ub-short">Unsaved changes</span></span>
       <div className="row gap-s">
         <button className="btn sm" disabled={busy} onClick={onDiscard}>Discard</button>
-        <button className="btn primary sm" disabled={busy} onClick={onSave}>{busy ? <Spinner /> : <Save />}{saveLabel}</button>
+        <button className="btn primary sm" disabled={busy} onClick={onSave}>{busy ? <Spinner /> : <Save />}<span className="ub-long">{saveLabel}</span><span className="ub-short">Save</span></button>
       </div>
     </div>
   );

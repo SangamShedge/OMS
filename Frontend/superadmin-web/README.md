@@ -90,3 +90,12 @@ All paths live in `src/config/api.ts`; one function per endpoint in `src/service
 
 - Sign-In Security: new switch "Ask the security code on forgot password (super admins)" (`superadmin_reset_app_code`, off by default).
 - Forgot password follows `second_step.required` from verify-otp, so with the switch off it is email code + new password only.
+
+## Batch 65 + queue (27 Dec 2026)
+
+- Support ticket: real chat view (customer left, support right, internal notes in yellow, day separators, docked reply box, picture thumbnails).
+- Security Rules (`/security/:tab`): Super Admins, Companies, Passwords, Google tabs, each with "Applies to".
+- My Account (`/account/profile`, `/account/security`): profile + own security in one place; Change Password and Sign Out Everywhere moved to Security. `/profile` and `/my-security` redirect.
+- Users: edit modal has Details / Security tabs (Unlock Login, Reset 2-Step Sign-In).
+- Page numbers + Go to page: Storage cleanup log (server total), Locations search and post offices, Statutory rates and slabs.
+- Plans > modules: hint on what switching a module off hides (backend batch 65).

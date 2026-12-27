@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { QuickRange } from '../../components/DateRangeBar';
 import { approvalCancel } from '../../services/approvals';
 import { useConfirm } from '../../components/ConfirmDialog';
 import { RefreshCw } from 'lucide-react';
@@ -98,6 +99,7 @@ function History() {
             onChange={(event) => { setFrom(event.target.value); setPage(1); }} />
           <input className="input" type="date" aria-label="To date" value={to} style={{ width: 150 }}
             onChange={(event) => { setTo(event.target.value); setPage(1); }} />
+          <QuickRange from={from} to={to} onChange={(a, b) => { setFrom(a); setTo(b); setPage(1); }} />
         </FilterBar>
       </Card>
       <Async loading={history.loading} error={history.error} hasData={!history.loading && !history.error && !!history.data}

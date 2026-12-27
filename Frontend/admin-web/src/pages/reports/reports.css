@@ -60,3 +60,4 @@
 @media (max-width: 700px) { .hub-hero { padding: 14px 16px; border-radius: 14px; } .hub-hero h1 { font-size: 28px; } }
 .rep-switch { height: 36px; width: auto; min-width: 170px; }
 .nav-group-title.current { color: var(--sidebar-text, inherit); }
+.rep-quick { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 10px; }

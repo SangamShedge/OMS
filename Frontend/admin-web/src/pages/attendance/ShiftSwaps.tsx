@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { QuickRange } from '../../components/DateRangeBar';
 import { ApprovalSteps, approvalHint } from '../../components/ApprovalSteps';
 import { Check, ListFilter, Repeat, X } from 'lucide-react';
 import { ToneBadge } from '../../components/Badge';
@@ -79,6 +80,7 @@ export default function ShiftSwaps() {
         <label className="swap-filter-field">From date<input className="input" type="date" value={from} onChange={(event) => { setFrom(event.target.value); setPage(1); }} /></label>
         <label className="swap-filter-field">To date<input className="input" type="date" min={from || undefined} value={to} onChange={(event) => { setTo(event.target.value); setPage(1); }} /></label>
         </div>
+        <QuickRange from={from} to={to} onChange={(a, b) => { setFrom(a); setTo(b); setPage(1); }} />
       </div>
     </Card>
     <Card flush>

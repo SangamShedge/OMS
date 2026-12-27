@@ -39,7 +39,7 @@ export default function TicketDetail() {
   const [move, setMove] = useState<TicketStatus | null>(null); const [note, setNote] = useState(''); const [moveErr, setMoveErr] = useState('');
   const pickFile = useRef<HTMLInputElement>(null);
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }); }, [d?.comments.length]);
+  useEffect(() => { const box = end.current?.parentElement; if (box) box.scrollTop = box.scrollHeight; }, [d?.comments.length]); // scroll the card, not the page
 
   if (!d) return <div className="page"><BackLink to="/helpdesk/my">Back</BackLink><Async loading={q.loading} error={q.error} hasData={false} onRetry={q.retry}><span /></Async></div>;
   const t = d.ticket, a = d.allowed_actions;

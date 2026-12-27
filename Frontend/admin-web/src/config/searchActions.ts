@@ -1,4 +1,4 @@
-import { CalendarPlus, FilePlus2, Play, UserPlus, Megaphone, Receipt, Laptop, DoorOpen, KeyRound, Palette, UserCircle, Gift, ShieldCheck, CreditCard, HardDrive, Briefcase, Network, FileUp, ScanFace } from 'lucide-react';
+import { CalendarPlus, FilePlus2, Play, UserPlus, Megaphone, Receipt, Laptop, DoorOpen, KeyRound, Palette, UserCircle, Gift, ShieldCheck, CreditCard, HardDrive, Briefcase, Network, FileUp, ScanFace, LifeBuoy } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 /** Things people want to DO, found by the search box (Ctrl+K). The path is where it starts; `anyOf` is the permission (empty = everyone). */
@@ -20,8 +20,9 @@ export const ACTIONS: SearchAction[] = [
   { title: 'Turn on 2FA for the company', where: 'Admin › Company account › Security & 2FA', to: '/settings/security', icon: ShieldCheck, anyOf: ['settings.manage'], keywords: '2fa two factor otp security password lockout require' },
   { title: 'Post a job opening', where: 'People › Recruitment', to: '/recruitment/openings', icon: Briefcase, anyOf: ['applicant.update'], keywords: 'job vacancy hiring careers link share' },
   { title: 'Import attendance from a device file', where: 'Attendance › Import from device', to: '/attendance/import', icon: FileUp, keywords: 'biometric fingerprint machine zkteco essl punch log csv excel register upload import device attendance file' },
-  { title: 'Face index for the kiosk', where: 'Attendance › Settings › Face index', to: '/attendance/face-index', icon: ScanFace, keywords: 'face recognition kiosk photo signature biometric face only' },
+  { title: 'Face index for the kiosk', where: 'Attendance settings › Face-only kiosk', to: '/attendance-settings', icon: ScanFace, keywords: 'face recognition kiosk photo signature biometric face only' },
   { title: 'Team structure', where: 'People › Team structure', to: '/employees/team-structure', icon: Network, keywords: 'org chart organisation organization reporting manager hierarchy tree team who reports' },
+  { title: 'Contact support (raise a ticket)', where: 'Help', to: '/help?new=1', icon: LifeBuoy, anyOf: ['support.raise', 'support.view_all'], keywords: 'ticket support problem issue bug help contact complaint not working error raise' },
   { title: 'Change my password', where: 'Account', to: '/change-password', icon: KeyRound, keywords: 'security sign in' },
   { title: 'Set up an authenticator app for 2FA', where: 'Account › My security & 2FA', to: '/security', icon: ShieldCheck, keywords: '2fa otp two factor google recovery codes trusted devices' },
   { title: 'Change theme and colours', where: 'Account › Appearance', to: '/appearance', icon: Palette, keywords: 'dark mode light sidebar' },

@@ -5,7 +5,7 @@ import { Ban, ChevronRight, CircleAlert, Database, Hash, Map as MapIcon, MapPin,
 import { fmtDateTime, fmtNum } from '../core/format';
 import { useLoad } from '../core/useLoad';
 import { useToast } from '../components/toast';
-import { Badge, Card, Confirm, Empty, Field, Loading, Modal, PageHead, Spinner, Stat, Switch, Tabs } from '../components/ui';
+import { Badge, Card, Confirm, Empty, Field, Loading, Modal, PageHead, Spinner, Pager, Stat, Switch, Tabs, usePaged } from '../components/ui';
 import * as api from '../services/api';
 import type { District, PincodeLookup, PincodeRow, State, Taluka } from '../services/models';
 import PostOffices, { ExportModal, ImportModal } from './PostOffices';
@@ -337,6 +337,7 @@ function Pincodes() {
 function Lookup() {
   const [pin, setPin] = useState('');
   const [res, setRes] = useState<PincodeLookup | null>(null);
+  const po = usePaged(res?.post_offices ?? [], 10);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const go = async (p = pin) => {
@@ -368,10 +369,11 @@ function Lookup() {
             <div className="table-wrap mt" style={{ border: '1px solid var(--line)', borderRadius: 10 }}>
               <table className="table">
                 <thead><tr><th>Post Office</th><th>Type</th><th>Taluka</th></tr></thead>
-                <tbody>{res.post_offices.map((p, i) => (
+                <tbody>{po.slice.map((p, i) => (
                   <tr key={i}><td><div className="cell-main">{p.name}</div><div className="cell-sub">{p.locality}</div></td><td><Badge tone={p.is_delivery ? 'green' : 'grey'}>{p.office_type_label}</Badge></td><td>{p.taluka || '–'}</td></tr>
                 ))}</tbody>
               </table>
+              {po.pages > 1 && <Pager {...po} noun="post offices" />}
             </div>
           )}
         </div>
@@ -385,6 +387,7 @@ function SearchBox({ states }: { states: State[] }) {
   const [stateId, setStateId] = useState<number | null>(null);
   const [rows, setRows] = useState<PincodeRow[] | null>(null);
   const [err, setErr] = useState('');
+  const sr = usePaged(rows ?? [], 20);
   useEffect(() => {
     if (q.trim().length < 3) { setRows(null); setErr(''); return; }
     let live = true;
@@ -406,14 +409,14 @@ function SearchBox({ states }: { states: State[] }) {
       </div>
       {err && <div className="card-body"><div className="alert bad">{err}</div></div>}
       {rows && (rows.length === 0 ? <Empty title="No Match" /> : (
-        <div className="table-wrap" style={{ maxHeight: 420, overflowY: 'auto' }}>
+        <><div className="table-wrap">
           <table className="table">
             <thead><tr><th>Pincode</th><th>Area</th><th>Taluka</th><th>District</th></tr></thead>
-            <tbody>{rows.map((r, i) => (
+            <tbody>{sr.slice.map((r, i) => (
               <tr key={i}><td className="mono">{r.pincode}</td><td>{r.locality}</td><td>{r.taluka || '–'}</td><td><div>{r.district || '–'}</div><div className="cell-sub">{r.state}</div></td></tr>
             ))}</tbody>
           </table>
-        </div>
+        </div><Pager {...sr} noun="matches" /></>
       ))}
     </Card>
   );

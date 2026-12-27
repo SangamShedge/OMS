@@ -4,7 +4,7 @@ import { CircleAlert, Landmark, Layers, Pencil, Percent, Plus } from 'lucide-rea
 import { fmtDate, fmtMoney, fmtNum } from '../core/format';
 import { useLoad } from '../core/useLoad';
 import { useToast } from '../components/toast';
-import { Badge, Card, Empty, Field, Loading, Modal, PageHead, Spinner, Switch, Tabs } from '../components/ui';
+import { Badge, Card, Empty, Field, Loading, Modal, PageHead, Pager, Spinner, Switch, Tabs, usePaged } from '../components/ui';
 import { CALC_BASES, COMPONENTS, FREQUENCIES, GENDERS, SLAB_TYPES, labelOf } from '../config/labels';
 import * as api from '../services/api';
 import { checkAll, rules as R } from '../core/validate';
@@ -50,6 +50,7 @@ function Rates({ orgs }: { orgs: Organization[] }) {
   const rates = useLoad(() => api.rateList(filters), [filters]);
   const [edit, setEdit] = useState<RateConfig | 'new' | null>(null);
   const rows = (rates.data ?? []).filter((r) => (scope === 'platform' ? r.organization == null : true));
+  const pr = usePaged(rows, 20);
   const orgName = (id: number | null) => (id == null ? null : orgs.find((o) => o.id === id)?.organization_name ?? `#${id}`);
 
   return (
@@ -71,11 +72,11 @@ function Rates({ orgs }: { orgs: Organization[] }) {
       {rates.loading && !rates.data ? <Loading /> : rates.error ? <div className="card-body"><div className="alert bad">{rates.error}</div></div> : rows.length === 0 ? (
         <Empty icon={<Percent />} title="No Rates" />
       ) : (
-        <div className="table-wrap">
+        <><div className="table-wrap">
           <table className="table">
             <thead><tr><th>Component</th><th className="num">Rate</th><th className="num">Wage Ceiling</th><th>Calculated On</th><th>Effective</th><th>Applies To</th><th /></tr></thead>
             <tbody>
-              {rows.map((r) => {
+              {pr.slice.map((r) => {
                 const a = active(r.effective_from, r.effective_to);
                 return (
                   <tr key={r.id}>
@@ -91,7 +92,7 @@ function Rates({ orgs }: { orgs: Organization[] }) {
               })}
             </tbody>
           </table>
-        </div>
+        </div><Pager {...pr} noun="rates" /></>
       )}
       <RateForm open={edit !== null} rate={edit === 'new' ? null : edit} orgs={orgs} onClose={() => setEdit(null)} onSaved={() => rates.reload()} />
     </Card>
@@ -180,6 +181,7 @@ function Slabs({ states, initialType }: { states: State[]; initialType: string }
   const [stateId, setStateId] = useState<number | 0>(0);
   const meta = SLAB_TYPES.find((t) => t.id === type)!;
   const slabs = useLoad(() => api.slabList({ slab_type: type, ...(meta.stateWise && stateId ? { state_id: stateId } : {}) }), [type, stateId]);
+  const ps = usePaged(slabs.data ?? [], 20);
   const [edit, setEdit] = useState<Slab | 'new' | null>(null);
 
   return (
@@ -200,11 +202,11 @@ function Slabs({ states, initialType }: { states: State[]; initialType: string }
       {slabs.loading && !slabs.data ? <Loading /> : slabs.error ? <div className="card-body"><div className="alert bad">{slabs.error}</div></div> : !slabs.data?.length ? (
         <Empty icon={<Layers />} title="No Slabs" />
       ) : (
-        <div className="table-wrap">
+        <><div className="table-wrap">
           <table className="table">
             <thead><tr>{meta.stateWise && <th>State</th>}{type === 'PT' && <th>Applies To</th>}<th className="num">Income From</th><th className="num">Income To</th><th className="num">{type.startsWith('TDS') ? 'Tax Rate' : 'Amount'}</th><th>Frequency</th><th>Effective</th><th /></tr></thead>
             <tbody>
-              {slabs.data.map((s) => {
+              {ps.slice.map((s) => {
                 const a = active(s.effective_from, s.effective_to);
                 return (
                   <tr key={s.id}>
@@ -224,7 +226,7 @@ function Slabs({ states, initialType }: { states: State[]; initialType: string }
               })}
             </tbody>
           </table>
-        </div>
+        </div><Pager {...ps} noun="slabs" /></>
       )}
       <SlabForm open={edit !== null} slab={edit === 'new' ? null : edit} type={type} states={states} defaultState={stateId || null}
         onClose={() => setEdit(null)} onSaved={() => slabs.reload()} />

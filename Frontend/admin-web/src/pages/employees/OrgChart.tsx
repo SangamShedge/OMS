@@ -141,12 +141,8 @@ export default function OrgChart() {
             {data.roots.length === 0 && <p className="muted" style={{ padding: 16 }}>{filtered ? 'Nobody matches. Try another name or clear the filters.' : "No reporting lines yet. Set each employee's manager (Reports to) on their profile."}</p>}
             {data.roots.length > 0 && (
               <ZoomCanvas key={`${branchId}|${deptId}|${term}`} focusId={focusId} onFocused={() => setFocusId(null)} onExpand={() => void expandLevel()} onCollapse={collapseAll}>
-                <ul className="oc-tree" role="tree" aria-label="Team structure">
-                  {data.roots.map((r) => (
-                    <Branch key={r.id} n={r} open={open} kidsOf={kidsOf} onToggle={toggle} onPick={setCard} me={data.me}
-                      visible={null} highlight={filtered ? inFilter : null} />
-                  ))}
-                </ul>
+                <NetTree roots={data.roots} open={open} kidsOf={kidsOf} onToggle={toggle} onPick={setCard} me={data.me}
+                  highlight={filtered ? inFilter : null} />
               </ZoomCanvas>
             )}
           </Card>
@@ -170,44 +166,128 @@ function FixLink({ id }: { id: number }) {
   return <button type="button" className="btn btn-sm" style={{ marginLeft: 10 }} onClick={() => nav(`/employees/${encodeId(id)}/edit`)}>Fix</button>;
 }
 
-function Branch({ n, open, kidsOf, onToggle, onPick, me, visible, highlight }: {
-  n: OrgNode; open: Set<number>; kidsOf: (n: OrgNode) => OrgNode[]; onToggle: (n: OrgNode) => void; onPick: (id: number) => void;
-  me: number | null; visible: Set<number> | null; highlight: ((n: OrgNode) => boolean) | null;
+/* ---------- batch 66b: connected diagram ----------
+ * Every person is a card placed by our own layout, and every reporting line is a curved wire drawn in one SVG layer,
+ * so the lines always reach the right person, also for a team inside a big team. Big teams (more than 8) stack the
+ * people without an open team in columns, each column hanging from its own wire; people whose team is open sit
+ * next to the columns with their whole tree. Cards and wires glide to their new place when a team opens or closes.
+ */
+const NW = 176, NH = 140, GX = 28, GY = 86, CGY = 16, SPINE = 26, ROOT_GAP = 72;
+type Placed = { n: OrgNode; x: number; y: number; depth: number; parent: number | null };
+type Wire = { child: number; parent: number; d: string };
+type Laid = { w: number; h: number; rootX: number; nodes: Placed[]; wires: Wire[] };
+
+const curve = (x1: number, y1: number, x2: number, y2: number) => {
+  const m = (y1 + y2) / 2;
+  return `M ${x1} ${y1} C ${x1} ${m}, ${x2} ${m}, ${x2} ${y2}`;
+};
+const shift = (l: Laid, dx: number, dy: number): Laid => ({
+  ...l,
+  nodes: l.nodes.map((p) => ({ ...p, x: p.x + dx, y: p.y + dy })),
+  wires: l.wires.map((w) => ({ ...w, d: w.d.replace(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g, (_, x, y) => `${+x + dx} ${+y + dy}`) })),
+});
+
+function layout(n: OrgNode, depth: number, parent: number | null, isOpen: (n: OrgNode) => boolean, kidsOf: (n: OrgNode) => OrgNode[]): Laid {
+  const self: Placed = { n, x: 0, y: 0, depth, parent };
+  const kids = isOpen(n) ? kidsOf(n) : [];
+  if (!kids.length) return { w: NW, h: NH, rootX: 0, nodes: [self], wires: [] };
+  const opened = (c: OrgNode) => isOpen(c) && kidsOf(c).length > 0;
+  type Block = { w: number; h: number; laid?: Laid; col?: OrgNode[] };
+  const blocks: Block[] = [];
+  if (kids.length > BIG_TEAM) {
+    const leaves = kids.filter((c) => !opened(c));
+    // even columns (sizes differ by at most one), about 5 people high, at most 6 wide
+    const cols = Math.min(6, Math.max(1, Math.ceil(leaves.length / 5)));
+    let i = 0;
+    for (let c = 0; c < cols && i < leaves.length; c += 1) {
+      const size = Math.ceil((leaves.length - i) / (cols - c));
+      const col = leaves.slice(i, i + size); i += size;
+      blocks.push({ w: SPINE + NW, h: col.length * NH + (col.length - 1) * CGY, col });
+    }
+    kids.filter(opened).forEach((c) => { const l = layout(c, depth + 1, n.id, isOpen, kidsOf); blocks.push({ w: l.w, h: l.h, laid: l }); });
+  } else {
+    kids.forEach((c) => { const l = layout(c, depth + 1, n.id, isOpen, kidsOf); blocks.push({ w: l.w, h: l.h, laid: l }); });
+  }
+  const rowW = blocks.reduce((t, b) => t + b.w, 0) + GX * (blocks.length - 1);
+  const w = Math.max(NW, rowW);
+  const rowY = NH + GY;
+  let x = (w - rowW) / 2;
+  const nodes: Placed[] = []; const wires: Wire[] = [];
+  const targets: number[] = [];
+  const placedBlocks = blocks.map((b) => { const bx = x; x += b.w + GX; return { b, bx }; });
+  // centre the manager over the people directly under them
+  placedBlocks.forEach(({ b, bx }) => { targets.push(b.laid ? bx + b.laid.rootX + NW / 2 : bx + SPINE / 2); });
+  const px = Math.max(0, Math.min(w - NW, (Math.min(...targets) + Math.max(...targets)) / 2 - NW / 2));
+  self.x = px; nodes.push(self);
+  const sx = px + NW / 2, sy = NH + 10;
+  let h = NH;
+  placedBlocks.forEach(({ b, bx }) => {
+    h = Math.max(h, rowY + b.h);
+    if (b.laid) {
+      const l = shift(b.laid, bx, rowY);
+      nodes.push(...l.nodes); wires.push(...l.wires);
+      wires.push({ child: b.laid.nodes[0].n.id, parent: n.id, d: curve(sx, sy, bx + b.laid.rootX + NW / 2, rowY) });
+    } else if (b.col) {
+      const spX = bx + SPINE / 2;
+      b.col.forEach((c, i) => {
+        const cy = rowY + i * (NH + CGY), mid = cy + 34;
+        nodes.push({ n: c, x: bx + SPINE, y: cy, depth: depth + 1, parent: n.id });
+        const r = 12;
+        wires.push({ child: c.id, parent: n.id,
+          d: `${curve(sx, sy, spX, rowY - 6)} L ${spX} ${mid - r} Q ${spX} ${mid}, ${spX + r} ${mid} L ${bx + SPINE} ${mid}` });
+      });
+    }
+  });
+  return { w, h, rootX: px, nodes, wires };
+}
+
+function NetTree({ roots, open, kidsOf, onToggle, onPick, me, highlight }: {
+  roots: OrgNode[]; open: Set<number>; kidsOf: (n: OrgNode) => OrgNode[]; onToggle: (n: OrgNode) => void; onPick: (id: number) => void;
+  me: number | null; highlight: ((n: OrgNode) => boolean) | null;
 }) {
-  if (visible && !visible.has(n.id)) return null;
-  const kids = kidsOf(n).filter((c) => !visible || visible.has(c.id));
-  const isOpen = open.has(n.id) || !!visible;
-  const showKids = isOpen && kids.length > 0;
-  const big = kids.length > BIG_TEAM;
+  const [hot, setHot] = useState<number | null>(null);
+  const lay = useMemo(() => {
+    const isOpen = (n: OrgNode) => open.has(n.id);
+    let x = 0; let h = 0; const nodes: Placed[] = []; const wires: Wire[] = [];
+    roots.forEach((r) => {
+      const l = shift(layout(r, 1, null, isOpen, kidsOf), x, 0);
+      nodes.push(...l.nodes); wires.push(...l.wires); x += l.w + ROOT_GAP; h = Math.max(h, l.h);
+    });
+    return { w: Math.max(NW, x - ROOT_GAP), h: h + 16, nodes, wires };
+  }, [roots, open, kidsOf]);
+  // the wires to light up: the hovered person's line up to the top, and the lines down to their own people
+  const lit = useMemo(() => {
+    const s = new Set<string>(); if (hot == null) return s;
+    const up = new Map(lay.nodes.map((p) => [p.n.id, p.parent]));
+    let c: number | null = hot;
+    while (c != null) { const p: number | null = up.get(c) ?? null; if (p != null) s.add(`${p}>${c}`); c = p; }
+    lay.wires.forEach((w) => { if (w.parent === hot) s.add(`${w.parent}>${w.child}`); });
+    return s;
+  }, [hot, lay]);
   return (
-    <li role="treeitem" aria-expanded={n.direct_count ? isOpen : undefined} aria-selected={false} className={big && showKids ? 'has-grid' : ''}>
-      <div className="oc-node" data-id={n.id}>
-        <PersonCard n={n} onPick={onPick} me={me} dim={!!highlight && !highlight(n)} />
-        {n.direct_count > 0 && (
-          <button type="button" className={`oc-toggle ${isOpen ? 'open' : ''}`} onClick={() => onToggle(n)}
-            aria-label={isOpen ? `Hide ${n.name}'s team` : `Show ${n.name}'s team (${n.direct_count})`}>
-            {isOpen ? <ChevronUp size={13} /> : <><Users size={12} /> {n.direct_count}</>}
-          </button>
-        )}
-      </div>
-      {showKids && !big && (
-        <ul role="group">
-          {kids.map((c) => <Branch key={c.id} n={c} open={open} kidsOf={kidsOf} onToggle={onToggle} onPick={onPick} me={me} visible={visible} highlight={highlight} />)}
-        </ul>
-      )}
-      {showKids && big && (
-        <div className="oc-bigteam" role="group" aria-label={`${n.name}'s team (${kids.length})`}>
-          <div className="oc-bigteam-head">{n.name.split(' ')[0]}'s team · {kids.length} people</div>
-          <ul className="oc-bigteam-grid">
-            {kids.map((c) => (
-              <li key={c.id} className={open.has(c.id) && kidsOf(c).length ? 'wide' : ''}>
-                <ul className="oc-tree oc-subtree"><Branch n={c} open={open} kidsOf={kidsOf} onToggle={onToggle} onPick={onPick} me={me} visible={visible} highlight={highlight} /></ul>
-              </li>
-            ))}
-          </ul>
+    <div className={`oc-net ${hot != null ? 'has-hot' : ''}`} style={{ width: lay.w, height: lay.h }} role="tree" aria-label="Team structure">
+      <svg className="oc-wires" width={lay.w} height={lay.h} aria-hidden="true">
+        {lay.wires.map((w) => {
+          const k = `${w.parent}>${w.child}`;
+          return <path key={k} d={w.d} className={lit.has(k) ? 'hot' : ''} style={{ d: `path("${w.d}")` } as React.CSSProperties} />;
+        })}
+      </svg>
+      {lay.nodes.map((p) => (
+        <div key={p.n.id} className="oc-node oc-placed" data-id={p.n.id} role="treeitem" aria-level={p.depth} aria-selected={false}
+          aria-expanded={p.n.direct_count ? open.has(p.n.id) : undefined}
+          style={{ transform: `translate(${p.x}px, ${p.y}px)` }}
+          onMouseEnter={() => setHot(p.n.id)} onMouseLeave={() => setHot((h) => (h === p.n.id ? null : h))}
+          onFocus={() => setHot(p.n.id)} onBlur={() => setHot((h) => (h === p.n.id ? null : h))}>
+          <PersonCard n={p.n} onPick={onPick} me={me} dim={!!highlight && !highlight(p.n)} />
+          {p.n.direct_count > 0 && (
+            <button type="button" className={`oc-toggle ${open.has(p.n.id) ? 'open' : ''}`} onClick={() => onToggle(p.n)}
+              aria-label={open.has(p.n.id) ? `Hide ${p.n.name}'s team` : `Show ${p.n.name}'s team (${p.n.direct_count})`}>
+              {open.has(p.n.id) ? <ChevronUp size={13} /> : <><Users size={12} /> {p.n.direct_count}</>}
+            </button>
+          )}
         </div>
-      )}
-    </li>
+      ))}
+    </div>
   );
 }
 
@@ -320,7 +400,15 @@ function ZoomCanvas({ children, focusId, onFocused, onExpand, onCollapse }: {
   const size = () => {
     const el = stage.current, box = vp.current;
     if (!el || !box) return null;
+    box.scrollTop = 0; box.scrollLeft = 0;
     return { w: el.offsetWidth, h: el.offsetHeight, vw: box.clientWidth, vh: box.clientHeight };
+  };
+  /** Clicking a button deep in the tree makes the browser scroll this box to show it; turn that into a pan
+   *  so the view and "Fit to screen" stay correct. */
+  const onScroll = () => {
+    const box = vp.current; if (!box || (!box.scrollTop && !box.scrollLeft)) return;
+    const dx = box.scrollLeft, dy = box.scrollTop; box.scrollTop = 0; box.scrollLeft = 0;
+    setV((p) => ({ ...p, x: p.x - dx, y: p.y - dy }));
   };
   const fit = useCallback(() => {
     touched.current = true;
@@ -419,7 +507,7 @@ function ZoomCanvas({ children, focusId, onFocused, onExpand, onCollapse }: {
         <button type="button" className="btn btn-sm btn-ghost" title="Show only the top" onClick={onCollapse}><ChevronsDownUp size={14} /> Collapse all</button>
       </div>
       <div ref={vp} className="oc-viewport" tabIndex={0} aria-label="Team structure canvas. Drag to move, plus and minus keys to zoom."
-        onWheel={onWheel} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onKeyDown={onKey}>
+        onWheel={onWheel} onScroll={onScroll} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onKeyDown={onKey}>
         <div ref={stage} className="oc-stage" style={{ transform: `translate(${v.x}px, ${v.y}px) scale(${v.z})` }}>
           {children}
         </div>

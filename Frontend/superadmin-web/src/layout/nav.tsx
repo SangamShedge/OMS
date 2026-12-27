@@ -20,7 +20,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
     items: [
       { to: '/users', label: 'Users', icon: <Users /> },
       { to: '/roles', label: 'Roles', icon: <UserCog /> },
-      { to: '/security', label: 'Sign-In Security', icon: <Lock /> },
+      { to: '/security', label: 'Security Rules', icon: <Lock /> },
     ],
   },
   {
@@ -60,7 +60,6 @@ export const NAV: { group: string; items: NavItem[] }[] = [
 export function titleFor(path: string) {
   for (const g of NAV) for (const i of g.items) if (i.to !== '/' && !i.to.includes('?') && path.startsWith(i.to)) return i.label;
   if (path.startsWith('/notifications')) return 'Notifications';
-  if (path.startsWith('/profile')) return 'My Profile';
-  if (path.startsWith('/my-security')) return 'My Security';
+  if (path.startsWith('/account')) return 'My Account';
   return 'Overview';
 }

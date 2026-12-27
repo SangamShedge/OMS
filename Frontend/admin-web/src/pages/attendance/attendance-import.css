@@ -30,3 +30,10 @@
 .ai-prof-del { display: flex; align-items: flex-end; gap: 8px; }
 .ai-prof-del > :first-child { flex: 1; }
 @media (max-width: 720px) { .ai-unknown-row { grid-template-columns: 1fr; } }
+/* face index status line inside Attendance settings › Face-only kiosk */
+.fi-status { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); }
+.fi-status > svg { color: var(--accent); flex: none; }
+.fi-status-text { display: grid; gap: 1px; flex: 1; min-width: 0; }
+.fi-status-text span { font-size: 13px; color: var(--muted); }
+.fi-status.warn { border-color: #f59e0b; background: color-mix(in srgb, #f59e0b 10%, var(--surface)); }
+.fi-status.warn > svg, .fi-status.warn .fi-status-text span { color: #b45309; }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { ChevronDown, ChevronRight, Search, House, KeyRound, LogOut, ShieldCheck, ShieldOff, Menu as MenuIcon, Palette, User, CreditCard, Settings } from 'lucide-react';
+import { ChevronDown, ChevronRight, Search, House, KeyRound, LogOut, ShieldCheck, ShieldOff, Menu as MenuIcon, Palette, User, CreditCard, Settings, LifeBuoy, MessageSquarePlus } from 'lucide-react';
 import { MENU } from '../config/menu';
 import { useAuth } from '../core/auth';
 import { useConfirm } from './ConfirmDialog';
@@ -35,6 +35,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
   const crumb = hit && !hit.hidden && hit.group !== hit.label && hit.group !== 'Home' ? hit.group : '';
   const name = profile ? `${profile.first_name} ${profile.last_name}`.trim() || profile.username : '';
   const go = (p: string) => { setOpen(false); nav(p); };
+  const mayContact = !!profile?.is_org_owner || canAny(['support.raise', 'support.view_all']); // raise a platform support ticket
 
   async function signOut(all = false) {
     if (signingOut) return;
@@ -82,6 +83,9 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
               <button role="menuitem" onClick={() => go('/settings/plan')}><CreditCard size={16} />Plan &amp; billing</button>
               <button role="menuitem" onClick={() => go('/settings')}><Settings size={16} />All settings</button>
             </>}
+            <div className="account-menu-separator" role="separator" />
+            <button role="menuitem" onClick={() => go('/help')}><LifeBuoy size={16} />Help &amp; answers</button>
+            {mayContact && <button role="menuitem" onClick={() => go('/help?new=1')}><MessageSquarePlus size={16} />Contact support</button>}
             <div className="account-menu-separator" role="separator" />
             <button role="menuitem" disabled={signingOut} onClick={() => void signOut()}><LogOut size={16} />Log out</button>
             <button role="menuitem" className="danger" disabled={signingOut} onClick={() => void signOut(true)}><ShieldOff size={16} />Log out of all devices</button>

@@ -350,7 +350,8 @@ function Log({ orgs }: { orgs: Organization[] }) {
   const [org, setOrg] = useState('');
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(25);
-  const logs = useLoad(() => api.stLogs({ page, page_size: size, ...(runType ? { run_type: runType } : {}), ...(category ? { category } : {}), ...(status ? { status } : {}), ...(org ? { organization_id: Number(org) } : {}) }),
+  const [pg, setPg] = useState<{ total?: number; total_pages?: number } | null>(null);
+  const logs = useLoad(() => api.stLogs({ page, page_size: size, ...(runType ? { run_type: runType } : {}), ...(category ? { category } : {}), ...(status ? { status } : {}), ...(org ? { organization_id: Number(org) } : {}) }).then((r) => { setPg((r.raw?.pagination as { total?: number; total_pages?: number }) ?? null); return r; }),
     [runType, category, status, org, page, size]);
   useEffect(() => { setPage(1); }, [runType, category, status, org]);
   const running = (logs.data ?? []).some((l) => l.status === 'RUNNING');
@@ -403,7 +404,7 @@ function Log({ orgs }: { orgs: Organization[] }) {
               ))}</tbody>
             </table>
           </div>
-          <PageBar page={page} hasNext={rows.length >= size} size={size} onPage={setPage} onSize={(n) => { setSize(n); setPage(1); }} sizes={[25, 50, 100]} />
+          <PageBar page={page} pages={pg?.total_pages ?? undefined} total={pg?.total ?? undefined} noun="cleanups" hasNext={pg ? undefined : rows.length >= size} size={size} onPage={setPage} onSize={(n) => { setSize(n); setPage(1); }} sizes={[25, 50, 100]} />
         </>
       )}
     </Card>

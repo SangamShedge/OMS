@@ -29,8 +29,8 @@ export default function Shell() {
 
   const navItems = [
     ...NAV.flatMap((g) => g.items.map((i) => ({ to: i.to, label: i.label, group: g.group || 'Main' }))),
-    { to: '/profile', label: 'My Profile', group: 'Account' },
-    { to: '/my-security', label: 'My Security', group: 'Account' },
+    { to: '/account/profile', label: 'My Profile', group: 'Account' },
+    { to: '/account/security', label: 'My Security (Password, 2-Step)', group: 'Account' },
   ];
   const matches = q.trim()
     ? navItems.filter((i) => `${i.label} ${i.group}`.toLowerCase().includes(q.trim().toLowerCase()))
@@ -108,7 +108,7 @@ export default function Shell() {
           ))}
         </nav>
         <div className="side-foot">
-          <NavLink to="/profile" className="side-user">
+          <NavLink to="/account/profile" className="side-user">
             <Avatar name={name} src={profile?.profile_photo} />
             <span className="meta"><b>{name}</b><small>Super Admin</small></span>
           </NavLink>
@@ -234,8 +234,8 @@ export default function Shell() {
                   <b>{name}</b>
                   <div className="cell-sub">{profile?.email}</div>
                 </div>
-                <NavLink to="/profile"><UserRound />My Profile</NavLink>
-                <NavLink to="/my-security"><ShieldCheck />My Security</NavLink>
+                <NavLink to="/account/profile"><UserRound />My Profile</NavLink>
+                <NavLink to="/account/security"><ShieldCheck />Password & 2-Step</NavLink>
                 <button onClick={logout}><LogOut />Sign Out</button>
               </div>
             )}

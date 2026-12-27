@@ -293,7 +293,7 @@ function DefaultsTab() {
         {modRows.length > 0 && (
           <div>
             <div className="section-title">Modules offered on the platform</div>
-            <div className="cell-sub mb">Switched off = hidden for every company, whatever their plan.</div>
+            <div className="cell-sub mb">Switched off = hidden for every company, whatever their plan: its menus, its permissions in role lists and its Storage policy all disappear. Switching it on brings them back with nothing lost.</div>
             <div className="chips">
               {modRows.map((m) => {
                 const on = !disabledMods.includes(m.code);

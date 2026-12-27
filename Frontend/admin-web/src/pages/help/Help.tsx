@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ChevronDown, ChevronRight, HelpCircle, LifeBuoy, MessageSquarePlus, Search, Ticket } from 'lucide-react';
 import { Async, EmptyState } from '../../components/EmptyState';
@@ -35,10 +35,19 @@ export default function Help() {
   const [status, setStatus] = useState<'OPEN_ANY' | 'CLOSED'>('OPEN_ANY');
   const [page, setPage] = useState(1);
   const [raise, setRaise] = useState(false);
+  const [raiseSubject, setRaiseSubject] = useState('');
+  const openRaise = (subject = '') => { setRaiseSubject(subject); setRaise(true); };
   const { can: canDo, profile: me } = useAuth();
   const mayRaise = !!me?.is_org_owner || canDo('support.raise') || canDo('support.view_all');
   const opts = useApi(() => (mayRaise ? svc.supportOptions() : Promise.resolve({ ok: false as const, status: 403, message: '', data: null, errors: {}, raw: {} })), [mayRaise]);
   const canSupport = mayRaise && !!opts.data;
+  // ?new=1 (profile menu, Ctrl+K) opens the Contact support pop-up straight away
+  useEffect(() => {
+    if (!canSupport || params.get('new') !== '1') return;
+    openRaise(params.get('subject') ?? '');
+    const next = new URLSearchParams(params); next.delete('new'); next.delete('subject');
+    setParams(next, { replace: true });
+  }, [canSupport]); // eslint-disable-line react-hooks/exhaustive-deps
   const list = useApi(() => (canSupport ? svc.ticketList({ status, page, page_size: 10 }) : Promise.resolve({ ok: true, status: 200, message: '', data: [], errors: {}, raw: {} })), [canSupport, status, page]);
   const pagination = list.raw.pagination as Pagination | undefined;
   const openCount = status === 'OPEN_ANY' ? (pagination?.total ?? list.data?.length ?? 0) : 0;
@@ -61,10 +70,9 @@ export default function Help() {
         <p>{canSupport ? 'Find a quick answer, or raise a ticket and our team will get back to you.' : 'Quick answers for the pages you use.'}</p>
       </div>
       <div className="help-bar-side">
-        {view === 'faq'
-          ? <label className="help-search"><Search size={17} aria-hidden="true" />
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search questions" aria-label="Search help" /></label>
-          : canSupport && <button className="btn help-bar-btn" onClick={() => setRaise(true)}><Ticket size={16} /> Raise a ticket</button>}
+        {view === 'faq' && <label className="help-search"><Search size={17} aria-hidden="true" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search questions" aria-label="Search help" /></label>}
+        {canSupport && <button className="btn help-bar-btn" onClick={() => openRaise()}><MessageSquarePlus size={16} /> Contact support</button>}
       </div>
     </div>
 
@@ -89,7 +97,8 @@ export default function Help() {
         </nav>
         <section className="help-faq" aria-label="Common questions">
           {term && <div className="small muted">Results for “{q.trim()}”</div>}
-          {topics.length === 0 && <Card><EmptyState title="No matching question" hint="Try other words, or raise a ticket and ask us directly." /></Card>}
+          {topics.length === 0 && <Card><EmptyState title={`No answers for “${q.trim()}”`} hint={canSupport ? 'Try other words, or ask our support team directly.' : 'Try other words, or ask your organization owner or HR to raise a support ticket.'}
+            action={canSupport ? { label: 'Contact support', onClick: () => openRaise(q.trim()) } : undefined} /></Card>}
           {topics.map((t) => <div key={t.id} className={`help-group tone-${t.tone}`}>
             <h3>{t.title}</h3>
             <div className="card help-acc">
@@ -102,12 +111,12 @@ export default function Help() {
               })}
             </div>
           </div>)}
-          <div className="card help-cta">
+          {topics.length > 0 && <div className="card help-cta">
             <span className="help-cta-ico"><MessageSquarePlus size={20} /></span>
             <div className="help-cta-text"><b>Didn’t find your answer?</b>
               <span className="small muted">{canSupport ? 'Raise a ticket and our support team will reply.' : 'Ask your organization owner or HR to raise a support ticket for you.'}</span></div>
-            {canSupport && <button className="btn btn-primary" onClick={() => setRaise(true)}><Ticket size={16} /> Raise a ticket</button>}
-          </div>
+            {canSupport && <button className="btn btn-primary" onClick={() => openRaise(q.trim())}><MessageSquarePlus size={16} /> Contact support</button>}
+          </div>}
         </section>
       </div>
     </>}
@@ -144,6 +153,6 @@ export default function Help() {
       </div>
     ))}
 
-    {raise && opts.data && <NewTicketDialog options={opts.data} onClose={() => setRaise(false)} onDone={(id) => { setRaise(false); nav(`/help/tickets/${encodeId(id)}`); }} />}
+    {raise && opts.data && <NewTicketDialog options={opts.data} subject={raiseSubject} onClose={() => setRaise(false)} onDone={(id) => { setRaise(false); nav(`/help/tickets/${encodeId(id)}`); }} />}
   </div>;
 }

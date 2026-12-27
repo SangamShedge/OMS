@@ -110,3 +110,9 @@
   .help-t-go, .help-prio { display: none; }
 }
 @media (max-width: 600px) { .help-bar { padding: 14px 16px; border-radius: 14px; } .help-bar h1 { font-size: 26px; } .sp-msg { max-width: 100%; } }
+/* Contact support always next to the search */
+.help-bar-side { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; }
+@media (max-width: 900px) { .help-bar-side { flex-wrap: wrap; } }
+/* support ticket: the conversation scrolls inside its card, newest at the bottom, reply box stays in view */
+.sp-thread { max-height: max(320px, calc(100vh - 430px)); overflow-y: auto; padding: 2px 4px 2px 2px; overscroll-behavior: contain; }
+@media (max-width: 760px) { .sp-thread { max-height: none; overflow: visible; } }

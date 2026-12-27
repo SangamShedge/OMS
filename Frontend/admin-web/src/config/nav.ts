@@ -61,7 +61,7 @@ export const NAV: NavModule[] = [
       e('Holidays', '/holidays'),
       e('Work diary', '/worklog'),
     ],
-    settings: [{ path: '/attendance-settings' }, { path: '/shifts' }, { path: '/attendance-devices' }, { path: '/attendance/face-index' }, { path: '/leave/types' }, { path: '/worklog/settings' }],
+    settings: [{ path: '/attendance-settings' }, { path: '/shifts' }, { path: '/attendance-devices' }, { path: '/leave/types' }, { path: '/worklog/settings' }],
   },
   {
     id: 'payroll', title: 'Payroll', icon: IndianRupee,

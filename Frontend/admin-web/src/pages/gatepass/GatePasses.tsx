@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { QuickRange } from '../../components/DateRangeBar';
 import { Check, Download, Eye, Plus, Undo2, X } from 'lucide-react';
 import { approvalHint } from '../../components/ApprovalSteps';
 import { DataTable } from '../../components/DataTable';
@@ -79,6 +80,7 @@ export default function GatePasses() {
       <EmployeeFilter value={employee} onChange={reset(setEmployee)} />
       <input className="input" type="date" aria-label="From date" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1); }} />
       <input className="input" type="date" aria-label="To date" min={from || undefined} value={to} onChange={(e) => { setTo(e.target.value); setPage(1); }} />
+      <QuickRange from={from} to={to} onChange={(a, b) => { setFrom(a); setTo(b); setPage(1); }} />
       <label className="row small"><input type="checkbox" checked={overdue} onChange={(e) => { setOverdue(e.target.checked); setPage(1); }} /> Overdue only</label>
     </FilterBar></Card>}
     <Card flush>

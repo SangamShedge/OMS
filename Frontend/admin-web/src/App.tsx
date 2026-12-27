@@ -29,7 +29,6 @@ const Shifts = lazy(() => import('./pages/attendance/Shifts'));
 const ShiftAssignments = lazy(() => import('./pages/attendance/ShiftAssignments'));
 const AttendanceSettings = lazy(() => import('./pages/attendance/AttendanceSettings'));
 const AttendanceImport = lazy(() => import('./pages/attendance/AttendanceImport'));
-const FaceIndex = lazy(() => import('./pages/attendance/FaceIndex'));
 const LeaveApplications = lazy(() => import('./pages/leave/LeaveApplications'));
 const LeaveBalances = lazy(() => import('./pages/leave/LeaveBalances'));
 const LeaveTypes = lazy(() => import('./pages/leave/LeaveTypes'));
@@ -214,7 +213,7 @@ export default function App() {
           {g('/attendance/shift-swaps', <ShiftSwaps />)}
           {g('/attendance/corrections', <Corrections />)}
           {g('/attendance/import', <AttendanceImport />)}
-          {g('/attendance/face-index', <FaceIndex />)}
+          <Route path="/attendance/face-index" element={<Navigate to="/attendance-settings" replace />} />
           {g('/shifts', <Shifts />)}
           {g('/attendance-devices', <AttendanceDevices />)}
           {g('/shift-assignments', <ShiftAssignments />)}

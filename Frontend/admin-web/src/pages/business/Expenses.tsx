@@ -1,4 +1,5 @@
 import { usePayOptions } from '../../components/usePayOptions';
+import { QuickRange } from '../../components/DateRangeBar';
 import { DirectPayDialog } from '../../components/DirectPayDialog';
 import { useState } from 'react';
 import { BadgeCheck, Pencil, Plus, Power } from 'lucide-react';
@@ -92,6 +93,7 @@ export default function Expenses() {
           <FilterSelect value={proj} onChange={setProj} placeholder="Any project" options={projects} />
           <input className="input" type="date" aria-label="From date" value={from} onChange={(e) => setFrom(e.target.value)} style={{ width: 150 }} />
           <input className="input" type="date" aria-label="To date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} style={{ width: 150 }} />
+          <QuickRange from={from} to={to} onChange={(a, b) => { setFrom(a); setTo(b); }} />
         </FilterBar>
         <Async loading={list.loading} error={list.error} hasData={!!list.data} onRetry={list.retry}>
           <DataTable rows={rows} rowKey={(x) => x.id} onRowClick={manage ? open : undefined}

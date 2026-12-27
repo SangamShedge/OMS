@@ -11,12 +11,14 @@ import { useToast } from '../components/toast';
 import { Badge, Card, Confirm, Empty, Field, Loading, Modal, PageHead, Spinner, Switch } from '../components/ui';
 import { GoogleMark } from '../components/GoogleButton';
 import * as api from '../services/api';
+import { Link } from 'react-router-dom';
+import { PasswordCard, SessionsCard } from './Profile';
 import type { AppSetup } from '../services/api';
 
 const TIER: Record<string, string> = { SUPER_ADMIN: 'Super admin rule', ADMIN: 'Admin 2-step rule applies to you', EMPLOYEE: 'Employee rule' };
 const RULE: Record<string, string> = { REQUIRED: 'Required', OPTIONAL: 'Optional', OFF: 'Off' };
 
-export default function MySecurity() {
+export default function MySecurity({ embedded = false }: { embedded?: boolean }) {
   const s = useLoad(api.mySecurity);
   const { profile } = useAuth();
   const [modal, setModal] = useState<'' | 'twofa' | 'setup' | 'disable' | 'codes' | 'unlink'>('');
@@ -40,8 +42,8 @@ export default function MySecurity() {
 
   return (
     <>
-      <PageHead icon={<ShieldCheck />} title="My Security" sub={TIER[d.tier] ?? d.tier} />
-      {d.password_change_required && <div className="alert warn mb"><CircleAlert />Change your password from My Profile.</div>}
+      {embedded ? <div className="cell-sub mb">{TIER[d.tier] ?? d.tier}. Platform-wide rules are in <Link to="/security">Security Rules</Link>.</div> : <PageHead icon={<ShieldCheck />} title="My Security" sub={TIER[d.tier] ?? d.tier} />}
+      {d.password_change_required && <div className="alert warn mb"><CircleAlert />Your password must be changed. Use Change Password on this page.</div>}
       <div className="split">
         <div className="stack">
           <Card title="2-Step Sign-In" icon={<ShieldCheck />} actions={<Badge tone={d.two_factor_on ? 'green' : 'grey'}>{d.two_factor_on ? 'On' : 'Off'}</Badge>}>
@@ -98,6 +100,8 @@ export default function MySecurity() {
           </Card>
         </div>
 
+        <div className="stack">
+          <PasswordCard />
         <Card title="Google" icon={<GoogleMark />} actions={d.google_linked ? <Badge tone="green">Linked</Badge> : <Badge tone="grey">Not Linked</Badge>}>
           {!d.google_available ? <div className="muted">Google sign-in is not available.</div> : d.google_linked ? (
             <div className="stack" style={{ gap: 12 }}>
@@ -114,6 +118,8 @@ export default function MySecurity() {
             </div>
           )}
         </Card>
+          <SessionsCard />
+        </div>
       </div>
 
       <TwoFaModal open={modal === 'twofa'} enable={!d.my_choice} needPassword={d.has_password} onClose={() => setModal('')} onDone={done} />

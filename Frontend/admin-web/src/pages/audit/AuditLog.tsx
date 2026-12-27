@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { QuickRange } from '../../components/DateRangeBar';
 import { useSearchParams } from 'react-router-dom';
 import { Activity, Download, KeyRound, ShieldAlert, Users } from 'lucide-react';
 import { BarCard, DonutCard, LineCard, StatCard } from '../../components/Charts';
@@ -53,6 +54,7 @@ export default function AuditLog() {
     <Card><FilterBar>
       <DateField label="From" value={from} onChange={setFrom} max={to} />
       <DateField label="To" value={to} onChange={setTo} min={from} />
+      <QuickRange from={from} to={to} onChange={(a, b) => { setFrom(a); setTo(b); }} />
     </FilterBar></Card>
     {tab === 'overview' && <Overview from={from} to={to} onOpen={setOpen} />}
     {tab === 'log' && <Log from={from} to={to} onOpen={setOpen} />}

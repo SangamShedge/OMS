@@ -15,8 +15,6 @@ import Statutory from './pages/Statutory';
 import TaxRules from './pages/TaxRules';
 import Backups from './pages/Backups';
 import AuditLog from './pages/AuditLog';
-import ProfilePage from './pages/Profile';
-import MySecurity from './pages/MySecurity';
 import Storage from './pages/Storage';
 import AppVersions from './pages/AppVersions';
 import PlatformSetup from './pages/PlatformSetup';
@@ -26,6 +24,7 @@ import Billing from './pages/Billing';
 import Leads from './pages/Leads';
 import LegalAndData from './pages/LegalAndData';
 import SecuritySettings from './pages/SecuritySettings';
+import Account from './pages/Account';
 import PlatformHealth from './pages/PlatformHealth';
 import Notifications from './pages/Notifications';
 
@@ -52,7 +51,7 @@ export default function App() {
         <Route path="billing" element={<Billing />} />
         <Route path="leads" element={<Leads />} />
         <Route path="legal-data" element={<LegalAndData />} />
-        <Route path="security" element={<SecuritySettings />} />
+        <Route path="security/:tab?" element={<SecuritySettings />} />
         <Route path="health" element={<PlatformHealth />} />
         <Route path="users" element={<Users />} />
         <Route path="roles" element={<Roles />} />
@@ -67,8 +66,9 @@ export default function App() {
         <Route path="app-versions" element={<AppVersions />} />
         <Route path="setup" element={<PlatformSetup />} />
         <Route path="notifications" element={<Notifications />} />
-        <Route path="profile" element={<ProfilePage />} />
-        <Route path="my-security" element={<MySecurity />} />
+        <Route path="account/:tab?" element={<Account />} />
+        <Route path="profile" element={<Navigate to="/account/profile" replace />} />
+        <Route path="my-security" element={<Navigate to="/account/security" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

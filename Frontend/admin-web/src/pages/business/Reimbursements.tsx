@@ -1,4 +1,5 @@
 import { usePayOptions } from '../../components/usePayOptions';
+import { QuickRange } from '../../components/DateRangeBar';
 import { DirectPayDialog } from '../../components/DirectPayDialog';
 import { ApprovalSteps, approvalHint } from '../../components/ApprovalSteps';
 import { UpiQr } from '../../components/UpiQr';
@@ -90,6 +91,7 @@ export default function Reimbursements() {
           <EmployeeFilter value={emp} onChange={setEmp} />
           <input className="input" type="date" aria-label="From date" value={from} onChange={(e) => setFrom(e.target.value)} style={{ width: 150 }} />
           <input className="input" type="date" aria-label="To date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} style={{ width: 150 }} />
+          <QuickRange from={from} to={to} onChange={(a, b) => { setFrom(a); setTo(b); }} />
         </FilterBar>
         <Async loading={list.loading} error={list.error} hasData={!!list.data} onRetry={list.retry}>
           <DataTable rows={rows} rowKey={(r) => r.id} onRowClick={(r) => setOpen(r.id)} emptyTitle="No claims found" emptyHint="Employees submit claims from their own app."

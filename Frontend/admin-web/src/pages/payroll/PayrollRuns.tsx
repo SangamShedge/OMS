@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
-import { Plus } from 'lucide-react';
+import { FileArchive, Plus } from 'lucide-react';
 import { PageHeader, Card, Banner } from '../../components/Page';
 import { Async } from '../../components/EmptyState';
 import { DataTable } from '../../components/DataTable';
@@ -17,16 +17,22 @@ import './payroll.css';
 import { CapNote } from '../../components/CapNote';
 
 /** Payroll → Pay runs: every month's run with its state. Open one to review, finalize and pay. */
+import { BulkStatementsDialog } from './YearlyStatement';
 export default function PayrollRuns() {
   const nav = useNavigate();
   const { can } = useAuth();
+  const [bulk, setBulk] = useState(false); // batch 65
   const [status, setStatus] = useState('');
   const list = useApi(() => svc.runList(status || undefined), [status]);
   const settings = useApi(() => svc.settingsGet(), []);
   return (
     <div className="page payroll-page">
       <PageHeader title="Pay runs" subtitle="One run per pay period."
-        actions={can('payroll.generate') ? <button className="btn btn-primary" onClick={() => nav('/payroll/runs/new')}><Plus size={16} /> Start a pay run</button> : undefined} />
+        actions={<>
+          <button className="btn" onClick={() => setBulk(true)}><FileArchive size={16} /> Yearly statements</button>
+          {can('payroll.generate') && <button className="btn btn-primary" onClick={() => nav('/payroll/runs/new')}><Plus size={16} /> Start a pay run</button>}
+        </>} />
+      <BulkStatementsDialog open={bulk} onClose={() => setBulk(false)} />
       <div className="stack">
         <Guide title="What happens in a pay run">
           <ol>

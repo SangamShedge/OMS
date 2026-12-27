@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { CheckCircle2, LifeBuoy, Paperclip, RotateCcw, Send, Star, X } from 'lucide-react';
 import { Async } from '../../components/EmptyState';
@@ -33,6 +33,9 @@ export default function SupportTicket() {
   const q = useApi(() => (tid ? svc.ticketDetail(tid) : Promise.resolve(BAD)), [tid]);
   const [local, setLocal] = useState<SupportTicketDetail | null>(null);
   const t = local && local.id === tid ? local : q.data;
+  // the conversation scrolls inside its card: open at the newest message, and jump there after a reply
+  const threadRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { const el = threadRef.current; if (el) el.scrollTop = el.scrollHeight; }, [t?.id, t?.messages.length]);
   const [msg, setMsg] = useState(''); const [files, setFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
   const [stars, setStars] = useState(0); const [hover, setHover] = useState(0); const [feedback, setFeedback] = useState('');
@@ -69,7 +72,7 @@ export default function SupportTicket() {
 
         <div className="detail-split">
           <InfoSection title="Conversation">
-            <div className="sp-thread">
+            <div className="sp-thread" ref={threadRef}>
               <div className="sp-msg mine">
                 <div className="sp-meta"><Avatar name={typeof t.raised_by === 'string' ? t.raised_by : t.raised_by?.name ?? 'You'} size={28} /><b>{typeof t.raised_by === 'string' ? t.raised_by : t.raised_by?.name ?? 'You'}</b><span className="muted small">{fmtDateTime(t.created_at)}</span></div>
                 <div className="sp-body">{t.description}</div>

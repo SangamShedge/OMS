@@ -1,13 +1,13 @@
-import { useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
-  AlarmClock, ArrowLeft, Building2, CircleAlert, Clock, FileText, Lock, Mail, MessageSquare, Paperclip, Phone, Send, Star, UserRound, X,
+  AlarmClock, ArrowDown, ArrowLeft, Check, Building2, CircleAlert, Clock, FileText, Lock, Mail, MessageSquare, Paperclip, Phone, Send, Star, UserRound, X,
 } from 'lucide-react';
 import { useAuth } from '../core/auth';
 import { fileSize, fmtDateTime, titleCase } from '../core/format';
 import { useLoad } from '../core/useLoad';
 import { useToast } from '../components/toast';
-import { Avatar, Badge, Card, Empty, Field, Loading, Spinner, Switch } from '../components/ui';
+import { Avatar, Badge, Card, Empty, Field, Loading, Spinner } from '../components/ui';
 import { CATEGORIES, PRIORITIES, TICKET_STATUS, categoryOf, priorityOf, statusOf } from '../config/labels';
 import * as api from '../services/api';
 import type { Attachment, TicketDetail } from '../services/models';
@@ -47,18 +47,6 @@ export default function TicketPage() {
 
       <div className="split">
         <div className="stack">
-          <Card title="Request" icon={<FileText />}>
-            <div style={{ whiteSpace: 'pre-wrap' }}>{d.description}</div>
-            <Files list={d.attachments} />
-            <div className="row wrap gap-s mt-s">
-              <Badge tone="grey">{categoryOf(d.category)}</Badge>
-              {d.module && <Badge tone="grey">{d.module}</Badge>}
-              <Badge tone="grey">{titleCase(d.source)}</Badge>
-              {d.app_version && <Badge tone="grey">v{d.app_version}</Badge>}
-            </div>
-            {d.page_url && <div className="cell-sub mt-s" style={{ overflowWrap: 'anywhere' }}>{d.page_url}</div>}
-          </Card>
-
           {d.cleanup_preview && (
             <Card title="Storage Clean-up Preview" icon={<FileText />}>
               <div className="stack" style={{ gap: 10 }}>
@@ -103,28 +91,7 @@ export default function TicketPage() {
             </Card>
           )}
 
-          <Card title={`Conversation (${d.messages.length})`} icon={<MessageSquare />}>
-            {d.messages.length === 0 ? <div className="muted">No replies yet.</div> : (
-              <div className="thread">
-                {d.messages.map((m) => (
-                  <div key={m.id} className={`msg ${m.is_internal ? 'internal' : m.from_support ? 'support' : ''}`}>
-                    <Avatar name={m.author_name} />
-                    <div className="bubble">
-                      <div className="meta">
-                        <b>{m.author_name ?? '–'}</b>
-                        {m.is_internal ? <Badge tone="amber" icon={<Lock />}>Internal Note</Badge> : m.from_support ? <Badge tone="blue">Support</Badge> : <Badge tone="grey">Customer</Badge>}
-                        <span>{fmtDateTime(m.created_at)}</span>
-                      </div>
-                      <div className="body">{m.body}</div>
-                      <Files list={m.attachments} />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </Card>
-
-          {d.can_reply ? <Composer ticket={d} onSent={(n) => t.setData(n)} /> : <div className="alert info"><Lock />Closed. Reopen it from Status to reply.</div>}
+          <Chat ticket={d} onSent={(n) => t.setData(n)} />
         </div>
 
         <div className="stack">
@@ -160,6 +127,16 @@ export default function TicketPage() {
             </div>
           </Card>
 
+          <Card title="Request Details" icon={<FileText />}>
+            <div className="row wrap gap-s">
+              <Badge tone="grey">{categoryOf(d.category)}</Badge>
+              {d.module && <Badge tone="grey">{d.module}</Badge>}
+              <Badge tone="grey">{titleCase(d.source)}</Badge>
+              {d.app_version && <Badge tone="grey">v{d.app_version}</Badge>}
+            </div>
+            {d.page_url && <div className="cell-sub mt-s" style={{ overflowWrap: 'anywhere' }}>{d.page_url}</div>}
+          </Card>
+
           <Card title="Targets" icon={<AlarmClock />}>
             <dl className="dl">
               <div><dt>First Response Due</dt><dd>{fmtDateTime(d.first_response_due)}</dd></div>
@@ -191,13 +168,90 @@ export default function TicketPage() {
   );
 }
 
-function Files({ list }: { list: Attachment[] }) {
+const isImage = (a: Attachment) => /^image\//.test(a.content_type || '') || /\.(png|jpe?g|gif|webp)$/i.test(a.file_name);
+
+function Files({ list, mine }: { list: Attachment[]; mine?: boolean }) {
   if (!list?.length) return null;
   return (
-    <div className="files">
-      {list.map((a) => (
-        <a key={a.id} className="file-chip" href={a.url ?? undefined} target="_blank" rel="noreferrer"><Paperclip />{a.file_name}<span className="muted">{fileSize(a.file_size)}</span></a>
+    <div className={`chat-files ${mine ? 'mine' : ''}`}>
+      {list.map((a) => isImage(a) && a.url ? (
+        <a key={a.id} className="chat-img" href={a.url} target="_blank" rel="noreferrer"><img src={a.url} alt={a.file_name} loading="lazy" /></a>
+      ) : (
+        <a key={a.id} className="chat-file" href={a.url ?? undefined} target="_blank" rel="noreferrer">
+          <span className="cf-icon"><Paperclip /></span>
+          <span className="cf-text"><span className="cf-name">{a.file_name}</span><span className="cf-size">{fileSize(a.file_size)}</span></span>
+        </a>
       ))}
+    </div>
+  );
+}
+
+type Item = { key: string; author: string | null; side: 'them' | 'mine'; kind: 'customer' | 'support' | 'internal'; body: string; at: string; files: Attachment[]; first?: boolean };
+
+const dayKey = (iso: string) => new Date(iso).toDateString();
+const dayLabel = (iso: string) => {
+  const d = new Date(iso); const now = new Date();
+  const y = new Date(now); y.setDate(now.getDate() - 1);
+  if (d.toDateString() === now.toDateString()) return 'Today';
+  if (d.toDateString() === y.toDateString()) return 'Yesterday';
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
+};
+const timeOf = (iso: string) => new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+
+function Chat({ ticket: d, onSent }: { ticket: TicketDetail; onSent: (t: TicketDetail) => void }) {
+  const items: Item[] = [
+    { key: 'req', author: d.raised_by?.name ?? 'Customer', side: 'them', kind: 'customer', body: d.description, at: d.created_at, files: d.attachments, first: true },
+    ...d.messages.map((m): Item => ({
+      key: String(m.id), author: m.author_name, side: m.from_support || m.is_internal ? 'mine' : 'them',
+      kind: m.is_internal ? 'internal' : m.from_support ? 'support' : 'customer', body: m.body, at: m.created_at, files: m.attachments,
+    })),
+  ];
+  const box = useRef<HTMLDivElement>(null);
+  const [atBottom, setAtBottom] = useState(true);
+  const toBottom = (smooth = false) => box.current?.scrollTo({ top: box.current.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+  useLayoutEffect(() => { toBottom(); }, [d.messages.length]);
+  const onScroll = () => { const b = box.current; if (b) setAtBottom(b.scrollHeight - b.scrollTop - b.clientHeight < 60); };
+  const replies = d.messages.filter((m) => !m.is_internal).length;
+  const notes = d.messages.length - replies;
+
+  return (
+    <div className="chat card">
+      <div className="chat-head">
+        <MessageSquare size={17} />
+        <b>Conversation</b>
+        <span className="muted">{replies} {replies === 1 ? 'reply' : 'replies'}{notes ? ` · ${notes} internal ${notes === 1 ? 'note' : 'notes'}` : ''}</span>
+      </div>
+      <div className="chat-body" ref={box} onScroll={onScroll}>
+        {items.map((m, i) => {
+          const prev = items[i - 1];
+          const newDay = !prev || dayKey(prev.at) !== dayKey(m.at);
+          const grouped = !newDay && prev && prev.author === m.author && prev.kind === m.kind && new Date(m.at).getTime() - new Date(prev.at).getTime() < 5 * 60_000;
+          return (
+            <Fragment key={m.key}>
+              {newDay && <div className="chat-day"><span>{dayLabel(m.at)}</span></div>}
+              <div className={`chat-row ${m.side} ${m.kind} ${grouped ? 'grouped' : ''}`}>
+                {m.side === 'them' && (grouped ? <span className="chat-av-gap" /> : <Avatar name={m.author} />)}
+                <div className="chat-col">
+                  {!grouped && (
+                    <div className="chat-name">
+                      {m.kind === 'internal' && <Lock size={12} />}
+                      <b>{m.side === 'mine' ? (m.author ?? 'Support') : (m.author ?? 'Customer')}</b>
+                      {m.kind === 'internal' && <span>Internal note · only the platform team sees this</span>}
+                      {m.first && <span>Opened the ticket</span>}
+                    </div>
+                  )}
+                  {m.body && <div className="chat-bubble">{m.body}</div>}
+                  <Files list={m.files} mine={m.side === 'mine'} />
+                  <div className="chat-time">{timeOf(m.at)}{m.side === 'mine' && m.kind === 'support' && <Check size={13} />}</div>
+                </div>
+              </div>
+            </Fragment>
+          );
+        })}
+        {d.messages.length === 0 && <div className="chat-hint">No replies yet. Your reply appears here, and the customer is notified.</div>}
+      </div>
+      {!atBottom && <button className="chat-jump" onClick={() => toBottom(true)} title="Newest Message"><ArrowDown size={16} /></button>}
+      {d.can_reply ? <Composer ticket={d} onSent={onSent} /> : <div className="chat-closed"><Lock size={14} />This ticket is closed. Reopen it from Status to reply.</div>}
     </div>
   );
 }
@@ -211,9 +265,11 @@ function Composer({ ticket, onSent }: { ticket: TicketDetail; onSent: (t: Ticket
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const ref = useRef<HTMLInputElement>(null);
+  const ta = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => { const el = ta.current; if (el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 180) + 'px'; } }, [body]);
 
   const send = async () => {
-    if (!body.trim()) return;
+    if (!body.trim() || busy) return;
     setBusy(true); setMsg('');
     const r = await api.ticketReply(ticket.id, body.trim(), internal, status, files);
     setBusy(false);
@@ -224,28 +280,33 @@ function Composer({ ticket, onSent }: { ticket: TicketDetail; onSent: (t: Ticket
   };
 
   return (
-    <div className="stack" style={{ gap: 8 }}>
-      {msg && <div className="alert bad"><CircleAlert />{msg}</div>}
-      <div className={`composer ${internal ? 'internal' : ''}`}>
-        <textarea placeholder={internal ? 'Internal note, only the platform team sees this' : 'Reply to the customer'} value={body} onChange={(e) => setBody(e.target.value)} />
-        {files.length > 0 && (
-          <div className="files" style={{ padding: '0 12px 8px', marginTop: 0 }}>
-            {files.map((f, i) => (
-              <span key={i} className="file-chip"><Paperclip />{f.name}<button className="icon-btn" style={{ width: 20, height: 20 }} onClick={() => setFiles(files.filter((_, j) => j !== i))}><X /></button></span>
-            ))}
-          </div>
-        )}
-        <div className="bar">
-          <input ref={ref} type="file" multiple hidden onChange={(e) => { setFiles([...files, ...Array.from(e.target.files ?? [])].slice(0, 5)); e.target.value = ''; }} />
-          <button className="btn sm ghost" onClick={() => ref.current?.click()} disabled={files.length >= 5} title="Attach (Up To 5)"><Paperclip /></button>
-          <Switch checked={internal} onChange={setInternal} label={<span className="row gap-s"><Lock size={14} />Internal Note</span>} />
-          <span style={{ flex: 1 }} />
-          <select className="select" style={{ width: 'auto', height: 32 }} value={status} onChange={(e) => setStatus(e.target.value)} title="Then Set Status">
-            <option value="">Keep Status</option>
-            {TICKET_STATUS.filter((s) => s.id !== ticket.status).map((s) => <option key={s.id} value={s.id}>Then: {s.label}</option>)}
-          </select>
-          <button className="btn primary sm" disabled={busy || !body.trim()} onClick={send}>{busy ? <Spinner /> : internal ? <Lock /> : <Send />}{internal ? 'Add Note' : 'Send Reply'}</button>
+    <div className={`chat-compose ${internal ? 'internal' : ''}`}>
+      {msg && <div className="alert bad" style={{ marginBottom: 8 }}><CircleAlert />{msg}</div>}
+      <div className="cc-tabs">
+        <button type="button" className={!internal ? 'on' : ''} onClick={() => setInternal(false)}><Send size={13} />Reply To Customer</button>
+        <button type="button" className={internal ? 'on' : ''} onClick={() => setInternal(true)}><Lock size={13} />Internal Note</button>
+      </div>
+      {files.length > 0 && (
+        <div className="cc-files">
+          {files.map((f, i) => (
+            <span key={i} className="file-chip"><Paperclip />{f.name}<button className="icon-btn" style={{ width: 20, height: 20 }} onClick={() => setFiles(files.filter((_, j) => j !== i))}><X /></button></span>
+          ))}
         </div>
+      )}
+      <div className="cc-row">
+        <input ref={ref} type="file" multiple hidden onChange={(e) => { setFiles([...files, ...Array.from(e.target.files ?? [])].slice(0, 5)); e.target.value = ''; }} />
+        <button className="icon-btn cc-attach" onClick={() => ref.current?.click()} disabled={files.length >= 5} title="Attach Files (Up To 5)"><Paperclip /></button>
+        <textarea ref={ta} rows={1} placeholder={internal ? 'Write a note for the platform team…' : 'Type your reply…'} value={body}
+          onChange={(e) => setBody(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void send(); } }} />
+        <button className="cc-send" disabled={busy || !body.trim()} onClick={send} title={internal ? 'Add Note' : 'Send Reply'}>{busy ? <Spinner /> : internal ? <Lock size={17} /> : <Send size={17} />}</button>
+      </div>
+      <div className="cc-foot">
+        <select className="select" value={status} onChange={(e) => setStatus(e.target.value)} title="Then Set Status">
+          <option value="">Keep status: {statusOf(ticket.status).label}</option>
+          {TICKET_STATUS.filter((s) => s.id !== ticket.status).map((s) => <option key={s.id} value={s.id}>Then set status: {s.label}</option>)}
+        </select>
+        <span className="muted">Ctrl + Enter to send</span>
       </div>
     </div>
   );

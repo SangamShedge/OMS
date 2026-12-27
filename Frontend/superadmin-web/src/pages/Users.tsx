@@ -3,7 +3,7 @@ import { CircleAlert, Eye, EyeOff, LockOpen, Pencil, Plus, RotateCcw, Search, Sh
 import { fmtDate, fullName } from '../core/format';
 import { useLoad } from '../core/useLoad';
 import { useToast } from '../components/toast';
-import { Avatar, Badge, Card, Confirm, Empty, Field, Loading, Modal, PageHead, Pager, PhotoPick, Spinner, Switch, usePaged } from '../components/ui';
+import { Avatar, Badge, Card, Confirm, Empty, Field, Loading, Modal, PageHead, Pager, PhotoPick, Spinner, Switch, Tabs, usePaged } from '../components/ui';
 import * as api from '../services/api';
 import { checkAll, rules as R } from '../core/validate';
 import type { Role, User, UserLookupResult } from '../services/models';
@@ -20,7 +20,7 @@ export default function Users() {
   const [react, setReact] = useState<User | null>(null);
   const [reactReason, setReactReason] = useState('');
   const [lookupOpen, setLookupOpen] = useState(false);
-  const [sec, setSec] = useState<User | null>(null);
+  const [editTab, setEditTab] = useState<'details' | 'security'>('details');
   const [busy, setBusy] = useState(false);
 
   const all = users.data ?? [];
@@ -90,8 +90,8 @@ export default function Users() {
                       <td>{u.is_active ? <Badge tone="green">Active</Badge> : <Badge tone="red">Inactive</Badge>}</td>
                       <td className="nowrap muted">{fmtDate(u.date_joined || u.created_at)}</td>
                       <td className="act">
-                        <button className="icon-btn" title="Edit" onClick={() => setEdit(u)}><Pencil /></button>
-                        <button className="icon-btn" title="Sign-In Security" onClick={() => setSec(u)}><ShieldOff /></button>
+                        <button className="icon-btn" title="Edit" onClick={() => { setEditTab('details'); setEdit(u); }}><Pencil /></button>
+                        <button className="icon-btn" title="Sign-In Security (Unlock, Reset 2-Step)" onClick={() => { setEditTab('security'); setEdit(u); }}><ShieldOff /></button>
                         {u.is_active
                           ? <button className="icon-btn danger" title="Deactivate" onClick={() => setDrop(u)}><UserMinus /></button>
                           : <button className="icon-btn" title="Reactivate" onClick={() => { setReactReason(''); setReact(u); }}><RotateCcw /></button>}
@@ -105,11 +105,10 @@ export default function Users() {
           </>
         )}
       </Card>
-      <UserForm open={edit !== null} user={edit === 'new' ? null : edit} roles={roles.data ?? []} onClose={() => setEdit(null)} onSaved={() => users.reload()} />
+      <UserForm key={edit === null ? 'x' : edit === 'new' ? 'new' : `${edit.id}-${editTab}`} startTab={editTab} open={edit !== null} user={edit === 'new' ? null : edit} roles={roles.data ?? []} onClose={() => setEdit(null)} onSaved={() => users.reload()} />
       <Confirm open={!!drop} onClose={() => setDrop(null)} onConfirm={deactivate} busy={busy} icon={<UserMinus />}
         title="Deactivate User" confirmLabel="Deactivate" reversible
         text={<>The person is signed out everywhere and cannot sign in until reactivated. Their data is not deleted. ({drop && fullName(drop)})</>} />
-      <SecurityModal user={sec} onClose={() => setSec(null)} />
       <Modal open={!!react} onClose={() => setReact(null)} title="Reactivate User" icon={<RotateCcw />}
         footer={<><button className="btn" onClick={() => setReact(null)}>Cancel</button><button className="btn primary" disabled={busy} onClick={reactivate}>{busy && <Spinner />}Reactivate</button></>}>
         <div className="stack" style={{ gap: 12 }}>
@@ -207,7 +206,8 @@ export function roleTone(name: string) {
   return n === 'admin' ? 'violet' : n === 'employee' ? 'blue' : 'cyan';
 }
 
-function UserForm({ open, user, roles, onClose, onSaved }: { open: boolean; user: User | null; roles: Role[]; onClose: () => void; onSaved: () => void }) {
+function UserForm({ open, user, roles, onClose, onSaved, startTab = 'details' }: { open: boolean; user: User | null; roles: Role[]; onClose: () => void; onSaved: () => void; startTab?: 'details' | 'security' }) {
+  const [tab, setTab] = useState<'details' | 'security'>(startTab);
   const toast = useToast();
   const isNew = !user;
   const blank = { username: '', first_name: '', last_name: '', email: '', mobile: '', role: '', password: '', confirm_password: '' };
@@ -263,7 +263,14 @@ function UserForm({ open, user, roles, onClose, onSaved }: { open: boolean; user
 
   return (
     <Modal open={open} onClose={onClose} title={isNew ? 'New User' : 'Edit User'} icon={isNew ? <UserPlus /> : <Pencil />} wide
-      footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={busy} onClick={save}>{busy && <Spinner />}{isNew ? 'Create User' : 'Save'}</button></>}>
+      footer={tab === 'security' && !isNew ? <button className="btn" onClick={onClose}>Close</button>
+        : <><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={busy} onClick={save}>{busy && <Spinner />}{isNew ? 'Create User' : 'Save'}</button></>}>
+      {!isNew && (
+        <div className="mb">
+          <Tabs value={tab} onChange={setTab} items={[{ id: 'details', label: 'Details', icon: <Pencil /> }, { id: 'security', label: 'Security', icon: <ShieldOff /> }]} />
+        </div>
+      )}
+      {tab === 'security' && user ? <UserSecurityPanel user={user} /> : <>
       {msg && <div className="alert bad mb"><CircleAlert />{msg}</div>}
       <div className="form-grid">
         <div className="full"><PhotoPick name={`${f.first_name} ${f.last_name}`} current={user?.profile_photo} file={photo} onFile={setPhoto} removed={removePic} onRemovedChange={isNew ? undefined : setRemovePic} /></div>
@@ -298,19 +305,18 @@ function UserForm({ open, user, roles, onClose, onSaved }: { open: boolean; user
           <div className="full"><Switch checked={active} onChange={setActive} label="Active" /></div>
         )}
       </div>
+      </>}
     </Modal>
   );
 }
 
 /** Unlock a locked login (batch 57) and reset its 2-step sign-in (batch 61). */
-function SecurityModal({ user, onClose }: { user: User | null; onClose: () => void }) {
+function UserSecurityPanel({ user }: { user: User }) {
   const toast = useToast();
   const [skip, setSkip] = useState(false);
   const [busy, setBusy] = useState<'' | 'unlock' | 'reset'>('');
   const [msg, setMsg] = useState('');
   const [done, setDone] = useState('');
-  const close = () => { setSkip(false); setMsg(''); setDone(''); onClose(); };
-  if (!user) return null;
   const unlock = async () => {
     setBusy('unlock'); setMsg('');
     const r = await api.secUnlock(user.id);
@@ -327,7 +333,6 @@ function SecurityModal({ user, onClose }: { user: User | null; onClose: () => vo
     setDone(`${r.message || '2-step sign-in reset.'}${d.devices_forgotten ? ` ${d.devices_forgotten} trusted device(s) forgotten.` : ''}${d.skip_until ? ` One sign-in without a code until ${fmtDate(d.skip_until)}.` : ''}`);
   };
   return (
-    <Modal open onClose={close} title="Sign-In Security" icon={<ShieldOff />} footer={<button className="btn" onClick={close}>Close</button>}>
       <div className="stack" style={{ gap: 16 }}>
         <div className="who"><Avatar name={fullName(user)} src={user.profile_photo} /><div><div className="cell-main">{fullName(user)}</div><div className="cell-sub">{user.username} · {user.email}</div></div></div>
         {msg && <div className="alert bad"><CircleAlert />{msg}</div>}
@@ -343,7 +348,7 @@ function SecurityModal({ user, onClose }: { user: User | null; onClose: () => vo
           <Switch checked={skip} onChange={setSkip} label="Allow one sign-in without a code (24 hours)" />
           <button className="btn sm danger" style={{ alignSelf: 'flex-start' }} disabled={!!busy} onClick={reset}>{busy === 'reset' ? <Spinner /> : <RotateCcw />}Reset 2-Step Sign-In</button>
         </div>
+        <div className="cell-sub">Platform-wide rules (lockout, 2-step for everyone) are in Security Rules.</div>
       </div>
-    </Modal>
   );
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Banknote, CalendarCheck, Download, IndianRupee, Plus, Repeat, Wallet } from 'lucide-react';
+import { Banknote, CalendarCheck, CalendarRange, Download, IndianRupee, Plus, Repeat, Wallet } from 'lucide-react';
 import { Glance, GlanceRow } from '../../../components/Detail';
 import { Card, Banner } from '../../../components/Page';
 import { Async, EmptyState } from '../../../components/EmptyState';
@@ -12,6 +12,7 @@ import * as svc from '../../../services/payroll';
 import type { SalaryAssignment } from '../../../models/payroll';
 import { AssignDialog, PackageText, ReviseDialog } from '../../payroll/salaryShared';
 import { usePayslip } from '../../payroll/usePayslip';
+import { YearlyStatementDialog } from '../../payroll/YearlyStatement';
 import '../../payroll/payroll.css';
 import { CapNote } from '../../../components/CapNote';
 
@@ -23,6 +24,7 @@ export function SalaryTab({ employee }: { employee: { id: number; full_name: str
   const canAssign = can('salary.assign');
   const canSeeAssign = canAssign || can('payroll.view_all');
   const canSeePay = can('payroll.view_all') || can('payroll.generate') || can('payroll.finalize');
+  const [yearly, setYearly] = useState(false); // batch 65
   const assigns = useApi(() => (canSeeAssign ? svc.assignmentList({ employee_id: employee.id }) : Promise.resolve({ ok: true, status: 200, message: '', data: [], errors: {}, raw: {} })), [employee.id]);
   const structures = useApi(() => (canAssign ? svc.structureList() : Promise.resolve({ ok: true, status: 200, message: '', data: [], errors: {}, raw: {} })), [employee.id]);
   const records = useApi(() => (canSeePay ? svc.recordList({ employee_id: employee.id, generation_status: 'GENERATED' }) : Promise.resolve({ ok: true, status: 200, message: '', data: [], errors: {}, raw: {} })), [employee.id]);
@@ -75,7 +77,7 @@ export function SalaryTab({ employee }: { employee: { id: number; full_name: str
 
       {canSeePay && (
         <Card flush>
-          <div className="card-head"><h3>Payslips</h3></div>
+          <div className="card-head row-between"><h3>Payslips</h3><button className="btn btn-sm" onClick={() => setYearly(true)}><CalendarRange size={14} /> Yearly statement</button></div>
           <Async loading={records.loading} error={records.error} hasData={!!records.data} onRetry={records.retry}><CapNote raw={records.raw} what="payroll records" />
             <DataTable rows={recs} rowKey={(r) => r.id} emptyTitle="No payslips yet" emptyHint="Payslips appear here once a pay run that includes this employee is generated."
               columns={[
@@ -91,6 +93,7 @@ export function SalaryTab({ employee }: { employee: { id: number; full_name: str
         </Card>
       )}
 
+      {canSeePay && <YearlyStatementDialog employee={employee} open={yearly} onClose={() => setYearly(false)} />}
       <AssignDialog open={dlg} edit={null} fixedEmployee={employee} structures={structures.data ?? []} assignments={all} onClose={() => setDlg(false)} onDone={() => { setDlg(false); assigns.reload(); }} />
       <ReviseDialog current={revising} structures={structures.data ?? []} onClose={() => setRevising(null)} onDone={() => { setRevising(null); assigns.reload(); }} />
     </div>

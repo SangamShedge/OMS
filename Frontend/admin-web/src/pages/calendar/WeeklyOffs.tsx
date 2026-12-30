@@ -97,7 +97,7 @@ export default function WeeklyOffs() {
         </Async>
       </Card>
 
-      <Modal open={edit !== null} title={edit === 'new' ? 'Add weekly off' : 'Edit weekly off'} onClose={() => setEdit(null)} width={520}
+      <Modal guard open={edit !== null} title={edit === 'new' ? 'Add weekly off' : 'Edit weekly off'} onClose={() => setEdit(null)} width={520}
         footer={<><button className="btn" onClick={() => setEdit(null)}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</button></>}>
         <div className="stack">
           {edit === 'new'

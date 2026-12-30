@@ -89,7 +89,7 @@ function ApplyDialog({ open, onClose, onDone }: { open: boolean; onClose: () => 
     toast.result(r); onDone(); onClose();
   }
   return (
-    <Modal open={open} title="Apply for leave" onClose={onClose} width={520}
+    <Modal guard open={open} title="Apply for leave" onClose={onClose} width={520}
       footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={() => void save()}>{busy ? 'Sending…' : 'Send request'}</button></>}>
       <div className="stack-sm">
         {top && <div className="err" role="alert">{top}</div>}

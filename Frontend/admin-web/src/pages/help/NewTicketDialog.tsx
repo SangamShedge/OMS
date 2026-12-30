@@ -37,7 +37,7 @@ export function NewTicketDialog({ options, subject = '', onClose, onDone }: { op
     toast.result(r); onDone(r.data.id);
   }
   const prio = options.priorities.find((p) => p.code === f.priority);
-  return <Modal open title="Raise a support ticket" onClose={onClose} width={620}
+  return <Modal guard open title="Raise a support ticket" onClose={onClose} width={620}
     footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={() => void send()}>{busy ? 'Sending…' : 'Send ticket'}</button></>}>
     <div className="stack-sm">
       <TextField label="Subject" required value={f.subject} onChange={set('subject')} maxLength={200} error={errs.subject} placeholder="e.g. Payslip PDF shows the wrong month" />

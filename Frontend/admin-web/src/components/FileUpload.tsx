@@ -26,9 +26,9 @@ export function FileUpload({ onFiles, multiple = false, accept, label = 'Click t
 }
 
 /** Photo / logo with a preview of the picked image BEFORE it is uploaded. */
-export function PhotoPicker({ name, currentUrl, file, onChange, square = false, size = 84, disabled = false, children, onRemove, removeLabel = 'Remove picture' }: {
+export function PhotoPicker({ name, currentUrl, file, onChange, square = false, logo = false, size = 84, disabled = false, children, onRemove, removeLabel = 'Remove picture' }: {
   name: string; currentUrl?: string | null; file: File | null; onChange: (f: File | null) => void;
-  square?: boolean; size?: number; disabled?: boolean; children?: ReactNode;
+  square?: boolean; logo?: boolean; size?: number; disabled?: boolean; children?: ReactNode;
   /** when given, a "Remove picture" button shows while there is a saved photo and no new one picked */
   onRemove?: () => void; removeLabel?: string;
 }) {
@@ -42,7 +42,7 @@ export function PhotoPicker({ name, currentUrl, file, onChange, square = false, 
   }, [file]);
   return (
     <div className="photo-picker">
-      <Avatar name={name || '?'} src={preview ?? currentUrl} size={size} square={square} />
+      <Avatar name={name || '?'} src={preview ?? currentUrl} size={size} square={square} logo={logo} />
       {children}
       <div className="stack" style={{ gap: 6 }}>
         <div className="row">

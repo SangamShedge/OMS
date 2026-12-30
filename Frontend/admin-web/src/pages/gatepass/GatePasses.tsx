@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { QuickRange } from '../../components/DateRangeBar';
-import { Check, Download, Eye, Plus, Undo2, X } from 'lucide-react';
+import { Check, Eye, Plus, Undo2, Upload, X } from 'lucide-react';
 import { approvalHint } from '../../components/ApprovalSteps';
 import { DataTable } from '../../components/DataTable';
 import { Async } from '../../components/EmptyState';
@@ -68,7 +68,7 @@ export default function GatePasses() {
   return <div className="page stack">
     <PageHeader title="Gate passes" subtitle="Permission to step out during work hours. Approve requests, issue passes and see who is out."
       actions={<>
-        <button className="btn" disabled={dl} onClick={() => void exportXlsx()}><Download size={16} /> {dl ? 'Preparing…' : 'Export'}</button>
+        <button className="btn" disabled={dl} onClick={() => void exportXlsx()}><Upload size={16} /> {dl ? 'Preparing…' : 'Export'}</button>
         {can('gatepass.issue') && <button className="btn btn-primary" onClick={() => setIssuing(true)}><Plus size={16} /> Issue gate pass</button>}
       </>} />
     <Tabs tabs={[...(reviewer ? [{ id: 'mine', label: 'Awaiting me' }] : []), { id: 'all', label: 'All passes' }]} active={tab} onChange={(t) => { setTab(t); setPage(1); }} />

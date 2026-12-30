@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Eye, FileSpreadsheet, Upload } from 'lucide-react';
+import { Download, Eye, FileSpreadsheet } from 'lucide-react';
 import { Card, PageHeader } from '../../components/Page';
 import { Async } from '../../components/EmptyState';
 import { DataTable } from '../../components/DataTable';
@@ -31,7 +31,7 @@ export default function ImportHistory() {
   return (
     <div>
       <PageHeader title="Import history" subtitle="Employees, leave balances, salaries and device attendance brought in from files."
-        actions={kinds.length > 0 ? <div className="row-actions">{kinds.map((k) => <button key={k} className="btn" onClick={() => setOpen({ kind: k })}><Upload size={15} /> {IMPORT_KINDS[k].title}</button>)}</div> : undefined} />
+        actions={kinds.length > 0 ? <div className="row-actions">{kinds.map((k) => <button key={k} className="btn" onClick={() => setOpen({ kind: k })}><Download size={15} /> {IMPORT_KINDS[k].title}</button>)}</div> : undefined} />
       <Card flush>
         <FilterBar>
           <FilterSelect value={kind} onChange={(v) => { setKind(v); setPage(1); }} placeholder="Every kind" options={[...(Object.keys(IMPORT_KINDS) as ImportKind[]).map((k) => ({ value: k, label: IMPORT_KINDS[k].what.replace(/^./, (c) => c.toUpperCase()) })), { value: 'ATTENDANCE', label: 'Attendance from devices' }]} />

@@ -38,3 +38,4 @@
 .imp-example-body { min-width: 0; align-items: stretch; }
 .imp-example-body .imp-table { max-width: 100%; overflow: auto; }
 .imp-example-body > .btn { align-self: flex-start; }
+.imp-table tr.imp-bad td { background: color-mix(in srgb, var(--danger, #dc2626) 6%, transparent); } /* batch 66 */

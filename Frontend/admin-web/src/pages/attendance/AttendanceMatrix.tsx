@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CalendarDays, Download, Maximize2, Minimize2 } from 'lucide-react';
+import { CalendarDays, Maximize2, Minimize2, Upload } from 'lucide-react';
 import { Card } from '../../components/Page';
 import { Async, EmptyState } from '../../components/EmptyState';
 import { Modal } from '../../components/Modal';
@@ -120,7 +120,7 @@ export function AttendanceMatrix({ range, scope, employeeId }: {
           <span className="att-matrix-count">{pagination?.total ?? employees.length} {(pagination?.total ?? employees.length) === 1 ? 'employee' : 'employees'}</span>
           <button type="button" className="btn btn-sm" disabled={exporting || register.loading || !!register.error || !pagination?.total}
             onClick={() => void download()} title="Download all employees in the selected range and scope">
-            <Download size={15} aria-hidden="true" /> {exporting ? 'Exporting…' : 'Download Excel'}
+            <Upload size={15} aria-hidden="true" /> {exporting ? 'Exporting…' : 'Download Excel'}
           </button>
           <button
             type="button"

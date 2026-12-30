@@ -178,10 +178,26 @@ export function Confirm({ open, onClose, onConfirm, title, text, confirmLabel = 
 }
 
 export function Tabs<T extends string>({ value, onChange, items }: { value: T; onChange: (v: T) => void; items: { id: T; label: string; icon?: ReactNode; count?: number }[] }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [fade, setFade] = useState('');
+  const measure = () => {
+    const el = ref.current; if (!el) return;
+    const l = el.scrollLeft > 2; const r = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
+    setFade(`${l ? ' fade-l' : ''}${r ? ' fade-r' : ''}`);
+  };
+  useEffect(() => {
+    measure();
+    const el = ref.current; if (!el) return;
+    const on = el.querySelector<HTMLElement>('.tab.on');
+    if (on && el.scrollWidth > el.clientWidth) el.scrollLeft = Math.max(0, on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2);
+    measure();
+    const ro = new ResizeObserver(measure); ro.observe(el);
+    return () => ro.disconnect();
+  }, [value, items.length]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className="tabs">
+    <div className={`tabs${fade}`} ref={ref} onScroll={measure}>
       {items.map((t) => (
-        <button key={t.id} className={`tab ${value === t.id ? 'on' : ''}`} onClick={() => onChange(t.id)}>
+        <button key={t.id} type="button" className={`tab ${value === t.id ? 'on' : ''}`} onClick={() => onChange(t.id)}>
           {t.icon}{t.label}{t.count != null && <span className="badge t-grey">{t.count}</span>}
         </button>
       ))}

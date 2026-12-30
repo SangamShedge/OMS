@@ -102,7 +102,7 @@ function AddDialog({ kind, onClose, onDone }: { kind: 'EARNING' | 'DEDUCTION'; o
     toast.result(r); onDone();
   }
 
-  return <Modal open title={earn ? 'Add a one-time earning' : 'Add a one-time deduction'} width={520} onClose={() => { if (!busy) onClose(); }}
+  return <Modal guard open title={earn ? 'Add a one-time earning' : 'Add a one-time deduction'} width={520} onClose={() => { if (!busy) onClose(); }}
     footer={<><button className="btn" onClick={onClose} disabled={busy}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={() => void save()}>{busy ? 'Saving…' : 'Add line'}</button></>}>
     <div className="stack">
       <EmployeeSelect value={employee} onChange={setEmployee} required allowEmpty={false} error={errs.employee_id} />

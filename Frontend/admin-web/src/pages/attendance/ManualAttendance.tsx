@@ -8,7 +8,9 @@ import { DateField, SelectField, TextField, Toggle } from '../../components/Fiel
 import { useToast } from '../../components/Toast';
 import { useApi } from '../../core/useApi';
 import { post } from '../../core/http';
-import { apiDate } from '../../core/format';
+import { apiDate, fmtDate } from '../../core/format';
+import { useConfirm } from '../../components/ConfirmDialog';
+import { QuickRange } from '../../components/DateRangeBar';
 import { EP } from '../../config/api';
 import * as empSvc from '../../services/employees';
 import './manualAttendance.css';
@@ -318,43 +320,88 @@ function BulkTab() {
   );
 }
 
+/** Undo manual: remove days marked by hand or in bulk. Batch 66: dates start on the last 30 days, Preview lists every
+ *  day it found (and why some days are kept), Undo works only after a preview that found something, and shows the same
+ *  result afterwards with the "regenerate payroll" warning. */
+const UNDO_MAX_DAYS = 62;
 function UndoTab() {
-  const toast = useToast();
+  const toast = useToast(); const confirm = useConfirm();
   const today = apiDate(new Date());
-  const [from, setFrom] = useState(today);
+  const [from, setFrom] = useState(() => apiDate(new Date(Date.now() - 29 * 86400000)));
   const [to, setTo] = useState(today);
   const [selected, setSelected] = useState<number[]>([]);
   const [preview, setPreview] = useState<AnyObj | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<AnyObj | null>(null);
+  const [busy, setBusy] = useState<'' | 'preview' | 'undo'>('');
+  const span = Math.round((new Date(to).getTime() - new Date(from).getTime()) / 86400000) + 1;
+  const rangeErr = !from || !to ? 'Choose both dates.' : from > to ? 'From date is after To date.' : to > today ? 'To date cannot be in the future.' : span > UNDO_MAX_DAYS ? `Up to ${UNDO_MAX_DAYS} days at a time.` : '';
+  const reset = () => { setPreview(null); setDone(null); };
 
   async function run(isPreview: boolean) {
     if (!selected.length) { toast.err('Select at least one employee from the checklist.'); return; }
-    setBusy(true);
-    const r = await post<AnyObj>(EP.attManualUndo, {
-      from_date: from, to_date: to,
-      employee_ids: selected,
-      preview: isPreview,
-    });
-    setBusy(false);
+    if (rangeErr) { toast.err(rangeErr); return; }
+    if (!isPreview) {
+      const n = preview?.counts?.removed ?? 0;
+      if (!(await confirm({ title: 'Undo manual attendance', message: `Remove ${n} manual day${n === 1 ? '' : 's'} between ${fmtDate(from)} and ${fmtDate(to)}? Those days go back to how they were before they were marked (no record, so they count from punches only). This cannot be undone.`, confirmText: `Remove ${n} day${n === 1 ? '' : 's'}`, danger: true }))) return;
+    }
+    setBusy(isPreview ? 'preview' : 'undo');
+    const r = await post<AnyObj>(EP.attManualUndo, { from_date: from, to_date: to, employee_ids: selected, preview: isPreview });
+    setBusy('');
     if (!r.ok) { toast.err(r.message || 'Failed.'); return; }
-    if (isPreview) setPreview(r.data);
-    else { toast.result(r); setPreview(null); }
+    if (isPreview) { setPreview(r.data); setDone(null); } else { toast.result(r); setDone(r.data); setPreview(null); }
   }
+  const shown = done ?? preview;
+  const removable = preview?.counts?.removed ?? 0;
 
   return (
     <Card>
       <div className="stack">
+        <p className="small muted" style={{ margin: 0 }}>Removes days that were marked by hand or with Bulk mark present. Punched days and imported days are never touched.</p>
         <div className="form-2">
-          <DateField label="From date" value={from} onChange={setFrom} />
-          <DateField label="To date" value={to} onChange={setTo} />
+          <DateField label="From date" value={from} max={to || today} onChange={(v) => { setFrom(v); reset(); }} error={rangeErr && from > to ? rangeErr : undefined} />
+          <DateField label="To date" value={to} max={today} onChange={(v) => { setTo(v); reset(); }} error={rangeErr && !(from > to) ? rangeErr : undefined} />
         </div>
-        <EmployeeChecklist selected={selected} onChange={(ids) => { setSelected(ids); setPreview(null); }} />
-        {preview && <Banner kind="warn">Preview complete for {selected.length} selected employee(s). Click Undo now to remove manual entries.</Banner>}
+        <QuickRange from={from} to={to} allowAll={false} onChange={(a, b) => { setFrom(a); setTo(b > today ? today : b); reset(); }} />
+        <EmployeeChecklist selected={selected} onChange={(ids) => { setSelected(ids); reset(); }} />
+        {shown && <UndoResult r={shown} done={!!done} />}
         <div className="row-actions">
-          <button className="btn" disabled={busy || !selected.length} onClick={() => void run(true)}>Preview</button>
-          <button className="btn btn-danger" disabled={busy || !selected.length} onClick={() => void run(false)}><Undo2 size={16} /> Undo {selected.length} employee(s)</button>
+          <button className="btn" disabled={!!busy || !selected.length || !!rangeErr} onClick={() => void run(true)}>{busy === 'preview' ? 'Checking…' : 'Preview'}</button>
+          <button className="btn btn-danger" disabled={!!busy || !preview || removable === 0} title={!preview ? 'Preview first to see what will be removed.' : removable === 0 ? 'Nothing to remove in these dates.' : undefined}
+            onClick={() => void run(false)}><Undo2 size={16} /> {busy === 'undo' ? 'Removing…' : preview ? `Undo ${removable} day${removable === 1 ? '' : 's'}` : 'Undo'}</button>
+          {!preview && !done && <span className="small muted">Preview first to see what will be removed.</span>}
         </div>
       </div>
     </Card>
   );
 }
+
+function UndoResult({ r, done }: { r: AnyObj; done: boolean }) {
+  const removed = r.counts?.removed ?? 0, kept = r.counts?.skipped ?? 0;
+  const rows: AnyObj[] = Array.isArray(r.rows) ? r.rows : [];
+  return (
+    <div className="stack-sm">
+      {removed === 0 && kept === 0
+        ? <Banner kind="info">No days marked by hand were found for the selected people in these dates. Try a wider date range: manual days are on the dates they were marked for, not the day they were entered.</Banner>
+        : <Banner kind={done ? 'success' : removed ? 'warn' : 'info'}>
+            {done ? 'Removed' : 'Will remove'} <b>{removed}</b> manual day{removed === 1 ? '' : 's'}{kept ? <>; <b>{kept}</b> kept</> : ''}.{!done && removed > 0 && ' Nothing is removed until you click Undo.'}
+            {Array.isArray(r.skipped_by_reason) && r.skipped_by_reason.length > 0 && (
+              <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>{r.skipped_by_reason.map((s: AnyObj) => <li key={s.reason}><b>{s.days}</b> kept: {s.label || s.reason}</li>)}</ul>
+            )}
+          </Banner>}
+      {Array.isArray(r.warnings) && r.warnings.map((w: string, i: number) => <Banner key={i} kind="warn">{w}</Banner>)}
+      {rows.length > 0 && (
+        <div className="table-wrap" style={{ maxHeight: 320, overflow: 'auto' }}><table className="table">
+          <thead><tr><th>Employee</th><th>Date</th><th>Was marked</th><th>How</th><th>{done ? 'Result' : 'Will be'}</th></tr></thead>
+          <tbody>{rows.map((x, i) => (
+            <tr key={i}>
+              <td>{x.employee_name || x.employee_code}</td><td>{fmtDate(x.date)}</td><td>{STATUS_LABEL[x.status] ?? x.status}</td>
+              <td>{x.entry_source === 'BULK' ? 'Bulk mark' : 'By hand'}</td>
+              <td>{x.result === 'REMOVED' ? <ToneBadge tone={done ? 'neutral' : 'pending'}>Removed</ToneBadge> : <span className="small"><ToneBadge tone="info">Kept</ToneBadge> {x.reason_label || x.reason}</span>}</td>
+            </tr>
+          ))}</tbody>
+        </table></div>
+      )}
+    </div>
+  );
+}
+const STATUS_LABEL: Record<string, string> = { PRESENT: 'Present', HALF_DAY: 'Half day', ABSENT: 'Absent', P: 'Present', HD: 'Half day', A: 'Absent', ON_LEAVE: 'On leave', LATE: 'Late' };

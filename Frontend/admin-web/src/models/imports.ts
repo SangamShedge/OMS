@@ -1,5 +1,5 @@
 /** Data import (batch 51): employees, leave opening balances, salaries from an Excel / CSV file. */
-export type ImportKind = 'EMPLOYEES' | 'LEAVE_BALANCES' | 'SALARY';
+export type ImportKind = 'EMPLOYEES' | 'LEAVE_BALANCES' | 'SALARY' | 'EXPENSES';
 export type ImportStatus = 'PREVIEW' | 'QUEUED' | 'RUNNING' | 'DONE' | 'FAILED' | 'CANCELLED' | 'UNDONE';
 
 export interface ImportJob {
@@ -19,5 +19,9 @@ export const IMPORT_KINDS: Record<ImportKind, { title: string; perm: string; wha
     note: 'Sets each person’s opening balance for the leave year and records it in the leave ledger. Leave types must already exist.' },
   SALARY: { title: 'Import salaries', perm: 'salary.assign', what: 'salary assignments',
     note: 'Payroll settings must be saved first, and “Effective from” must be the first day of a payroll cycle. Salary structures must already exist; overlapping assignments are errors.' },
+  // batch 66
+  EXPENSES: { title: 'Import expenses', perm: 'expense.manage', what: 'company expenses',
+    note: 'Up to 1,000 bills per file. Vendors and projects must already exist. Rows that look like a bill already saved (same date, amount, vendor and reference or title) are errors. A finished import can be undone.' },
 };
+export interface ImportUndo { undone: number; skipped: { expense_number: string; reason: string }[] }
 export const ACTIVE_IMPORT: ImportStatus[] = ['QUEUED', 'RUNNING'];

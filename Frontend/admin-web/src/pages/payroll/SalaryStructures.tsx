@@ -155,7 +155,7 @@ function StructureDialog({ value, comps, onClose, onDone }: { value: SalaryStruc
   }
 
   return (
-    <Modal open={open} title={edit ? 'Edit salary structure' : 'Add salary structure'} onClose={onClose} width={780}
+    <Modal guard open={open} title={edit ? 'Edit salary structure' : 'Add salary structure'} onClose={onClose} width={780}
       footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save structure'}</button></>}>
       <div className="stack-sm">
         {edit && <Banner kind="info">Saving replaces the whole component list. Employees already assigned keep using the updated structure for future pay runs; finalized pay runs are never changed.</Banner>}
@@ -334,7 +334,7 @@ function ComponentDialog({ target, all, onClose, onDone }: { target: CompTarget;
 
   const title = isNew ? 'Add salary component' : view ? 'Component details' : 'Edit salary component';
   return (
-    <Modal open={open} title={title} onClose={onClose} width={640}
+    <Modal guard open={open} title={title} onClose={onClose} width={640}
       footer={ro ? <button className="btn" onClick={onClose}>Close</button> : <><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy || loading || !!loadErr} onClick={save}>{busy ? 'Saving…' : isNew ? 'Add component' : 'Save changes'}</button></>}>
       {loading ? <div className="muted" style={{ padding: 24 }}>Loading…</div> : loadErr ? <Banner kind="error">{loadErr}</Banner> : (
         <div className="stack-sm">

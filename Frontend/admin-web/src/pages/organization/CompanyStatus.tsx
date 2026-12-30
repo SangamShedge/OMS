@@ -122,7 +122,7 @@ export function StatusRequestDialog({ type, info, organizationId, onClose, onDon
     toast.ok('Request sent. The platform team will review it, and you will get a notification.'); onDone(); onClose();
   }
   return (
-    <Modal open title={R.title} onClose={onClose} width={540}
+    <Modal guard open title={R.title} onClose={onClose} width={540}
       footer={<><button className="btn" onClick={onClose}>Cancel</button><button className={`btn ${type === 'REACTIVATE' ? 'btn-primary' : 'btn-danger'}`} disabled={busy} onClick={() => void send()}>{busy ? 'Sending…' : 'Send request'}</button></>}>
       <div className="stack-sm">
         <p style={{ margin: 0 }}>{R.explain}</p>

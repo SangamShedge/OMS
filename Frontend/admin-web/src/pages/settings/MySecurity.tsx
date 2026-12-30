@@ -196,7 +196,7 @@ function RecoveryCodesDialog({ codes, onClose }: { codes: string[]; onClose: () 
     setSaved(true);
   }
   return (
-    <Modal open title="Save your recovery codes" onClose={() => { if (saved) onClose(); }} closeOnOverlay={false} width={500}
+    <Modal guard open title="Save your recovery codes" onClose={() => { if (saved) onClose(); }} closeOnOverlay={false} width={500}
       footer={<button className="btn btn-primary" disabled={!saved} onClick={onClose}><Check size={15} /> I saved them</button>}>
       <div className="stack">
         <Banner kind="warn">These codes are shown only now. If you lose your phone, each code lets you sign in once.</Banner>

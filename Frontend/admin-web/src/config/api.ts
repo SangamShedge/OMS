@@ -86,7 +86,7 @@ export const EP = {
   employeeResendLogin: 'employees/resend-login/',
   // batch 51: data import
   importTemplate: 'imports/templates/', importPreview: 'imports/preview/', importConfirm: 'imports/confirm/', importCancel: 'imports/cancel/',
-  importList: 'imports/list/', importDetail: 'imports/detail/', importResultFile: 'imports/result-file/',
+  importList: 'imports/list/', importDetail: 'imports/detail/', importResultFile: 'imports/result-file/', importUndo: 'imports/undo/',
   departmentList: 'employees/department/list/',
   departmentCreate: 'employees/department/create/',
   departmentUpdate: 'employees/department/update/',

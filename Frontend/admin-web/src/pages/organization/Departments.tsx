@@ -70,7 +70,7 @@ export default function Departments() {
             ]} />
         </Async>
       </Card>
-      <Modal open={edit !== null} title={edit === 'new' ? 'Add department' : 'Edit department'} onClose={() => setEdit(null)} width={440}
+      <Modal guard open={edit !== null} title={edit === 'new' ? 'Add department' : 'Edit department'} onClose={() => setEdit(null)} width={440}
         footer={<><button className="btn" onClick={() => setEdit(null)}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</button></>}>
         <div className="stack">
           <TextField label="Name" value={name} onChange={setName} required error={errs.name} onEnter={save} />

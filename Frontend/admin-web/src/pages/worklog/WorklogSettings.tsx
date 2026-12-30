@@ -131,7 +131,7 @@ function CategoryEditor({ category, close, done }: { category: svc.WorkCategory 
     if (!result.ok) { setError(explain(result)); return; }
     toast.result(result); done();
   }
-  return <Modal open title={category === 'new' ? 'Add category' : 'Edit category'} onClose={() => { if (!busy) close(); }}
+  return <Modal guard open title={category === 'new' ? 'Add category' : 'Edit category'} onClose={() => { if (!busy) close(); }}
     footer={<><button className="btn" disabled={busy} onClick={close}>Cancel</button>
       <button className="btn btn-primary" disabled={busy || !form.name.trim() || !code.trim()} onClick={() => void save()}>Save category</button></>}>
     <div className="stack">

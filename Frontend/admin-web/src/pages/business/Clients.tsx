@@ -80,7 +80,7 @@ export default function Clients() {
             ] : []} />
         </Async>
       </Card>
-      <Modal open={edit !== null} title={edit === 'new' ? 'Add client' : 'Edit client'} onClose={() => setEdit(null)} width={720}
+      <Modal guard open={edit !== null} title={edit === 'new' ? 'Add client' : 'Edit client'} onClose={() => setEdit(null)} width={720}
         footer={<><button className="btn" onClick={() => setEdit(null)}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</button></>}>
         <div className="stack">
           <div className="form-2">

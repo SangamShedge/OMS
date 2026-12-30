@@ -113,7 +113,7 @@ function ChallansTab({ taxYear }: { taxYear: string }) {
           </table></div>
         )}
       </Async>
-      <Modal open={open} title="Add TDS challan" onClose={() => setOpen(false)} width={560}
+      <Modal guard open={open} title="Add TDS challan" onClose={() => setOpen(false)} width={560}
         footer={<><button className="btn" onClick={() => setOpen(false)}>Cancel</button><button className="btn btn-primary" disabled={busy || !f.month || !f.bsr_code || !f.deposit_date || !f.challan_serial || !f.tax_amount} onClick={() => void save()}>{busy ? 'Saving…' : 'Save challan'}</button></>}>
         <div className="form-2">
           <TextField label="Month (YYYY-MM)" value={f.month} onChange={set('month')} placeholder="2026-04" required />

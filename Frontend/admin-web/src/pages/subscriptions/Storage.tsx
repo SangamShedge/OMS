@@ -125,7 +125,7 @@ export default function Storage() {
         </Card>
       )}
 
-      <Modal open={cleanOpen} title="Request storage clean-up" onClose={() => setCleanOpen(false)} width={520}
+      <Modal guard open={cleanOpen} title="Request storage clean-up" onClose={() => setCleanOpen(false)} width={520}
         footer={<><button className="btn" onClick={() => setCleanOpen(false)}>Cancel</button><button className="btn btn-primary" disabled={busy || !picked.length} onClick={() => void submitCleanup()}>{busy ? 'Sending…' : 'Send request'}</button></>}>
         <div className="stack-sm">
           <Banner kind="info">Creates a support ticket asking the platform team to remove older files you select.</Banner>

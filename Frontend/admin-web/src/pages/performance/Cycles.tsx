@@ -90,7 +90,7 @@ function CycleDialog({ cycle, defaults, onClose, onDone }: { cycle: Cycle | 'new
     if (r.ok) { onDone(); onClose(); } else setErrs(fieldErrors(r));
   }
   return (
-    <Modal open title={cycle === 'new' ? 'New review cycle' : 'Edit cycle'} onClose={onClose} width={640} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={() => void save()}>Save</button></>}>
+    <Modal guard open title={cycle === 'new' ? 'New review cycle' : 'Edit cycle'} onClose={onClose} width={640} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={() => void save()}>Save</button></>}>
       <div className="stack">
         {started && <Banner>This cycle has started. Only the name and due dates can change.</Banner>}
         <TextField label="Name" value={f.name} onChange={set('name')} error={errs.name} required placeholder="e.g. Jan – Jun 2027" />

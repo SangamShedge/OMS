@@ -95,7 +95,7 @@ function DocEdit({ doc, types, onClose, onDone }: { doc: EmployeeDocument | null
     if (r.ok) { onDone(); onClose(); } else setErrs(fieldErrors(r));
   }
   return (
-    <Modal open title="Document details" onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={() => void save()}>Save</button></>}>
+    <Modal guard open title="Document details" onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={() => void save()}>Save</button></>}>
       <div className="stack">
         <TextField label="Title" value={f.title} onChange={(v) => setF((p) => ({ ...p, title: v }))} error={errs.title} />
         <SelectField label="Document type" value={f.document_type} onChange={(v) => setF((p) => ({ ...p, document_type: v }))} placeholder="Not set" options={types.map((t) => ({ value: t.code, label: t.label }))} error={errs.document_type} />

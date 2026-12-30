@@ -37,7 +37,7 @@ export function ScorecardDialog({ interview, onClose, onDone }: { interview: Int
     setBusy(false); toast.result(r as never); if (r.ok) onDone(); else setErrs(fieldErrors(r));
   }
   return (
-    <Modal open title={`Scorecard · ${interview.round_name}`} onClose={onClose} width={640} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={() => void save()}>Save scorecard</button></>}>
+    <Modal guard open title={`Scorecard · ${interview.round_name}`} onClose={onClose} width={640} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={() => void save()}>Save scorecard</button></>}>
       <div className="stack">
         {crit.data && crit.data.length === 0 && <div className="muted">No criteria are set up. Add them under Recruitment → Interview criteria.</div>}
         {names.map((n) => (

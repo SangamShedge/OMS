@@ -1,6 +1,6 @@
 import { ImportDialog } from '../imports/ImportDialog';
 import { useMemo, useState } from 'react';
-import { Layers, Pencil, Plus, Repeat, XCircle, Upload } from 'lucide-react';
+import { Download, Layers, Pencil, Plus, Repeat, XCircle } from 'lucide-react';
 import { PageHeader, Card, Banner } from '../../components/Page';
 import { Async } from '../../components/EmptyState';
 import { DataTable } from '../../components/DataTable';
@@ -60,7 +60,7 @@ export default function SalaryAssignments() {
       <PageHeader title="Salary assignments" subtitle="Who is paid on which salary structure."
         actions={canEdit ? <>
           {picked.length > 0 && <button className="btn" onClick={() => { setCloseOn(''); setCloseErr({}); setClosing(true); }}><XCircle size={16} /> End {picked.length} selected</button>}
-          <button className="btn" onClick={() => setImporting(true)} disabled={noStructures}><Upload size={16} /> Import salaries</button>
+          <button className="btn" onClick={() => setImporting(true)} disabled={noStructures}><Download size={16} /> Import salaries</button>
           <button className="btn" onClick={() => setDialog('bulk')} disabled={noStructures}><Layers size={16} /> Assign to many</button>
           <button className="btn btn-primary" onClick={() => setDialog('one')} disabled={noStructures}><Plus size={16} /> Assign salary</button>
         </> : undefined} />

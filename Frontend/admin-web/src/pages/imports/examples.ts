@@ -40,6 +40,20 @@ export const IMPORT_EXAMPLES: Record<ImportKind, ImportExample> = {
       'Effective from must be the first day of a payroll cycle, and it must not overlap an existing salary of that person.',
     ],
   },
+  EXPENSES: {
+    headers: ['Expense date', 'Title', 'Category', 'Amount', 'Vendor', 'Project', 'Payment status', 'Payment date', 'Payment method', 'Reference number'],
+    rows: [
+      ['05-12-2026', 'Office internet December', 'Utilities', '2360', 'Airtel', '', 'Paid', '06-12-2026', 'UPI', 'UTR123456'],
+      ['10-12-2026', 'Printer cartridges', 'Office', '1850', '', '', 'Unpaid', '', '', ''],
+      ['12-12-2026', 'Client visit cab', 'Travel', '640', '', 'Website revamp', 'Paid', '12-12-2026', 'Cash', ''],
+    ],
+    tips: [
+      'Required: Expense date, Title, Category, Amount (more than 0, no ₹ sign).',
+      'Category, payment method, vendor and project: copy the names from the template’s “Lists” sheet.',
+      'Paid rows need a payment date and method; leave Payment status empty for Unpaid.',
+      'Due date (optional) cannot be before the expense date.',
+    ],
+  },
 };
 
 const cell = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);

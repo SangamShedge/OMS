@@ -45,7 +45,7 @@ export default function EmployeeList() {
             <div>
               <h3>Add an employee</h3>
               <p className="muted">Create the employee record: personal details, job, salary bank account and, if allowed, their login. After saving you can open and edit the person you added.</p>
-              <div className="row-actions"><button className="btn btn-primary" onClick={() => nav('/employees/new')}><Plus size={16} /> Add employee</button><button className="btn" onClick={() => setAddImport(true)}><Upload size={16} /> Import from Excel</button></div>
+              <div className="row-actions"><button className="btn btn-primary" onClick={() => nav('/employees/new')}><Plus size={16} /> Add employee</button><button className="btn" onClick={() => setAddImport(true)}><Download size={16} /> Import from Excel</button></div>
             </div>
           </div>
         </Card>
@@ -117,7 +117,7 @@ function EmployeeListFull() {
   return (
     <div className="emp-page">
       <PageHeader title="Employees" subtitle={list.data ? `${list.data.pagination?.total ?? rows.length} ${former ? 'former' : 'in total'}` : undefined}
-        actions={can('employee.create') || canEdit ? <div className="row-actions"><button className="btn" disabled={exporting} onClick={() => void doExport()}><Download size={16} /> {exporting ? 'Exporting…' : 'Export Excel'}</button>{canEdit && <button className="btn" onClick={() => setImporting(true)}><Upload size={16} /> Import employees</button>}<button className="btn btn-primary" onClick={() => nav('/employees/new')}><Plus size={16} /> Add employee</button></div> : undefined} />
+        actions={can('employee.create') || canEdit ? <div className="row-actions"><button className="btn" disabled={exporting} onClick={() => void doExport()}><Upload size={16} /> {exporting ? 'Exporting…' : 'Export Excel'}</button>{canEdit && <button className="btn" onClick={() => setImporting(true)}><Download size={16} /> Import employees</button>}<button className="btn btn-primary" onClick={() => nav('/employees/new')}><Plus size={16} /> Add employee</button></div> : undefined} />
       <Card flush>
         <FilterBar>
           <SearchBox onSearch={setSearch} placeholder="Search name, code, old staff no. or mobile" />

@@ -143,6 +143,8 @@ function ApplicantTab({ d, apply, canUpdate, myEmpId, onMove }: { d: Detail; app
         <InfoSection icon={<User size={16} />} title="Profile" rows={[
           ['Email', a.email, true], ['Mobile', a.mobile + (a.alternate_mobile ? ` / ${a.alternate_mobile}` : '')], ['Date of birth', fmtDate(a.date_of_birth)], ['Gender', a.gender ? pretty(a.gender) : '—'],
           ['Location', [a.city, a.state?.name, a.pincode].filter(Boolean).join(', ') || '—'], ['Address', a.address || '—', true],
+          a.linkedin_url ? ['LinkedIn / portfolio', <a href={/^https?:\/\//i.test(a.linkedin_url) ? a.linkedin_url : `https://${a.linkedin_url}`} target="_blank" rel="noreferrer noopener" className="link">{a.linkedin_url.replace(/^https?:\/\/(www\.)?/i, '')}</a>, true] : null,
+          a.consent_at ? ['Privacy consent', `Agreed on the application form, ${fmtDateTime(a.consent_at)}`, true] : null,
         ]} />
         <InfoSection icon={<Briefcase size={16} />} title="Position and hiring" rows={[
           ['Designation', position(a)], ['Department', a.department?.name ?? '—'], ['Branch', a.branch?.name ?? '—'], ['Source', pretty(a.source)],

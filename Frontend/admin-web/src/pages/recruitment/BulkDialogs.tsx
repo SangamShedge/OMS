@@ -56,7 +56,7 @@ export function BulkDialog({ action, ids, onClose, onDone }: {
 
   const title = action === 'REJECT' ? `Reject ${ids.length} applicant(s)` : action === 'SCHEDULE' ? `Schedule interviews for ${ids.length}` : action === 'EMAIL' ? `Email ${ids.length} applicant(s)` : '';
   return (
-    <Modal open={!!action && action !== 'SHORTLIST'} title={title} onClose={onClose} width={action === 'SCHEDULE' ? 620 : 520}
+    <Modal guard open={!!action && action !== 'SHORTLIST'} title={title} onClose={onClose} width={action === 'SCHEDULE' ? 620 : 520}
       footer={<><button className="btn" onClick={onClose}>Cancel</button><button className={`btn ${action === 'REJECT' ? 'btn-danger' : 'btn-primary'}`} disabled={busy} onClick={() => void go()}>{busy ? 'Working…' : action === 'REJECT' ? 'Reject' : action === 'EMAIL' ? 'Send email' : 'Schedule'}</button></>}>
       <div className="stack-sm">
         {action === 'REJECT' && <>

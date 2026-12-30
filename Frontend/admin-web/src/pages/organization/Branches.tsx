@@ -96,7 +96,7 @@ export default function Branches() {
             ]} />
         </Async>
       </Card>
-      <Modal open={edit !== null} title={edit === 'new' ? 'Add branch' : 'Edit branch'} onClose={() => setEdit(null)} width={760}
+      <Modal guard open={edit !== null} title={edit === 'new' ? 'Add branch' : 'Edit branch'} onClose={() => setEdit(null)} width={760}
         footer={<><button className="btn" onClick={() => setEdit(null)}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</button></>}>
         <div className="stack">
           <div className="two-col">

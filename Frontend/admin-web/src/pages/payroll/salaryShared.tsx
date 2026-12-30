@@ -213,7 +213,7 @@ export function AssignDialog({ open, edit, fixedEmployee, structures, assignment
 
   const taken = (assignments ?? []).filter((a) => String(a.employee) === emp && a.id !== edit?.id);
   return (
-    <Modal open={open} title={edit ? 'Edit salary assignment' : 'Assign salary'} onClose={onClose} width={640}
+    <Modal guard open={open} title={edit ? 'Edit salary assignment' : 'Assign salary'} onClose={onClose} width={640}
       footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : edit ? 'Save changes' : 'Assign salary'}</button></>}>
       <div className="stack-sm">
         {edit && <Banner kind="info">The structure and start date cannot be changed once the assignment was used in a finalized pay run. To revise a salary, use <b>Revise salary</b> instead.</Banner>}

@@ -145,3 +145,23 @@
   .jo-actions { grid-column: 1 / -1; }
   .jo-q { grid-template-columns: 22px minmax(0, 1fr); }
 }
+/* batch 66: careers page settings */
+.cp-form { gap: 18px; }
+.cp-sec { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid var(--border); }
+.cp-sec:first-child { border-top: 0; padding-top: 0; }
+.cp-sec h4 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.cp-logo { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.cp-logo-box { display: inline-flex; align-items: center; justify-content: center; width: 160px; height: 56px; border-radius: 10px; padding: 8px 12px; color: rgba(255,255,255,.75); }
+.cp-logo-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.cp-perk { display: grid; grid-template-columns: 1fr 1.6fr auto; gap: 10px; align-items: end; }
+@media (max-width: 640px) { .cp-perk { grid-template-columns: 1fr; } }
+/* batch 66: question options */
+.jo-qwrap { border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
+.jo-qwrap .jo-q { border: 0; background: transparent; }
+.jo-qx { padding: 0 10px 10px 42px; display: flex; flex-direction: column; gap: 6px; }
+.jo-qrow { flex-direction: row; gap: 12px; flex-wrap: wrap; }
+.jo-qrow .field { width: 200px; }
+.jo-opts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.jo-opt { display: inline-flex; align-items: center; gap: 2px; }
+.jo-opt .input { width: 170px; }
+@media (max-width: 640px) { .jo-qx { padding-left: 10px; } }

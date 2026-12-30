@@ -110,7 +110,7 @@ export function InterviewDialog({ target, applicantId, fullEdit, roundNames, onC
 
   const title = editing ? (fullEdit ? 'Edit interview' : 'Record feedback') : 'Schedule interview';
   return (
-    <Modal open={!!target} title={title} onClose={onClose} width={620}
+    <Modal guard open={!!target} title={title} onClose={onClose} width={620}
       footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={() => void save()}>{busy ? 'Saving…' : editing ? 'Save' : 'Schedule'}</button></>}>
       <div className="stack-sm">
         {fullEdit && <>
@@ -172,7 +172,7 @@ export function ResultDialog({ interview, onClose, onSaved, onNext }: {
   const btn = step?.action === 'SCHEDULE_NEXT' ? `Schedule ${step.round_name || 'next round'}` : step?.action === 'SELECT' ? 'Select for verification'
     : step?.action === 'REJECT' ? 'Reject' : step?.action === 'RESCHEDULE' ? 'Reschedule' : '';
   return (
-    <Modal open={!!interview} title={interview ? `Result: ${interview.round_name}` : ''} onClose={onClose} width={520}
+    <Modal guard open={!!interview} title={interview ? `Result: ${interview.round_name}` : ''} onClose={onClose} width={520}
       footer={step
         ? <><button className="btn" onClick={onClose}>Not now</button>{btn && interview && <button className={`btn ${step.action === 'REJECT' ? 'btn-danger' : 'btn-primary'}`} onClick={() => { onNext(step, interview); onClose(); }}>{step.action === 'SCHEDULE_NEXT' && <CalendarPlus size={15} />} {btn}</button>}</>
         : <><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy || !result} onClick={() => void save()}>{busy ? 'Saving…' : 'Save result'}</button></>}>

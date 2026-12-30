@@ -1,8 +1,9 @@
+import { ImportDialog } from '../imports/ImportDialog';
 import { usePayOptions } from '../../components/usePayOptions';
 import { QuickRange } from '../../components/DateRangeBar';
 import { DirectPayDialog } from '../../components/DirectPayDialog';
 import { useState } from 'react';
-import { BadgeCheck, Pencil, Plus, Power } from 'lucide-react';
+import { BadgeCheck, Download, Pencil, Plus, Power } from 'lucide-react';
 import { PageHeader, Card, Banner } from '../../components/Page';
 import { Async } from '../../components/EmptyState';
 import { DataTable } from '../../components/DataTable';
@@ -30,6 +31,7 @@ const blank = { title: '', description: '', expense_type: 'office', amount: '', 
 
 /** Company expenses (bills the company pays). Reimbursements to employees are on their own page. */
 export default function Expenses() {
+  const [importing, setImporting] = useState(false); // batch 66: Excel import
   const toast = useToast(); const confirm = useConfirm(); const { can } = useAuth();
   const payDirect = usePayOptions().direct('EXPENSE');
   const manage = can('expense.manage');
@@ -83,7 +85,8 @@ export default function Expenses() {
   return (
     <div className="page">
       <PageHeader title="Expenses" subtitle={rows.length ? `${rows.length} shown · total ${fmtInr(total)} · not paid ${fmtInr(unpaid)}` : 'Bills and costs the company pays.'}
-        actions={manage ? <button className="btn btn-primary" onClick={() => open('new')}><Plus size={16} /> Add expense</button> : undefined} />
+        actions={manage ? <div className="row-actions"><button className="btn" onClick={() => setImporting(true)}><Download size={16} /> Import from Excel</button><button className="btn btn-primary" onClick={() => open('new')}><Plus size={16} /> Add expense</button></div> : undefined} />
+      {importing && <ImportDialog kind="EXPENSES" onClose={() => setImporting(false)} onFinished={() => list.reload()} />}
       <Card flush>
         <FilterBar>
           <SearchBox onSearch={setSearch} placeholder="Search title or number" />
@@ -114,7 +117,7 @@ export default function Expenses() {
         </Async>
       </Card>
 
-      <Modal open={edit !== null} title={edit === 'new' ? 'Add expense' : 'Edit expense'} onClose={() => setEdit(null)} width={760}
+      <Modal guard open={edit !== null} title={edit === 'new' ? 'Add expense' : 'Edit expense'} onClose={() => setEdit(null)} width={760}
         footer={<><button className="btn" onClick={() => setEdit(null)}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</button></>}>
         <div className="stack">
           <div className="form-2">

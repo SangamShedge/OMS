@@ -61,7 +61,7 @@ function CriterionDialog({ target, onClose, onDone }: { target: Criterion | 'new
     if (r.ok) { onDone(); onClose(); } else setErrs(fieldErrors(r));
   }
   return (
-    <Modal open title={target === 'new' ? 'Add criterion' : 'Edit criterion'} onClose={onClose} width={460} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={() => void save()}>Save</button></>}>
+    <Modal guard open title={target === 'new' ? 'Add criterion' : 'Edit criterion'} onClose={onClose} width={460} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={() => void save()}>Save</button></>}>
       <div className="stack-sm"><TextField label="Name" value={name} onChange={setName} error={errs.name} required maxLength={100} /><TextField label="What it means (optional)" multiline rows={2} value={desc} onChange={setDesc} error={errs.description} /></div>
     </Modal>
   );

@@ -49,7 +49,7 @@ export function PlanDialog({ plan, onClose, onSaved }: { plan: BonusPlan | null;
     toast.result(r); onSaved(r.data);
   }
 
-  return <Modal open title={plan ? `Edit ${plan.name}` : 'New bonus plan'} width={640} onClose={() => { if (!busy) onClose(); }}
+  return <Modal guard open title={plan ? `Edit ${plan.name}` : 'New bonus plan'} width={640} onClose={() => { if (!busy) onClose(); }}
     footer={<><button className="btn" onClick={onClose} disabled={busy}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={() => void save()}>{busy ? 'Saving…' : 'Save plan'}</button></>}>
     <div className="stack">
       {!plan && <div className="bn-types" role="radiogroup" aria-label="Bonus type">
@@ -124,7 +124,7 @@ export function PayoutDialog({ plans, planId, onClose, onDone }: { plans: BonusP
     toast.result(r); onDone(r.data as PayoutRow);
   }
 
-  return <Modal open title="New bonus payout" width={720} onClose={() => { if (!busy) onClose(); }}
+  return <Modal guard open title="New bonus payout" width={720} onClose={() => { if (!busy) onClose(); }}
     footer={<><button className="btn" onClick={onClose} disabled={busy}>Cancel</button>
       {!preview ? <button className="btn btn-primary" disabled={busy || !plan} onClick={() => void run(true)}>{busy ? 'Working out…' : 'Preview'}</button>
         : <button className="btn btn-primary" disabled={busy || preview.count === 0} onClick={() => void run(false)}>{busy ? 'Saving…' : `Send ${fmtInr(preview.total)} for approval`}</button>}</>}>

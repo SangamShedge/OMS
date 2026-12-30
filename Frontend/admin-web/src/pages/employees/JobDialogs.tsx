@@ -59,7 +59,7 @@ export function JobChangeDialog({ employee, onClose, onDone }: { employee: Emplo
     toast.ok('Job change saved. The employee has been told.'); onDone(); onClose();
   }
   return (
-    <Modal open title={`Job change · ${employee.full_name}`} onClose={onClose} width={680}
+    <Modal guard open title={`Job change · ${employee.full_name}`} onClose={onClose} width={680}
       footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={() => void save()}>{busy ? 'Saving…' : 'Save change'}</button></>}>
       <div className="stack">
         {errs.detail && <Banner kind="error">{errs.detail}</Banner>}

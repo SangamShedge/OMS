@@ -136,7 +136,7 @@ export default function ReviewDetail() {
         </div>}
       </Async>
       {r && <GoalDialog goal={goal} reviewId={r.id} canAchieve={r.can.manager_review || r.can.finalize} onClose={() => setGoal(null)} onDone={q.reload} />}
-      <Modal open={!!back} title={back === 'SELF' ? 'Send back to employee' : 'Send back to manager'} onClose={() => setBack(null)} width={480}
+      <Modal guard open={!!back} title={back === 'SELF' ? 'Send back to employee' : 'Send back to manager'} onClose={() => setBack(null)} width={480}
         footer={<><button className="btn" onClick={() => setBack(null)}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={() => void doBack()}>Send back</button></>}>
         <TextField label="Note (shown to them)" multiline rows={3} value={note} onChange={setNote} />
       </Modal>
@@ -160,7 +160,7 @@ function GoalDialog({ goal, reviewId, canAchieve, onClose, onDone }: { goal: Goa
     setBusy(false); toast.result(res); if (res.ok) { onDone(); onClose(); } else setErrs(fieldErrors(res));
   }
   return (
-    <Modal open title={goal === 'new' ? 'Add goal' : 'Edit goal'} onClose={onClose} width={560} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={() => void save()}>Save</button></>}>
+    <Modal guard open title={goal === 'new' ? 'Add goal' : 'Edit goal'} onClose={onClose} width={560} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={() => void save()}>Save</button></>}>
       <div className="stack-sm">
         <TextField label="Title" value={f.title} onChange={set('title')} error={errs.title} required />
         <TextField label="Target" value={f.target} onChange={set('target')} error={errs.target} placeholder="e.g. Close 20 tickets a week" />

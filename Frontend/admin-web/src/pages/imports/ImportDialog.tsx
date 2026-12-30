@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Download, FileSpreadsheet, RotateCcw, Upload, X } from 'lucide-react';
+import { Download, FileSpreadsheet, RotateCcw, X } from 'lucide-react';
 import { Modal } from '../../components/Modal';
 import { Banner } from '../../components/Page';
 import { CheckField } from '../../components/Field';
@@ -12,7 +12,8 @@ import { explain } from '../../core/helpers';
 import { downloadBlob } from '../../core/xlsx';
 import { fmtDateTime } from '../../core/format';
 import { ACTIVE_IMPORT, IMPORT_KINDS } from '../../models/imports';
-import type { ImportJobDetail, ImportKind, ImportStatus } from '../../models/imports';
+import type { ImportJobDetail, ImportKind, ImportStatus, ImportUndo } from '../../models/imports';
+import { useConfirm } from '../../components/ConfirmDialog';
 import * as svc from '../../services/imports';
 import { IMPORT_EXAMPLES, exampleCsv } from './examples';
 import './imports.css';
@@ -33,7 +34,9 @@ export function ImportDialog({ kind: startKind, jobId, onClose, onFinished }: { 
   const [job, setJob] = useState<ImportJobDetail | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [logins, setLogins] = useState(false);
-  const [busy, setBusy] = useState<'' | 'template' | 'preview' | 'confirm' | 'cancel' | 'result'>('');
+  const [busy, setBusy] = useState<'' | 'template' | 'preview' | 'confirm' | 'cancel' | 'result' | 'undo'>('');
+  const [undone, setUndone] = useState<ImportUndo | null>(null);
+  const confirmBox = useConfirm();
   const [err, setErr] = useState('');
   const [loading, setLoading] = useState(!!jobId);
   const finished = useRef(false);
@@ -86,6 +89,15 @@ export function ImportDialog({ kind: startKind, jobId, onClose, onFinished }: { 
     if (job?.status === 'PREVIEW') { setBusy('cancel'); await svc.importCancel(job.id); setBusy(''); }
     if (thenReset) { setJob(null); setFile(null); setErr(''); } else onClose();
   }
+  /** batch 66: expense imports can be undone once finished (expenses changed afterwards or with documents stay). */
+  async function undo() {
+    if (!job) return;
+    const okGo = await confirmBox({ title: 'Undo this import?', message: `The ${job.done_rows} expense${job.done_rows === 1 ? '' : 's'} from this file are deleted. Expenses someone changed afterwards, or with documents attached, are kept.`, confirmText: 'Undo import', danger: true });
+    if (!okGo) return;
+    setBusy('undo'); const r = await svc.importUndo(job.id); setBusy('');
+    if (!r.ok || !r.data) { toast.err(explain(r)); return; }
+    setUndone(r.data.undo); setJob({ ...job, ...r.data }); toast.ok(r.message || 'Import undone.'); onFinished?.();
+  }
   async function resultFile() {
     if (!job) return;
     setBusy('result'); const r = await svc.importResultFile(job.id); setBusy('');
@@ -95,13 +107,14 @@ export function ImportDialog({ kind: startKind, jobId, onClose, onFinished }: { 
   const step = !job ? 1 : job.status === 'PREVIEW' ? 2 : 3;
   const footer = step === 1 ? (
     <><button className="btn" onClick={onClose}>Cancel</button>
-      <button className="btn btn-primary" disabled={!file || !!busy} onClick={() => void preview()}><Upload size={15} /> {busy === 'preview' ? 'Checking…' : 'Check file'}</button></>
+      <button className="btn btn-primary" disabled={!file || !!busy} onClick={() => void preview()}><Download size={15} /> {busy === 'preview' ? 'Checking…' : 'Check file'}</button></>
   ) : step === 2 ? (
     <><button className="btn" disabled={!!busy} onClick={() => void cancel(false)}>Cancel</button>
       <button className="btn" disabled={!!busy} onClick={() => void cancel(true)}><RotateCcw size={15} /> Upload again</button>
       <button className="btn btn-primary" disabled={!job!.valid_rows || !!busy} onClick={() => void confirm()}>{busy === 'confirm' ? 'Starting…' : `Import ${job!.valid_rows} ${job!.valid_rows === 1 ? 'row' : 'rows'}`}</button></>
   ) : (
-    <>{!running && <button className="btn" disabled={!!busy} onClick={() => void resultFile()}><Download size={15} /> {busy === 'result' ? 'Downloading…' : 'Download result'}</button>}
+    <>{kind === 'EXPENSES' && job?.status === 'DONE' && can('expense.manage') && <button className="btn" disabled={!!busy} onClick={() => void undo()}><RotateCcw size={15} /> {busy === 'undo' ? 'Undoing…' : 'Undo import'}</button>}
+      {!running && <button className="btn" disabled={!!busy} onClick={() => void resultFile()}><Download size={15} /> {busy === 'result' ? 'Downloading…' : 'Download result'}</button>}
       <button className="btn btn-primary" onClick={onClose}>{running ? 'Close (keeps running)' : 'Done'}</button></>
   );
 
@@ -136,6 +149,11 @@ export function ImportDialog({ kind: startKind, jobId, onClose, onFinished }: { 
           )}
 
           {step >= 2 && job && <JobView job={job} />}
+          {undone && (
+            <Banner kind={undone.skipped.length ? 'warn' : 'success'}>
+              {undone.undone} expense{undone.undone === 1 ? '' : 's'} removed.{undone.skipped.length > 0 && <> Kept {undone.skipped.length}: {undone.skipped.slice(0, 8).map((s) => `${s.expense_number} (${s.reason.replace(/\.$/, '').toLowerCase()})`).join(', ')}{undone.skipped.length > 8 ? '…' : ''}.</>}
+            </Banner>
+          )}
         </div>
       )}
     </Modal>

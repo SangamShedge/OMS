@@ -127,7 +127,7 @@ export function PaymentPlanDialog({ projectId, totalCost, open, onClose, onSaved
   }
 
   return (
-    <Modal open={open} title="Set payment plan" onClose={onClose} width={760}
+    <Modal guard open={open} title="Set payment plan" onClose={onClose} width={760}
       footer={<>
         <button className="btn" onClick={onClose}>Cancel</button>
         {!preview && <button className="btn btn-primary" disabled={busy} onClick={() => void run(true)}>{busy ? 'Working…' : 'Preview plan'}</button>}
@@ -206,7 +206,7 @@ export function ReceivePaymentDialog({ projectId, outstanding, open, onClose, on
   const shown = done ?? preview;
 
   return (
-    <Modal open={open} title={done ? 'Payment recorded' : 'Receive payment'} onClose={onClose} width={680}
+    <Modal guard open={open} title={done ? 'Payment recorded' : 'Receive payment'} onClose={onClose} width={680}
       footer={done ? <button className="btn btn-primary" onClick={onClose}>Done</button> : <>
         <button className="btn" onClick={onClose}>Cancel</button>
         {!preview && <button className="btn btn-primary" disabled={busy} onClick={() => void run(true)}>{busy ? 'Working…' : 'See how it is applied'}</button>}

@@ -87,7 +87,9 @@ export function SideNav({ open, onNavigate, mini, onToggleMini, mobile }: Props)
     document.addEventListener('pointerdown', outside);
     return () => { window.removeEventListener('keydown', k); document.removeEventListener('pointerdown', outside); };
   }, [card]);
-  useEffect(() => { const cur = rows.find((r) => r.active && r.kind === 'section'); if (mobile && cur) setExpanded(cur.key); }, [mobile, owner?.module]); // eslint-disable-line react-hooks/exhaustive-deps
+  // batch 66 fix: the phone accordion state (expanded) used to survive a switch back to the wide layout, so the section
+  // last opened on a narrow window (often Attendance & leave) kept the faint "open" highlight on every page.
+  useEffect(() => { const cur = rows.find((r) => r.active && r.kind === 'section'); if (mobile && cur) setExpanded(cur.key); if (!mobile) setExpanded(null); }, [mobile, owner?.module]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // arrow keys move between rows
   function onRowKey(e: ReactKeyboardEvent<HTMLElement>, i: number, r: Row) {
@@ -125,7 +127,7 @@ export function SideNav({ open, onNavigate, mini, onToggleMini, mobile }: Props)
               </Link>
             ) : (
               <>
-                <button ref={ref(r.key)} type="button" className={`sn-row ${r.active ? 'on' : ''} ${(card?.key === r.key || expanded === r.key) ? 'open' : ''}`}
+                <button ref={ref(r.key)} type="button" className={`sn-row ${r.active ? 'on' : ''} ${(mobile ? expanded === r.key : card?.key === r.key) ? 'open' : ''}`}
                   aria-haspopup={mobile ? undefined : 'true'} aria-expanded={mobile ? expanded === r.key : card?.key === r.key}
                   onMouseEnter={() => { if (!mobile) show(r.key); }} onMouseLeave={() => { if (!mobile) hide(); }}
                   onClick={() => { if (mobile) setExpanded((x) => (x === r.key ? null : r.key)); else if (card?.key === r.key && card.pinned) setCard(null); else show(r.key, true, true); }}

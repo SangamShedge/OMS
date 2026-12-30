@@ -295,7 +295,7 @@ function AddLineDialog({ exitId, onClose, onDone }: { exitId: number; onClose: (
     if (!r.ok) { toast.err(explain(r)); return; }
     toast.result(r); onDone();
   }
-  return <Modal open title="Add a line" onClose={onClose}
+  return <Modal guard open title="Add a line" onClose={onClose}
     footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" onClick={() => void save()}>Add</button></>}>
     <div className="stack">
       <SelectField label="Type" value={type} onChange={(v) => setType(v as typeof type)} allowEmpty={false}

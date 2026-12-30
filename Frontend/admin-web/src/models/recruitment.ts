@@ -38,6 +38,8 @@ export interface Applicant extends ApplicantRow {
   reports_to: EmpRef | null; access_role: Ref | null; onboarding_data: Record<string, string>; converted_at: string | null; updated_at: string;
   /** batch 60: online application answers */
   answers?: Record<string, { question: string; answer: string }> | null;
+  /** batch 66: LinkedIn or portfolio link; when they agreed to the privacy notice on the public form */
+  linkedin_url?: string | null; consent_at?: string | null;
 }
 export interface ApplicantDoc { id: number; document_type: string; title: string; file: string; created_at: string }
 export type InterviewResult = 'SCHEDULED' | 'PASSED' | 'FAILED' | 'ON_HOLD' | 'NO_SHOW' | 'CANCELLED';

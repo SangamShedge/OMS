@@ -201,7 +201,7 @@ function PrepayDialog({ loan, onClose, onDone }: { loan: Loan; onClose: () => vo
     if (!r.ok) { setErrs(fieldErrors(r)); toast.err(explain(r)); return; }
     toast.result(r); onDone();
   }
-  return <Modal open title="Record a prepayment" width={520} onClose={() => { if (!busy) onClose(); }}
+  return <Modal guard open title="Record a prepayment" width={520} onClose={() => { if (!busy) onClose(); }}
     footer={<><button className="btn" onClick={onClose} disabled={busy}>Back</button><button className="btn btn-primary" disabled={busy} onClick={() => void go()}>{busy ? 'Saving…' : 'Save prepayment'}</button></>}>
     <div className="stack">
       <span className="small muted">Money the employee paid back directly. Outstanding now: <b>{fmtInr(loan.outstanding)}</b>. Paying all of it closes the loan; otherwise the rest is spread over the remaining instalments.</span>

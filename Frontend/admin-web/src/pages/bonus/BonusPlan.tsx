@@ -168,7 +168,7 @@ function AssignDialog({ planId, accrual, onClose, onDone }: { planId: number; ac
     if (!r.ok) { setErr(explain(r)); return; }
     toast.result(r); onDone();
   }
-  return <Modal open title="Add people to the plan" width={620} onClose={() => { if (!busy) onClose(); }}
+  return <Modal guard open title="Add people to the plan" width={620} onClose={() => { if (!busy) onClose(); }}
     footer={<><button className="btn" onClick={onClose} disabled={busy}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={() => void go()}>{busy ? 'Adding…' : 'Add'}</button></>}>
     <div className="stack">
       <div className="bn-how" role="radiogroup" aria-label="Add by">
@@ -220,7 +220,7 @@ function AdjustDialog({ planId, row, onClose, onDone }: { planId: number; row: B
     if (!r.ok) { setErrs(fieldErrors(r)); toast.err(explain(r)); return; }
     toast.result(r); onDone();
   }
-  return <Modal open title={`Adjust ${row.employee.name}'s balance`} width={480} onClose={() => { if (!busy) onClose(); }}
+  return <Modal guard open title={`Adjust ${row.employee.name}'s balance`} width={480} onClose={() => { if (!busy) onClose(); }}
     footer={<><button className="btn" onClick={onClose} disabled={busy}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={() => void go()}>{busy ? 'Saving…' : 'Save adjustment'}</button></>}>
     <div className="stack">
       <span className="small muted">Balance now {fmtInr(row.balance)}. Use this for an opening balance or a correction. The balance can't go below zero.</span>

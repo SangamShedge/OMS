@@ -112,7 +112,7 @@ function ProjectFormModal({ open, isNew, f, set, errs, busy, onClose, onSave, cl
   clients: { value: string; label: string; self?: boolean }[]; docs: Project['documents']; removed: number[]; setRemoved: (v: number[]) => void; files: File[]; setFiles: (v: File[]) => void;
 }) {
   return (
-    <Modal open={open} title={isNew ? 'Add project' : 'Edit project'} onClose={onClose} width={760}
+    <Modal guard open={open} title={isNew ? 'Add project' : 'Edit project'} onClose={onClose} width={760}
       footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={onSave}>{busy ? 'Saving…' : 'Save'}</button></>}>
       <div className="stack">
         <div className="form-2">

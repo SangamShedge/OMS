@@ -135,7 +135,7 @@ export default function Reimbursements() {
         </Async>
       </Modal>
 
-      <Modal open={!!mode} title={mode === 'approve' ? 'Approve claim' : mode === 'reject' ? 'Reject claim' : 'Manual Pay'} onClose={closeAction} width={520}
+      <Modal guard open={!!mode} title={mode === 'approve' ? 'Approve claim' : mode === 'reject' ? 'Reject claim' : 'Manual Pay'} onClose={closeAction} width={520}
         footer={<><button className="btn" onClick={closeAction}>{fromRow ? 'Cancel' : 'Back'}</button><button className={`btn ${mode === 'reject' ? 'btn-danger' : 'btn-primary'}`} disabled={busy} onClick={submit}>{busy ? 'Saving…' : mode === 'approve' ? 'Approve' : mode === 'reject' ? 'Reject' : 'Save payment'}</button></>}>
         <div className="stack-sm">
           {mode === 'pay' ? <>

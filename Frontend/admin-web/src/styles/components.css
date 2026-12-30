@@ -455,3 +455,6 @@ button.org-chip:hover { background: var(--accent-soft-2); }
 .qr-chip:hover { border-color: var(--accent); color: var(--accent-ink); }
 .qr-chip.on { background: var(--accent-soft); border-color: transparent; color: var(--accent-ink); }
 .range-bar .segmented { flex-wrap: wrap; }
+/* batch 66: company logos in a circle: the whole logo fits (contain) on white with a thin ring */
+.avatar.logo { border-radius: 50%; }
+img.avatar.logo { object-fit: contain; background: #fff; border: 1px solid var(--border); box-sizing: border-box; }

@@ -151,7 +151,7 @@ export default function ShiftAssignments() {
         </Async>
       </Card>
 
-      <Modal open={mode === 'one'} title={editing ? 'Edit assignment' : 'Assign shift'} onClose={() => setMode(null)} width={520}
+      <Modal guard open={mode === 'one'} title={editing ? 'Edit assignment' : 'Assign shift'} onClose={() => setMode(null)} width={520}
         footer={editing ? <>{cancel}<button className="btn btn-primary" disabled={busy} onClick={saveOne}>{busy ? 'Saving…' : 'Save'}</button></> : cancel}>
         <div className="stack">
           {editing ? <TextField label="Employee" value={`${editing.employee_name} (${editing.employee_code})`} onChange={() => undefined} disabled />

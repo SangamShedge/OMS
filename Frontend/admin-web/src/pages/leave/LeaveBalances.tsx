@@ -1,6 +1,6 @@
 import { ImportDialog } from '../imports/ImportDialog';
 import { useMemo, useState } from 'react';
-import { CalendarClock, PlusCircle, SlidersHorizontal, Upload } from 'lucide-react';
+import { CalendarClock, Download, PlusCircle, SlidersHorizontal } from 'lucide-react';
 import { PageHeader, Card, Banner } from '../../components/Page';
 import { Async } from '../../components/EmptyState';
 import { DataTable } from '../../components/DataTable';
@@ -93,7 +93,7 @@ export default function LeaveBalances() {
     <div className="leave-page">
       <PageHeader title="Leave balances" subtitle="Available = carried forward + allocated − used − pending."
         actions={canManage ? <div className="row-actions">
-          <button className="btn" onClick={() => setImporting(true)}><Upload size={16} /> Import opening balances</button>
+          <button className="btn" onClick={() => setImporting(true)}><Download size={16} /> Import opening balances</button>
           <button className="btn" onClick={() => setCarry(true)}><CalendarClock size={16} /> Year-end carry forward</button>
           <button className="btn btn-primary" onClick={() => { setIyear(String(thisYear)); setItypes([]); setIemployees([]); setInit(true); }}><PlusCircle size={16} /> Initialize year</button></div> : undefined} />
       {types.data && types.data.length === 0 && canManage && <Banner kind="warn">There are no leave types yet. Add leave types first, then initialize balances.</Banner>}

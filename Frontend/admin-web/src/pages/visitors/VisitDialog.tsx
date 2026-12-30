@@ -60,7 +60,7 @@ export function VisitDialog({ visit, open, onClose, onSaved }: { visit: Visit | 
   }
 
   return (
-    <Modal open={open} title={visit ? 'Edit visit' : 'Check in a visitor'} onClose={onClose} width={720}
+    <Modal guard open={open} title={visit ? 'Edit visit' : 'Check in a visitor'} onClose={onClose} width={720}
       footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : visit ? 'Save' : 'Check in'}</button></>}>
       <div className="stack-sm">
         {!visit && <Banner kind="info">Start with the mobile number. If the person has visited before, their details fill in by themselves. Saving checks them in right now.</Banner>}

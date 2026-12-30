@@ -98,7 +98,7 @@ function OfferDialog({ open, d, base, onClose, onDone }: { open: boolean; d: App
   }
   const noStructPerm = structs.error && !structs.loading;
   return (
-    <Modal open={open} title={base ? `Revise offer (new version ${base.version + 1})` : 'Create offer'} onClose={onClose} width={680}
+    <Modal guard open={open} title={base ? `Revise offer (new version ${base.version + 1})` : 'Create offer'} onClose={onClose} width={680}
       footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : base ? 'Create new version' : 'Create offer'}</button></>}>
       <div className="stack-sm">
         {base && <Banner kind="info">An offer cannot be edited. This creates version {base.version + 1} and marks version {base.version} as superseded.</Banner>}
@@ -144,7 +144,7 @@ function SendDialog({ offer, resend, applicantId, onClose, onDone }: { offer: Of
     onDone(r); onClose();
   }
   return (
-    <Modal open={!!offer} title={resend ? 'Resend offer email' : 'Send offer'} onClose={onClose} width={520}
+    <Modal guard open={!!offer} title={resend ? 'Resend offer email' : 'Send offer'} onClose={onClose} width={520}
       footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={go}>{busy ? 'Sending…' : mail ? 'Send email' : 'Mark as sent'}</button></>}>
       <div className="stack-sm">
         <Toggle label="Email the candidate" checked={mail} onChange={setMail} info="The email has the offer letter (PDF) attached and a link where the candidate accepts or declines. Switch off to only mark it as sent (for example if you handed it over in person)." />
@@ -291,7 +291,7 @@ export function VerificationTab({ d, apply, canVerify }: { d: ApplicantDetail; a
       <OfferDialog open={!!dlg} d={d} base={dlg?.base ?? null} onClose={() => setDlg(null)} onDone={apply} />
       <SendDialog offer={send?.offer ?? null} resend={!!send?.resend} applicantId={a.id} onClose={() => setSend(null)} onDone={apply} />
       <AnswerDialog target={answer} applicantId={a.id} onClose={() => setAnswer(null)} onDone={apply} />
-      <Modal open={newCheck} title="Add a check" onClose={() => setNewCheck(false)} width={420}
+      <Modal guard open={newCheck} title="Add a check" onClose={() => setNewCheck(false)} width={420}
         footer={<><button className="btn" onClick={() => setNewCheck(false)}>Cancel</button><button className="btn btn-primary" disabled={!label.trim() || busy} onClick={addCheck}>Add</button></>}>
         <TextField label="What should be checked?" value={label} onChange={setLabel} placeholder="e.g. Police verification" onEnter={addCheck} autoFocus />
       </Modal>

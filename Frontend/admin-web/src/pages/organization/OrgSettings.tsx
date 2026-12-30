@@ -88,7 +88,7 @@ export default function OrgSettings() {
 
   const view = org && (
     <div className="detail-layout">
-      <DetailHero media={<Avatar name={org.organization_name} src={org.logo} size={72} square zoom />} title={org.organization_name} subtitle={org.legal_name || undefined}
+      <DetailHero media={<Avatar name={org.organization_name} src={org.logo} size={72} logo zoom />} title={org.organization_name} subtitle={org.legal_name || undefined}
         tags={<>{org.organization_code && <span className="tag-code">{org.organization_code}</span>}
           {org.business_type && <ToneBadge tone="neutral">{org.business_type}</ToneBadge>}
           {org.industry && <ToneBadge tone="neutral">{org.industry}</ToneBadge>}</>}
@@ -107,7 +107,7 @@ export default function OrgSettings() {
   const edit = org && (
     <div className="stack">
       <Card><div className="stack">
-        <PhotoPicker name={f.organization_name} currentUrl={org.logo} file={logo} onChange={setLogo} square size={84} />
+        <PhotoPicker name={f.organization_name} currentUrl={org.logo} file={logo} onChange={setLogo} logo size={84} />
         <div className="two-col">{T('organization_name', 'Organization name', { required: true })}{T('legal_name', 'Legal name')}</div>
         <div className="two-col">{T('business_type', 'Business type')}{T('industry', 'Industry')}</div>
         {T('description', 'Description', { multiline: true })}

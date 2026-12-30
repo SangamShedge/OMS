@@ -111,7 +111,7 @@ function RegimeDialog({ decl, year, onClose, onDone }: { decl: Declaration; year
     if (!r.ok) { toast.err(explain(r)); return; }
     toast.result(r); onDone();
   }
-  return <Modal open title="Change tax regime" onClose={onClose}
+  return <Modal guard open title="Change tax regime" onClose={onClose}
     footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={() => void save()}>Save</button></>}>
     <div className="stack">
       <SelectField label="Regime" value={regime} onChange={(v) => setRegime(v as Regime)} allowEmpty={false}

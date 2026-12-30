@@ -47,7 +47,7 @@ export function AssetFormDialog({ asset, open, onClose, onSaved }: { asset: Asse
   }
 
   return (
-    <Modal open={open} title={asset ? 'Edit asset' : 'Add asset'} onClose={onClose} width={680}
+    <Modal guard open={open} title={asset ? 'Edit asset' : 'Add asset'} onClose={onClose} width={680}
       footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</button></>}>
       <div className="stack-sm">
         {(cats.data?.length ?? 0) === 0 && !cats.loading && <Banner kind="warn">Add an asset category first (Assets → Categories).</Banner>}

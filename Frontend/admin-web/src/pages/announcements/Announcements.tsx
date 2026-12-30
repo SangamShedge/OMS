@@ -98,7 +98,7 @@ export default function Announcements() {
             </div></Card>))}</div>)}
       </Async>
 
-      <Modal open={edit !== null} title={edit === 'new' ? 'New announcement' : 'Edit announcement'} onClose={() => setEdit(null)} width={640}
+      <Modal guard open={edit !== null} title={edit === 'new' ? 'New announcement' : 'Edit announcement'} onClose={() => setEdit(null)} width={640}
         footer={<><button className="btn" onClick={() => setEdit(null)}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : edit === 'new' ? 'Post' : 'Save'}</button></>}>
         <div className="stack-sm">
           <TextField label="Title" required value={f.title} onChange={set('title')} error={errs.title} maxLength={200} />

@@ -142,7 +142,7 @@ export function PaymentsView({ projectId, totalCost }: { projectId?: number; tot
       {projectId && <ReceivePaymentDialog projectId={projectId} outstanding={tot.left} open={dlg === 'receive'} onClose={() => setDlg(null)} onSaved={list.reload} />}
       <ReminderLogDialog projectId={projectId} open={dlg === 'log'} onClose={() => setDlg(null)} />
 
-      <Modal open={edit !== null} title={edit === 'new' ? 'Add payment' : 'Edit payment'} onClose={() => setEdit(null)} width={640}
+      <Modal guard open={edit !== null} title={edit === 'new' ? 'Add payment' : 'Edit payment'} onClose={() => setEdit(null)} width={640}
         footer={<><button className="btn" onClick={() => setEdit(null)}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</button></>}>
         <div className="stack-sm">
           <div className="form-2">
@@ -175,7 +175,7 @@ export function PaymentsView({ projectId, totalCost }: { projectId?: number; tot
         </div>}
       </Modal>
 
-      <Modal open={tx} title="Record money received" onClose={() => setTx(false)} width={560}
+      <Modal guard open={tx} title="Record money received" onClose={() => setTx(false)} width={560}
         footer={<><button className="btn" onClick={() => setTx(false)}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={saveTx}>{busy ? 'Saving…' : 'Save'}</button></>}>
         <div className="form-2">
           <TextField label="Amount (₹)" required kind="decimal" maxLength={12} value={t.amount} onChange={setTf('amount')} error={tErr.amount} />

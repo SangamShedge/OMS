@@ -99,3 +99,8 @@ All paths live in `src/config/api.ts`; one function per endpoint in `src/service
 - Users: edit modal has Details / Security tabs (Unlock Login, Reset 2-Step Sign-In).
 - Page numbers + Go to page: Storage cleanup log (server total), Locations search and post offices, Statutory rates and slabs.
 - Plans > modules: hint on what switching a module off hides (backend batch 65).
+
+## 30 Dec 2026
+
+- Tab rows: no browser scrollbar (hidden, 1px overflow fixed); on narrow screens tabs swipe, the active tab scrolls into view and a soft fade shows when more tabs are off-screen. Same for chip rows.
+- Backend batch 66 (careers pages, expense import): no super admin change.

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Download, Eye, FileSpreadsheet, RotateCcw, Trash2, Upload } from 'lucide-react';
+import { Download, Eye, FileSpreadsheet, RotateCcw, Trash2 } from 'lucide-react';
 import { Card, PageHeader, Banner } from '../../components/Page';
 import { Async } from '../../components/EmptyState';
 import { DataTable } from '../../components/DataTable';
@@ -21,6 +21,7 @@ import { DAY_ACTIONS } from '../../models/attendance63';
 import type { AttendanceImportJob, DateOrder, ImportField, ImportShape, InspectResult, MatchBy } from '../../models/attendance63';
 import * as svc from '../../services/attendance63';
 import './attendance-import.css';
+import '../imports/imports.css';
 
 const STATUS_TONE: Record<string, Tone> = { PREVIEW: 'info', QUEUED: 'pending', RUNNING: 'pending', DONE: 'good', FAILED: 'bad', CANCELLED: 'neutral', UNDONE: 'neutral' };
 const MAX_MB = 10;
@@ -71,7 +72,7 @@ export default function AttendanceImport() {
       <PageHeader title="Import from device" subtitle="Bring in punches from any fingerprint or face machine, or a hand register, as an Excel, CSV or text file."
         actions={<div className="row-actions">
           <button className="btn" onClick={() => void template()}><Download size={15} /> Register template</button>
-          <button className="btn btn-primary" onClick={() => setWizard(true)}><Upload size={15} /> Import a file</button>
+          <button className="btn btn-primary" onClick={() => setWizard(true)}><Download size={15} /> Import a file</button>
         </div>} />
       <div className="stack">
         <Card>
@@ -246,6 +247,7 @@ function ImportWizard({ onClose, onDone }: { onClose: () => void; onDone: () => 
         <div className="stack-sm">
           <FileUpload accept=".xlsx,.csv,.txt,.dat" onFiles={(fs) => fs[0] && void inspect(fs[0])} label={busy ? 'Reading the file…' : 'Click to choose the file from your machine, or drop it here'} />
           <div className="small muted">Export the attendance log from the machine's software (or copy it from the USB stick) and upload it as it is. No need to change the columns.</div>
+          <DeviceExample />
         </div>
       )}
 
@@ -419,5 +421,48 @@ function JobDialog({ id, onClose, onUndo, onResult }: { id: number; onClose: () 
         )}
       </Async>
     </Modal>
+  );
+}
+
+/* ---------- batch 67: "See an example" for device files, like the other imports ---------- */
+const DEVICE_EXAMPLES: { id: string; title: string; what: string; headers: string[]; rows: string[][] }[] = [
+  { id: 'punch-log', title: 'Punch log (one row per punch)', what: 'What most fingerprint and face machines give. Every in and out is its own row; the first punch of the day becomes the check in and the last one the check out.',
+    headers: ['Device ID', 'Name', 'Date time', 'In/Out'],
+    rows: [['101', 'Ramesh Patil', '21/12/2026 09:02', 'IN'], ['101', 'Ramesh Patil', '21/12/2026 13:30', 'OUT'], ['101', 'Ramesh Patil', '21/12/2026 18:11', 'OUT'], ['102', 'Sneha Kulkarni', '21/12/2026 09:47', 'IN'], ['102', 'Sneha Kulkarni', '21/12/2026 17:55', 'OUT']] },
+  { id: 'daily-register', title: 'Daily register (one row per person per day)', what: 'A summary from the machine’s software or a hand register. Give the in and out times, or only a status (P, A or HD) for days without times.',
+    headers: ['Employee code', 'Name', 'Date', 'In time', 'Out time', 'Status'],
+    rows: [['E101', 'Ramesh Patil', '21/12/2026', '09:02', '18:11', ''], ['E102', 'Sneha Kulkarni', '21/12/2026', '09:47', '17:55', ''], ['E103', 'Amit Shah', '21/12/2026', '', '', 'A'], ['E104', 'Priya Nair', '21/12/2026', '', '', 'HD']] },
+];
+const DEVICE_TIPS = [
+  'Columns can have any names and any order: after the upload you say which column is which, and you can save that layout for the next file from the same machine.',
+  'People are found by their device ID (set on the employee profile) or their employee code.',
+  'Dates like 21/12/2026, 12/21/2026 or 2026-12-21 all work; you pick the order on the next step. Times can be 09:02, 9:02 AM or 21:30.',
+  'Excel (.xlsx), CSV and the machine’s text files (.txt, .dat) are read. Rows that cannot be read are listed and skipped, and nothing is saved until you click Import.',
+  'Night shifts: a punch after midnight counts on the day the shift started.',
+];
+function DeviceExample() {
+  const [pick, setPick] = useState(DEVICE_EXAMPLES[0].id);
+  const ex = DEVICE_EXAMPLES.find((e) => e.id === pick) ?? DEVICE_EXAMPLES[0];
+  const csv = () => {
+    const cell = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+    const text = [ex.headers, ...ex.rows].map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n';
+    downloadBlob(new Blob(['\ufeff' + text], { type: 'text/csv;charset=utf-8' }), `attendance-${ex.id}-example.csv`);
+  };
+  return (
+    <details className="imp-example">
+      <summary>See an example</summary>
+      <div className="imp-example-body">
+        <div className="seg" role="tablist" aria-label="Kind of file">
+          {DEVICE_EXAMPLES.map((e) => <button key={e.id} type="button" role="tab" aria-selected={pick === e.id} className={pick === e.id ? 'active' : ''} onClick={() => setPick(e.id)}>{e.title}</button>)}
+        </div>
+        <div className="small muted">{ex.what}</div>
+        <div className="table-wrap imp-table"><table className="table">
+          <thead><tr>{ex.headers.map((h) => <th key={h}>{h}</th>)}</tr></thead>
+          <tbody>{ex.rows.map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j}>{v || <span className="muted">—</span>}</td>)}</tr>)}</tbody>
+        </table></div>
+        <ul className="imp-tips">{DEVICE_TIPS.map((t) => <li key={t}>{t}</li>)}</ul>
+        <button type="button" className="btn btn-sm" onClick={csv}><Download size={14} /> Download example CSV</button>
+      </div>
+    </details>
   );
 }

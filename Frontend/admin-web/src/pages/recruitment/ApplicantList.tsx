@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { CalendarPlus, Download, Eye, Mail, Pencil, Plus, ThumbsUp, UserCheck, X as XIcon } from 'lucide-react';
+import { CalendarPlus, Eye, Mail, Pencil, Plus, ThumbsUp, Upload, UserCheck, X as XIcon } from 'lucide-react';
 import { PageHeader, Card } from '../../components/Page';
 import { Async } from '../../components/EmptyState';
 import { DataTable } from '../../components/DataTable';
@@ -78,7 +78,7 @@ export default function ApplicantList() {
     <div className="page recruit-page">
       <PageHeader title="Applicants" subtitle={sum ? `${sum.total} in total` : undefined}
         actions={<>
-          <button className="btn" disabled={exporting} onClick={() => void exportXlsx()}><Download size={16} /> {exporting ? 'Exporting…' : 'Export'}</button>
+          <button className="btn" disabled={exporting} onClick={() => void exportXlsx()}><Upload size={16} /> {exporting ? 'Exporting…' : 'Export'}</button>
           {can('applicant.create') && <button className="btn btn-primary" onClick={() => nav('/recruitment/applicants/new')}><Plus size={16} /> Add applicant</button>}
         </>} />
       {answer && <BulkResult answer={answer} names={names} onClose={() => setAnswer(null)} />}

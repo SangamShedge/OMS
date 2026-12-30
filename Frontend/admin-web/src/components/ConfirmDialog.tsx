@@ -41,3 +41,8 @@ export function useConfirm(): Fn {
   if (!v) throw new Error('useConfirm must be used inside ConfirmProvider');
   return v;
 }
+
+/** batch 66: for components that may render outside the provider (Modal's unsaved-changes guard). */
+export function useConfirmOptional(): Fn | null {
+  return useContext(Ctx);
+}

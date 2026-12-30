@@ -143,7 +143,7 @@ export function TasksPanel({ projectId }: { projectId?: number }) {
           ]} />
       </Async>
 
-      <Modal open={edit !== null} title={edit === 'new' ? 'Add task' : 'Edit task'} onClose={() => setEdit(null)} width={640}
+      <Modal guard open={edit !== null} title={edit === 'new' ? 'Add task' : 'Edit task'} onClose={() => setEdit(null)} width={640}
         footer={<><button className="btn" onClick={() => setEdit(null)}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</button></>}>
         <div className="stack-sm">
           <div className="form-2">
@@ -161,7 +161,7 @@ export function TasksPanel({ projectId }: { projectId?: number }) {
         </div>
       </Modal>
 
-      <Modal open={!!rate} title={rate ? `Rate: ${rate.title}` : ''} onClose={() => setRate(null)} width={440}
+      <Modal guard open={!!rate} title={rate ? `Rate: ${rate.title}` : ''} onClose={() => setRate(null)} width={440}
         footer={<><button className="btn" onClick={() => setRate(null)}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={() => void doRate()}>Save rating</button></>}>
         <div className="stack-sm">
           <div className="small muted">Rate the quality of the finished work. It counts towards the assignee’s performance review when task ratings are turned on. Rating again replaces the earlier one.</div>
@@ -171,7 +171,7 @@ export function TasksPanel({ projectId }: { projectId?: number }) {
         </div>
       </Modal>
 
-      <Modal open={!!move} title={move ? `Change status: ${move.title}` : ''} onClose={() => setMove(null)} width={460}
+      <Modal guard open={!!move} title={move ? `Change status: ${move.title}` : ''} onClose={() => setMove(null)} width={460}
         footer={<><button className="btn" onClick={() => setMove(null)}>Cancel</button><button className="btn btn-primary" disabled={busy || to === move?.status && hrs === (move?.actual_hours ? String(Number(move.actual_hours)) : '')} onClick={doMove}>{busy ? 'Saving…' : 'Save'}</button></>}>
         <div className="stack-sm">
           <div className="row-actions">{TASK_STATUSES.map((s) => <button key={s} className={`btn btn-sm ${to === s ? 'btn-primary' : ''}`} onClick={() => setTo(s)}>{TEXT[s]}</button>)}</div>

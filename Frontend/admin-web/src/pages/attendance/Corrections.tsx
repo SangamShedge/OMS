@@ -179,7 +179,7 @@ function MissedDayDialog({ open, scopeSelf, canForOthers, onClose, onDone }: { o
     if (r.ok) onDone(); else { const f: Record<string, string> = {}; Object.entries(r.errors ?? {}).forEach(([k, v]) => { f[k] = Array.isArray(v) ? String(v[0]) : String(v); }); setErrs(f); }
   }
   return (
-    <Modal open={open} title="Request a missed day" onClose={onClose} width={520}
+    <Modal guard open={open} title="Request a missed day" onClose={onClose} width={520}
       footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={save}>{busy ? 'Sending…' : 'Send request'}</button></>}>
       <div className="stack-sm">
         <div className="small muted">For a day with no check in and no check out. For a day with a punch, use a normal correction. A manager reviews the request, then the day is calculated.</div>

@@ -74,7 +74,7 @@ export default function Categories() {
         </Async>
       </Card>
 
-      <Modal open={edit !== null} title={edit === 'new' ? 'Add category' : 'Edit category'} onClose={() => setEdit(null)} width={560}
+      <Modal guard open={edit !== null} title={edit === 'new' ? 'Add category' : 'Edit category'} onClose={() => setEdit(null)} width={560}
         footer={<><button className="btn" onClick={() => setEdit(null)}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</button></>}>
         <div className="stack-sm">
           <TextField label="Name" required value={f.name} onChange={set('name')} error={errs.name} maxLength={100} placeholder="e.g. IT support" />

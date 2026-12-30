@@ -24,7 +24,7 @@ import './recruitment.css';
 
 type F = Record<string, string>;
 const TEXT = ['first_name', 'middle_name', 'last_name', 'email', 'mobile', 'alternate_mobile', 'date_of_birth', 'gender', 'address', 'city', 'district', 'taluka', 'pincode',
-  'position_title', 'source', 'applied_on', 'total_experience_years', 'current_company', 'current_designation', 'current_ctc', 'expected_ctc', 'notice_period_days', 'skills', 'remarks'] as const;
+  'position_title', 'source', 'applied_on', 'total_experience_years', 'current_company', 'current_designation', 'current_ctc', 'expected_ctc', 'notice_period_days', 'skills', 'remarks', 'linkedin_url'] as const;
 const FAIL = { ok: false as const, status: 0, message: 'This applicant link is not valid.', data: null, errors: {}, raw: {} };
 
 function blank(d?: ApplicantDetail | null): F {
@@ -115,6 +115,7 @@ export default function ApplicantForm() {
               {T('first_name', 'First name', { required: true, kind: 'name' })}{T('middle_name', 'Middle name', { kind: 'name' })}{T('last_name', 'Last name', { required: true, kind: 'name' })}
               {T('email', 'Email', { required: true, kind: 'no-space', type: 'email', hint: 'The offer letter is emailed here.' })}
               {T('mobile', 'Mobile', { required: true, kind: 'digits', maxLength: 10 })}{T('alternate_mobile', 'Alternate mobile', { kind: 'digits', maxLength: 10 })}
+              {T('linkedin_url', 'LinkedIn or portfolio link', { kind: 'no-space', maxLength: 300, placeholder: 'e.g. linkedin.com/in/asha-patil', hint: 'Optional. “https://” is added for you.' })}
               <DateField label="Date of birth" value={f.date_of_birth} onChange={set('date_of_birth')} error={errs.date_of_birth} max={new Date().toISOString().slice(0, 10)} />
               <SelectField label="Gender" value={f.gender} onChange={set('gender')} options={[{ value: 'MALE', label: 'Male' }, { value: 'FEMALE', label: 'Female' }, { value: 'OTHER', label: 'Other' }]} />
               <LocationPicker key={editing ? `e${existing.data?.applicant.id ?? ''}` : 'new'} initialStateId={existing.data?.applicant.state?.id ?? null} allowTyping

@@ -100,7 +100,7 @@ export default function Shifts() {
             ]} />
         </Async>
       </Card>
-      <Modal open={edit !== null} title={edit === 'new' ? 'Add shift' : 'Edit shift'} onClose={() => setEdit(null)} width={720}
+      <Modal guard open={edit !== null} title={edit === 'new' ? 'Add shift' : 'Edit shift'} onClose={() => setEdit(null)} width={720}
         footer={<><button className="btn" onClick={() => setEdit(null)}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</button></>}>
         <div className="stack">
           <TextField label="Name" value={f.name} onChange={set('name')} required error={errs.name} maxLength={100} onEnter={save} />

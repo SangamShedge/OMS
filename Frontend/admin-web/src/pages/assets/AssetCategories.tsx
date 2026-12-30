@@ -58,7 +58,7 @@ export default function AssetCategories() {
             ]} />
         </Async>
       </Card>
-      <Modal open={edit !== null} title={edit === 'new' ? 'Add category' : 'Edit category'} onClose={() => setEdit(null)} width={460}
+      <Modal guard open={edit !== null} title={edit === 'new' ? 'Add category' : 'Edit category'} onClose={() => setEdit(null)} width={460}
         footer={<><button className="btn" onClick={() => setEdit(null)}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</button></>}>
         <div className="stack-sm">
           <TextField label="Name" required value={name} onChange={(v) => { setName(v); setErrs({}); }} error={errs.name} maxLength={100} placeholder="e.g. Laptop" />

@@ -92,7 +92,7 @@ export function TeamPanel({ projectId, onChanged }: { projectId?: number; onChan
             { label: 'Remove from project', icon: <Power size={16} />, danger: true, hidden: (a) => !a.is_active, onClick: remove },
           ] : []} />
       </Async>
-      <Modal open={edit !== null} title={edit === 'new' ? 'Add team member' : 'Edit allocation'} onClose={() => setEdit(null)} width={600}
+      <Modal guard open={edit !== null} title={edit === 'new' ? 'Add team member' : 'Edit allocation'} onClose={() => setEdit(null)} width={600}
         footer={<><button className="btn" onClick={() => setEdit(null)}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</button></>}>
         <div className="stack-sm">
           <div className="form-2">

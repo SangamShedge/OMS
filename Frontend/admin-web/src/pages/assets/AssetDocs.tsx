@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FileText, Plus, Trash2, CalendarClock } from 'lucide-react';
+import { CalendarClock, FileText, Plus, Trash2 } from 'lucide-react';
 import { Card } from '../../components/Page';
 import { Modal } from '../../components/Modal';
 import { DataTable } from '../../components/DataTable';
@@ -78,7 +78,7 @@ function UploadDialog({ assetId, open, onClose, onDone }: { assetId: number; ope
   }
   const needsExpiry = f.doc_type === 'WARRANTY' || f.doc_type === 'INSURANCE';
   return (
-    <Modal open={open} title="Add document" onClose={close} width={560}
+    <Modal guard open={open} title="Add document" onClose={close} width={560}
       footer={<><button className="btn" onClick={close}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={save}>{busy ? 'Uploading…' : 'Upload'}</button></>}>
       <div className="stack-sm">
         {file ? <div className="ad-picked"><FileText size={18} /><span>{file.name}</span><span className="small muted">{(file.size / 1024 / 1024).toFixed(1)} MB</span><button className="link-btn" onClick={() => setFile(null)}>Change</button></div>

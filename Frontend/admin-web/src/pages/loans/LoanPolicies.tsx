@@ -80,7 +80,7 @@ function PolicyDialog({ draft, onClose, onSaved }: { draft: Draft; onClose: () =
     toast.result(r); onSaved();
   }
 
-  return <Modal open title={f.id === null ? 'New policy' : `Edit ${draft.name}`} width={620} onClose={() => { if (!busy) onClose(); }}
+  return <Modal guard open title={f.id === null ? 'New policy' : `Edit ${draft.name}`} width={620} onClose={() => { if (!busy) onClose(); }}
     footer={<><button className="btn" onClick={onClose} disabled={busy}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={() => void save()}>{busy ? 'Saving…' : 'Save policy'}</button></>}>
     <div className="stack">
       <div className="two-col">

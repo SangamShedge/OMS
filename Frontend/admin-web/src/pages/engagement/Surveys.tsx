@@ -128,7 +128,7 @@ function Builder({ survey, onClose, onDone }: { survey: Survey | 'new' | null; o
     setBusy(false); toast.result(r); onDone(); onClose();
   }
   return (
-    <Modal open title={existing ? (live ? 'Edit open survey' : 'Edit draft') : 'New survey or poll'} onClose={onClose} width={760} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className={live ? 'btn btn-primary' : 'btn'} disabled={busy} onClick={() => void save()}>{existing ? 'Save' : 'Save as draft'}</button>{!live && <button className="btn btn-primary" disabled={busy} onClick={() => void save(true)}><Send size={15} /> {existing ? 'Save and publish' : 'Publish now'}</button>}</>}>
+    <Modal guard open title={existing ? (live ? 'Edit open survey' : 'Edit draft') : 'New survey or poll'} onClose={onClose} width={760} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className={live ? 'btn btn-primary' : 'btn'} disabled={busy} onClick={() => void save()}>{existing ? 'Save' : 'Save as draft'}</button>{!live && <button className="btn btn-primary" disabled={busy} onClick={() => void save(true)}><Send size={15} /> {existing ? 'Save and publish' : 'Publish now'}</button>}</>}>
       <div className="stack">
         {live && <Banner>It is open, so only the title, description, closing date and who sees results can change.</Banner>}
         {!existing && <SelectField label="Type" allowEmpty={false} value={f.kind} onChange={(v) => { set('kind')(v as SurveyKind); if (v === 'POLL') setQs((l) => [l[0] && ['SINGLE', 'MULTI', 'YES_NO'].includes(l[0].qtype) ? l[0] : blankQ()]); }}

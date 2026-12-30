@@ -260,7 +260,7 @@ function NewRoleDialog({ from, roles, onClose, onCreated }: { from: AccessRole |
   }
 
   return (
-    <Modal open title={from ? `Duplicate ${from.name}` : 'New role'} onClose={onClose} width={480}
+    <Modal guard open title={from ? `Duplicate ${from.name}` : 'New role'} onClose={onClose} width={480}
       footer={<><button className="btn" onClick={onClose}>Cancel</button>
         <button className="btn btn-primary" disabled={busy} onClick={() => void create()}>{busy ? 'Creating…' : 'Create and set permissions'}</button></>}>
       <div className="stack">

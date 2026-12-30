@@ -70,7 +70,7 @@ export function MyTasks({ projectId, onMiss }: { projectId?: number; onMiss?: ()
           actions={[{ label: 'Change status', icon: <ArrowRightLeft size={16} />, inline: true, hidden: (t) => NEXT[t.status].length === 0, onClick: open }]} />
       </Async>
 
-      <Modal open={!!move} title={move?.title ?? ''} onClose={() => setMove(null)} width={460}
+      <Modal guard open={!!move} title={move?.title ?? ''} onClose={() => setMove(null)} width={460}
         footer={<><button className="btn" onClick={() => setMove(null)}>Close</button>{moves.length > 0 && <button className="btn btn-primary" disabled={busy || (to === move?.status && hrs === (move?.actual_hours ? String(Number(move.actual_hours)) : ''))} onClick={save}>{busy ? 'Saving…' : 'Save'}</button>}</>}>
         {move && <div className="stack-sm">
           {move.description && <p style={{ whiteSpace: 'pre-wrap' }}>{move.description}</p>}

@@ -51,7 +51,7 @@ export function StatusDialog({ employee, onClose, onDone, onEndShift }: { employ
   }
 
   return (
-    <Modal open={!!employee} title="Change employment status" onClose={onClose} width={500}
+    <Modal guard open={!!employee} title="Change employment status" onClose={onClose} width={500}
       footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy || !changed} onClick={save}>{busy ? 'Saving…' : 'Save status'}</button></>}>
       <div className="stack-sm">
         <div className="status-choices" role="group" aria-label="Employment status">

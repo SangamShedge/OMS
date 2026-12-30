@@ -103,7 +103,7 @@ export default function Vendors() {
             ]} />
         </Async>
       </Card>
-      <Modal open={edit !== null} title={preview ? 'Vendor details' : edit === 'new' ? 'Add vendor' : 'Edit vendor'}
+      <Modal guard open={edit !== null} title={preview ? 'Vendor details' : edit === 'new' ? 'Add vendor' : 'Edit vendor'}
         onClose={() => { if (!detailLoading && !busy) setEdit(null); }} width={720}
         footer={preview ? <>
           <button className="btn" disabled={detailLoading} onClick={() => setEdit(null)}>Close</button>

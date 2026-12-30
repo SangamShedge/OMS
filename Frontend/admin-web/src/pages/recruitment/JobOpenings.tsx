@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  ArrowDown, ArrowUp, Briefcase, CalendarClock, Copy, ExternalLink, Eye, Globe, MapPin, Pencil, Plus, RefreshCw, Search, Trash2, Users, X,
-} from 'lucide-react';
+import { ArrowDown, ArrowUp, Briefcase, CalendarClock, Copy, ExternalLink, Eye, Globe, MapPin, Pencil, Plus, RefreshCw, Search, Trash2, Users, X } from 'lucide-react';
 import { PageHeader, Card, Banner } from '../../components/Page';
 import { Async } from '../../components/EmptyState';
 import { ToneBadge } from '../../components/Badge';
@@ -12,7 +10,8 @@ import { useToast } from '../../components/Toast';
 import { useRefs } from '../../components/useRefs';
 import { useAuth } from '../../core/auth';
 import { useApi } from '../../core/useApi';
-import { post } from '../../core/http';
+import { post, postForm } from '../../core/http';
+import { useConfirm } from '../../components/ConfirmDialog';
 import { explain, fieldErrors } from '../../core/helpers';
 import { fmtDate } from '../../core/format';
 import { EP } from '../../config/api';
@@ -22,7 +21,7 @@ import './recruitment.css';
 type AnyObj = Record<string, any>;
 const JOB_TYPES = [{ value: 'FULL_TIME', label: 'Full time' }, { value: 'PART_TIME', label: 'Part time' }, { value: 'INTERNSHIP', label: 'Internship' }, { value: 'CONTRACT', label: 'Contract' }];
 const WORK_MODES = [{ value: 'OFFICE', label: 'At the office' }, { value: 'HYBRID', label: 'Hybrid' }, { value: 'REMOTE', label: 'Remote' }];
-const Q_TYPES = [{ value: 'TEXT', label: 'Text answer' }, { value: 'YESNO', label: 'Yes / No' }, { value: 'NUMBER', label: 'Number' }];
+const Q_TYPES = [{ value: 'TEXT', label: 'Text answer' }, { value: 'YESNO', label: 'Yes / No' }, { value: 'NUMBER', label: 'Number' }, { value: 'CHOICE', label: 'Pick one option' }];
 const label = (list: { value: string; label: string }[], v?: string) => list.find((x) => x.value === v)?.label ?? v ?? '';
 const STATUS_TONE: Record<string, 'good' | 'info' | 'neutral'> = { OPEN: 'good', DRAFT: 'info', CLOSED: 'neutral' };
 
@@ -150,58 +149,170 @@ export default function JobOpenings() {
   );
 }
 
-/** Public careers page settings, in a pop-up like the rest of the panel. */
+/** Public careers page settings, in a pop-up like the rest of the panel. Batch 66: theme, header, logos, headline,
+ *  "Why join us", contact and links, what the page shows, and a Preview that works while the page is off. */
+type Perk = { title: string; text: string };
+type Opt = { value: string; label: string };
+const THEME_HINT: Record<string, string> = { LIGHT: 'White page (default).', DARK: 'Dark page; use a logo made for dark backgrounds.', AUTO: 'Light or dark, as set on the visitor’s device.' };
 function CareersPanel({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
-  const toast = useToast(); const { can } = useAuth();
+  const toast = useToast(); const { can } = useAuth(); const confirm = useConfirm();
   const s = useApi(() => post<AnyObj>(EP.recCareersSettings, {}), []);
-  const [enabled, setEnabled] = useState(false);
-  const [slug, setSlug] = useState(''); const [intro, setIntro] = useState('');
-  const [brand, setBrand] = useState('#173b67'); const [tagline, setTagline] = useState('');
+  const [f, setF] = useState<Record<string, string>>({});
+  const [b, setB] = useState<Record<string, boolean>>({});
+  const [perks, setPerks] = useState<Perk[]>([]);
+  const [logo, setLogo] = useState<File | null>(null);
+  const [removeLogo, setRemoveLogo] = useState(false);
+  const [base, setBase] = useState('');
   const [busy, setBusy] = useState(false); const [errs, setErrs] = useState<FieldErrors>({});
   useEffect(() => {
     if (!s.data) return;
-    setEnabled(Boolean(s.data.enabled)); setSlug(String(s.data.slug ?? '')); setIntro(String(s.data.intro ?? ''));
-    setBrand(/^#[0-9a-f]{6}$/i.test(String(s.data.brand_color ?? '')) ? String(s.data.brand_color) : '#173b67');
-    setTagline(String(s.data.tagline ?? ''));
+    const d = s.data;
+    const nf = {
+      slug: String(d.slug ?? ''), intro: String(d.intro ?? ''), tagline: String(d.tagline ?? ''), headline: String(d.headline ?? ''),
+      brand_color: /^#[0-9a-f]{6}$/i.test(String(d.brand_color ?? '')) ? String(d.brand_color) : '#173b67',
+      theme_mode: String(d.theme_mode ?? 'LIGHT'), header_style: String(d.header_style ?? 'BRAND'),
+      contact_email: String(d.contact_email ?? ''), website_url: String(d.website_url ?? ''), linkedin_url: String(d.linkedin_url ?? ''), instagram_url: String(d.instagram_url ?? ''),
+    };
+    const nb = { enabled: !!d.enabled, logo_on_badge: !!d.logo_on_badge, show_filters: d.show_filters !== false, show_posted_date: d.show_posted_date !== false };
+    const np = Array.isArray(d.perks) ? (d.perks as Perk[]).map((p) => ({ title: p.title ?? '', text: p.text ?? '' })) : [];
+    setF(nf); setB(nb); setPerks(np); setLogo(null); setRemoveLogo(false);
+    setBase(JSON.stringify([nf, nb, np]));
   }, [s.data]);
+  const set = (k: string) => (v: string) => setF((p) => ({ ...p, [k]: v }));
+  const tog = (k: string) => (v: boolean) => setB((p) => ({ ...p, [k]: v }));
+  const dirty = !!base && (JSON.stringify([f, b, perks]) !== base || !!logo || removeLogo);
+  const choices = (s.data?.choices ?? {}) as { theme_mode?: Opt[]; header_style?: Opt[] };
+  const themeOpts = choices.theme_mode?.length ? choices.theme_mode : [{ value: 'LIGHT', label: 'Light' }, { value: 'DARK', label: 'Dark' }, { value: 'AUTO', label: 'Follow device' }];
+  const headerOpts = choices.header_style?.length ? choices.header_style : [{ value: 'BRAND', label: 'Brand colour' }, { value: 'LIGHT', label: 'Light' }];
+  const darkLogo = removeLogo ? null : logo ? URL.createObjectURL(logo) : (s.data?.dark_logo as string | null) ?? null;
+
+  async function close() {
+    if (dirty && !(await confirm({ title: 'Leave without saving?', message: 'You changed the careers page settings but have not saved them.', confirmText: 'Leave', danger: true }))) return;
+    onClose();
+  }
+  function check(): FieldErrors {
+    const e: FieldErrors = {};
+    if (f.contact_email && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(f.contact_email.trim())) e.contact_email = 'Enter a valid email.';
+    (['website_url', 'linkedin_url', 'instagram_url'] as const).forEach((k) => { const v = (f[k] ?? '').trim(); if (v && !/^(https?:\/\/)?[^\s/]+\.[^\s]{2,}/i.test(v)) e[k] = 'A web link like https://example.com.'; });
+    if (perks.some((p) => !p.title.trim() && p.text.trim())) e.perks = 'Every “Why join us” row needs a title.';
+    if (logo && (logo.size > 1024 * 1024 || !/\.(png|jpe?g|webp|svg)$/i.test(logo.name))) e.dark_logo = 'PNG, JPG, WEBP or SVG up to 1 MB.';
+    return e;
+  }
   async function save() {
-    setBusy(true); setErrs({});
-    const r = await post(EP.recCareersSettings, { enabled, slug: slug.trim(), intro: intro.trim(), brand_color: brand, tagline: tagline.trim() });
+    const e = check(); setErrs(e); if (Object.keys(e).length) return;
+    const body: Record<string, unknown> = {
+      enabled: b.enabled, slug: f.slug.trim(), intro: f.intro.trim(), tagline: f.tagline.trim(), headline: f.headline.trim(), brand_color: f.brand_color,
+      theme_mode: f.theme_mode, header_style: f.header_style, logo_on_badge: b.logo_on_badge, show_filters: b.show_filters, show_posted_date: b.show_posted_date,
+      contact_email: f.contact_email.trim(), website_url: f.website_url.trim(), linkedin_url: f.linkedin_url.trim(), instagram_url: f.instagram_url.trim(),
+      perks: perks.filter((p) => p.title.trim()).map((p) => ({ title: p.title.trim(), text: p.text.trim() })),
+      ...(removeLogo && !logo ? { remove_dark_logo: true } : {}),
+    };
+    setBusy(true);
+    const r = logo ? await postForm(EP.recCareersSettings, { ...body, perks: JSON.stringify(body.perks) }, [{ field: 'dark_logo', file: logo }]) : await post(EP.recCareersSettings, body);
     setBusy(false); toast.result(r);
     if (!r.ok) { setErrs(fieldErrors(r)); return; }
     s.reload(); onSaved();
   }
   const ro = !can('applicant.update');
+  const previewLink = s.data?.preview_link ? String(s.data.preview_link) : '';
   return (
-    <Modal open title="Careers page" onClose={onClose} width={600}
-      footer={<><button className="btn" onClick={onClose}>Close</button>{!ro && <button className="btn btn-primary" disabled={busy || !s.data} onClick={() => void save()}>{busy ? 'Saving…' : 'Save'}</button>}</>}>
-        <p className="small muted" style={{ marginTop: 0 }}>One public page that lists all your open jobs. Each job also has its own link.</p>
+    <Modal open title="Careers page" onClose={() => void close()} width={760} closeOnOverlay={false}
+      footer={<>
+        {previewLink && <a className="btn" href={previewLink} target="_blank" rel="noreferrer" style={{ marginRight: 'auto' }} title={dirty ? 'Shows the saved settings. Save first to see your changes.' : 'Opens the page as visitors see it, also while it is off (link works for 24 hours).'}><Eye size={15} /> Preview{dirty ? ' (saved version)' : ''}</a>}
+        <button className="btn" onClick={() => void close()}>Close</button>
+        {!ro && <button className="btn btn-primary" disabled={busy || !s.data || !dirty} onClick={() => void save()}>{busy ? 'Saving…' : 'Save'}</button>}
+      </>}>
+        <p className="small muted" style={{ marginTop: 0 }}>One public page that lists all your open jobs. Each job also has its own link. Preview shows the page even while it is off.</p>
         <Async loading={s.loading} error={s.error} hasData={!!s.data} onRetry={s.retry}>
-          <div className="stack-sm">
-            <Toggle label="Show the careers page" checked={enabled} onChange={setEnabled} disabled={ro} hint="Off by default. Job links keep working either way." />
-            {s.data?.link && <div className="jo-linkrow"><a href={String(s.data.link)} target="_blank" rel="noreferrer" className="jo-link">{String(s.data.link)}</a><a className="icon-btn" href={String(s.data.link)} target="_blank" rel="noreferrer" aria-label="Open the careers page"><ExternalLink size={14} /></a></div>}
-            <TextField label="Page address" value={slug} onChange={setSlug} placeholder="e.g. acme-technologies" kind="no-space" maxLength={60} error={errs.slug} disabled={ro}
-              hint="The last part of the link. Letters, numbers and dashes." />
-            <TextField label="Tagline" value={tagline} onChange={setTagline} maxLength={150} placeholder="e.g. Build what matters, with people who care." error={errs.tagline} disabled={ro}
-              hint="One line under your company name." />
-            <TextField label="Intro" multiline rows={4} value={intro} onChange={setIntro} placeholder="e.g. We are a 40-person team in Pune building payroll software. We value ownership, learning and kindness." error={errs.intro} disabled={ro}
-              hint="A short paragraph about working with you." />
-            <div className="field">
-              <label htmlFor="brand-color">Brand colour</label>
-              <div className="brand-pick">
-                <input id="brand-color" type="color" value={brand} onChange={(e) => setBrand(e.target.value)} disabled={ro} />
-                <code>{brand}</code>
-                <span className="brand-preview" style={{ background: brand }}>Apply now</span>
+          <div className="stack cp-form">
+            <section className="cp-sec">
+              <h4>Page</h4>
+              <Toggle label="Show the careers page" checked={!!b.enabled} onChange={tog('enabled')} disabled={ro} hint="Off by default. Job links keep working either way." />
+              {s.data?.link && <div className="jo-linkrow"><a href={String(s.data.link)} target="_blank" rel="noreferrer" className="jo-link">{String(s.data.link)}</a><a className="icon-btn" href={String(s.data.link)} target="_blank" rel="noreferrer" aria-label="Open the careers page"><ExternalLink size={14} /></a></div>}
+              <TextField label="Page address" value={f.slug ?? ''} onChange={set('slug')} placeholder="e.g. acme-technologies" kind="no-space" maxLength={60} error={errs.slug} disabled={ro}
+                hint="The last part of the link. Letters, numbers and dashes." />
+            </section>
+
+            <section className="cp-sec">
+              <h4>Look</h4>
+              <div className="form-2">
+                <SelectField label="Theme" allowEmpty={false} value={f.theme_mode ?? 'LIGHT'} onChange={set('theme_mode')} options={themeOpts} disabled={ro} error={errs.theme_mode} hint={THEME_HINT[f.theme_mode ?? 'LIGHT']} />
+                <SelectField label="Header" allowEmpty={false} value={f.header_style ?? 'BRAND'} onChange={set('header_style')} options={headerOpts} disabled={ro} error={errs.header_style}
+                  hint={f.header_style === 'LIGHT' ? 'A plain header; the brand colour is used on buttons only.' : 'The header is filled with your brand colour.'} />
               </div>
-              <span className="hint">Used on the careers page, job pages, offers and joining forms.</span>
-            </div>
+              <div className="field">
+                <label htmlFor="brand-color">Brand colour</label>
+                <div className="brand-pick">
+                  <input id="brand-color" type="color" value={f.brand_color ?? '#173b67'} onChange={(e) => set('brand_color')(e.target.value)} disabled={ro} />
+                  <code>{f.brand_color}</code>
+                  <span className="brand-preview" style={{ background: f.brand_color }}>Apply now</span>
+                </div>
+                <span className="hint">Used on the careers page, job pages, offers and joining forms.</span>
+              </div>
+              <Toggle label="Show the logo on a white badge" checked={!!b.logo_on_badge} onChange={tog('logo_on_badge')} disabled={ro} hint="Turn on when your normal logo is hard to see on the header colour." />
+              <div className="field">
+                <label>Logo for dark backgrounds <span className="muted small">(optional)</span></label>
+                <div className="cp-logo">
+                  <span className="cp-logo-box" style={{ background: f.header_style === 'LIGHT' && f.theme_mode === 'LIGHT' ? '#1f2937' : f.brand_color }}>
+                    {darkLogo ? <img src={darkLogo} alt="Dark background logo" /> : <span className="small">No logo</span>}
+                  </span>
+                  {!ro && <div className="row-actions">
+                    <label className="btn btn-sm"><input type="file" accept=".png,.jpg,.jpeg,.webp,.svg" hidden onChange={(e) => { const fl = e.target.files?.[0] ?? null; setLogo(fl); setRemoveLogo(false); e.target.value = ''; }} />{darkLogo ? 'Change' : 'Upload'}</label>
+                    {darkLogo && <button type="button" className="btn btn-sm" onClick={() => { setLogo(null); setRemoveLogo(!!s.data?.dark_logo); }}>Remove</button>}
+                  </div>}
+                </div>
+                {errs.dark_logo ? <span className="err">{errs.dark_logo}</span> : <span className="hint">A white or light version of your logo, shown on the dark theme and the brand-colour header. PNG, JPG, WEBP or SVG, up to 1 MB.</span>}
+              </div>
+            </section>
+
+            <section className="cp-sec">
+              <h4>Words</h4>
+              <TextField label="Headline" value={f.headline ?? ''} onChange={set('headline')} maxLength={120} placeholder="e.g. Come build the future of payroll with us" error={errs.headline} disabled={ro}
+                hint="The big line at the top of the page. Leave empty for “Careers at <company>”." />
+              <TextField label="Tagline" value={f.tagline ?? ''} onChange={set('tagline')} maxLength={150} placeholder="e.g. Build what matters, with people who care." error={errs.tagline} disabled={ro}
+                hint="One line under the headline." />
+              <TextField label="About us" multiline rows={4} value={f.intro ?? ''} onChange={set('intro')} maxLength={5000} placeholder="e.g. We are a 40-person team in Pune building payroll software. We value ownership, learning and kindness." error={errs.intro} disabled={ro}
+                hint="A short paragraph about working with you." />
+            </section>
+
+            <section className="cp-sec">
+              <h4>Why join us <span className="muted small">({perks.length} of 6)</span></h4>
+              {perks.length === 0 && <div className="small muted">Optional. Up to 6 short reasons, shown as cards. For example: “Flexible hours: start any time between 8 and 11”.</div>}
+              {perks.map((p, i) => (
+                <div key={i} className="cp-perk">
+                  <TextField label={`Title ${i + 1}`} value={p.title} onChange={(v) => setPerks((x) => x.map((q, j) => (j === i ? { ...q, title: v } : q)))} maxLength={60} placeholder="e.g. Health cover" disabled={ro} />
+                  <TextField label="One line" value={p.text} onChange={(v) => setPerks((x) => x.map((q, j) => (j === i ? { ...q, text: v } : q)))} maxLength={140} placeholder="e.g. ₹5 lakh family cover from day one" disabled={ro} />
+                  {!ro && <button type="button" className="icon-btn" aria-label={`Remove row ${i + 1}`} onClick={() => setPerks((x) => x.filter((_, j) => j !== i))}><Trash2 size={15} /></button>}
+                </div>
+              ))}
+              {errs.perks && <span className="err">{errs.perks}</span>}
+              {!ro && perks.length < 6 && <div><button type="button" className="btn btn-sm" onClick={() => setPerks((x) => [...x, { title: '', text: '' }])}><Plus size={14} /> Add a reason</button></div>}
+            </section>
+
+            <section className="cp-sec">
+              <h4>Contact and links</h4>
+              <div className="form-2">
+                <TextField label="Contact email" type="email" value={f.contact_email ?? ''} onChange={set('contact_email')} placeholder="e.g. careers@acme.in" error={errs.contact_email} disabled={ro} hint="Shown in the footer for questions." />
+                <TextField label="Website" value={f.website_url ?? ''} onChange={set('website_url')} placeholder="e.g. https://acme.in" error={errs.website_url} disabled={ro} hint="Adds a “Visit website” button." />
+                <TextField label="LinkedIn" value={f.linkedin_url ?? ''} onChange={set('linkedin_url')} placeholder="e.g. https://linkedin.com/company/acme" error={errs.linkedin_url} disabled={ro} />
+                <TextField label="Instagram" value={f.instagram_url ?? ''} onChange={set('instagram_url')} placeholder="e.g. https://instagram.com/acme" error={errs.instagram_url} disabled={ro} />
+              </div>
+              <div className="small muted">“https://” is added for you.</div>
+            </section>
+
+            <section className="cp-sec">
+              <h4>Show on the page</h4>
+              <Toggle label="Search and filters above the job list" checked={!!b.show_filters} onChange={tog('show_filters')} disabled={ro} hint="Department, location and job type filters." />
+              <Toggle label="When each job was posted" checked={!!b.show_posted_date} onChange={tog('show_posted_date')} disabled={ro} />
+            </section>
           </div>
         </Async>
     </Modal>
   );
 }
 
-type Q = { label: string; type: string; required: boolean };
+/** batch 66: CHOICE has 2-10 options; NUMBER may have min / max; TEXT may have a max length (10-3000, default 1000). */
+type Q = { label: string; type: string; required: boolean; options: string[]; min: string; max: string; max_length: string };
 
 /** Create / edit an opening, in sections, with an example in every field. */
 function OpeningModal({ value, onClose, onSaved }: { value: AnyObj | 'new' | null; onClose: () => void; onSaved: () => void }) {
@@ -227,7 +338,9 @@ function OpeningModal({ value, onClose, onSaved }: { value: AnyObj | 'new' | nul
       salary_text: s(edit?.salary_text), openings: s(edit?.openings ?? 1), closes_on: s(edit?.closes_on), description: s(edit?.description),
     });
     setResume(edit ? edit.resume_required !== false : true);
-    setQuestions(Array.isArray(edit?.questions) ? edit!.questions.map((q: AnyObj) => ({ label: String(q.label ?? ''), type: String(q.type ?? 'TEXT'), required: !!q.required })) : []);
+    setQuestions(Array.isArray(edit?.questions) ? edit!.questions.map((q: AnyObj) => ({ label: String(q.label ?? ''), type: String(q.type ?? 'TEXT'), required: !!q.required,
+      options: Array.isArray(q.options) ? q.options.map(String) : [], min: q.min != null ? String(q.min) : '', max: q.max != null ? String(q.max) : '',
+      max_length: q.max_length != null && Number(q.max_length) !== 1000 ? String(q.max_length) : '' })) : []);
     setRounds(Array.isArray(edit?.rounds) ? edit!.rounds.map(String) : []);
     setNewRound(''); setErrs({}); setTop('');
   }, [open, edit]);
@@ -243,6 +356,14 @@ function OpeningModal({ value, onClose, onSaved }: { value: AnyObj | 'new' | nul
     if (mn != null && mx != null && mx < mn) e.experience_max = 'Must be at least the minimum.';
     if (f.openings && !(Number(f.openings) >= 1)) e.openings = 'At least 1.';
     if (questions.some((q) => !q.label.trim())) e.questions = 'Every question needs its text, or remove the empty one.';
+    questions.forEach((q, i) => {
+      if (e.questions) return;
+      const opts = q.options.map((o) => o.trim()).filter(Boolean);
+      if (q.type === 'CHOICE' && (opts.length < 2 || opts.length > 10)) e.questions = `Question ${i + 1}: give 2 to 10 options.`;
+      else if (q.type === 'CHOICE' && new Set(opts.map((o) => o.toLowerCase())).size !== opts.length) e.questions = `Question ${i + 1}: an option is listed twice.`;
+      else if (q.type === 'NUMBER' && q.min !== '' && q.max !== '' && Number(q.min) > Number(q.max)) e.questions = `Question ${i + 1}: the lowest is more than the highest.`;
+      else if (q.type === 'TEXT' && q.max_length !== '' && (Number(q.max_length) < 10 || Number(q.max_length) > 3000)) e.questions = `Question ${i + 1}: the length limit must be 10 to 3000 characters.`;
+    });
     setErrs(e); if (Object.keys(e).length) { setTop('Please fix the highlighted fields.'); return; }
     setBusy(true); setTop('');
     const r = await post(EP.recOpeningsSave, {
@@ -251,7 +372,10 @@ function OpeningModal({ value, onClose, onSaved }: { value: AnyObj | 'new' | nul
       department_id: f.department_id ? Number(f.department_id) : null, designation_id: f.designation_id ? Number(f.designation_id) : null, branch_id: f.branch_id ? Number(f.branch_id) : null,
       experience_min: mn, experience_max: mx, salary_text: (f.salary_text ?? '').trim(), openings: f.openings ? Number(f.openings) : 1,
       closes_on: f.closes_on || null, description: (f.description ?? '').trim(), resume_required: resume,
-      questions: questions.map((q) => ({ label: q.label.trim(), type: q.type, required: q.required })), rounds,
+      questions: questions.map((q) => ({ label: q.label.trim(), type: q.type, required: q.required,
+        ...(q.type === 'CHOICE' ? { options: q.options.map((o) => o.trim()).filter(Boolean) } : {}),
+        ...(q.type === 'NUMBER' ? { ...(q.min !== '' ? { min: Number(q.min) } : {}), ...(q.max !== '' ? { max: Number(q.max) } : {}) } : {}),
+        ...(q.type === 'TEXT' && q.max_length !== '' ? { max_length: Number(q.max_length) } : {}) })), rounds,
     });
     setBusy(false);
     if (!r.ok) { setErrs(fieldErrors(r)); setTop(explain(r)); return; }
@@ -259,7 +383,7 @@ function OpeningModal({ value, onClose, onSaved }: { value: AnyObj | 'new' | nul
   }
 
   return (
-    <Modal open={open} title={edit ? 'Edit job opening' : 'New job opening'} onClose={onClose} width={760}
+    <Modal guard open={open} title={edit ? 'Edit job opening' : 'New job opening'} onClose={onClose} width={760}
       footer={<><span className="small muted" style={{ marginRight: 'auto' }}>{edit ? '' : 'New openings start as a draft. Open it when you are ready to share.'}</span><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={() => void save()}>{busy ? 'Saving…' : edit ? 'Save changes' : 'Save as draft'}</button></>}>
       <div className="jo-form">
         {top && <Banner kind="error">{top}</Banner>}
@@ -299,17 +423,48 @@ function OpeningModal({ value, onClose, onSaved }: { value: AnyObj | 'new' | nul
           <h4>Application form</h4>
           <CheckField label="Ask for a résumé (required)" checked={resume} onChange={setResume} />
           <div className="small muted">Name, email and mobile are always asked. Add up to 15 questions of your own.</div>
-          {questions.map((q, i) => (
-            <div key={i} className="jo-q">
-              <span className="round-no">{i + 1}</span>
-              <TextField label="Question" value={q.label} onChange={(v) => setQuestions((x) => x.map((y, j) => (j === i ? { ...y, label: v } : y)))} placeholder="e.g. What is your notice period?" maxLength={200} />
-              <SelectField label="Answer type" allowEmpty={false} value={q.type} onChange={(v) => setQuestions((x) => x.map((y, j) => (j === i ? { ...y, type: v } : y)))} options={Q_TYPES} />
-              <CheckField label="Required" checked={q.required} onChange={(v) => setQuestions((x) => x.map((y, j) => (j === i ? { ...y, required: v } : y)))} />
-              <button type="button" className="icon-btn" aria-label="Remove question" onClick={() => setQuestions((x) => x.filter((_, j) => j !== i))}><Trash2 size={15} /></button>
-            </div>
-          ))}
+          {questions.map((q, i) => {
+            const up = (p: Partial<Q>) => setQuestions((x) => x.map((y, j) => (j === i ? { ...y, ...p } : y)));
+            return (
+              <div key={i} className="jo-qwrap">
+                <div className="jo-q">
+                  <span className="round-no">{i + 1}</span>
+                  <TextField label="Question" value={q.label} onChange={(v) => up({ label: v })} placeholder="e.g. What is your notice period?" maxLength={200} />
+                  <SelectField label="Answer type" allowEmpty={false} value={q.type} onChange={(v) => up({ type: v, ...(v === 'CHOICE' && q.options.length < 2 ? { options: [...q.options, '', ''].slice(0, Math.max(2, q.options.length)) } : {}) })} options={Q_TYPES} />
+                  <CheckField label="Required" checked={q.required} onChange={(v) => up({ required: v })} />
+                  <button type="button" className="icon-btn" aria-label="Remove question" onClick={() => setQuestions((x) => x.filter((_, j) => j !== i))}><Trash2 size={15} /></button>
+                </div>
+                {q.type === 'CHOICE' && (
+                  <div className="jo-qx">
+                    <div className="small muted">Options the person picks from (2 to 10)</div>
+                    <div className="jo-opts">
+                      {q.options.map((o, k) => (
+                        <span key={k} className="jo-opt">
+                          <input className="input" aria-label={`Option ${k + 1}`} value={o} maxLength={80} placeholder={['e.g. Immediately', 'e.g. 15 days', 'e.g. 30 days', 'e.g. 60 days'][k] ?? `Option ${k + 1}`}
+                            onChange={(e) => up({ options: q.options.map((z, m) => (m === k ? e.target.value : z)) })} />
+                          {q.options.length > 2 && <button type="button" className="icon-btn" aria-label={`Remove option ${k + 1}`} onClick={() => up({ options: q.options.filter((_, m) => m !== k) })}><X size={14} /></button>}
+                        </span>
+                      ))}
+                      {q.options.length < 10 && <button type="button" className="btn btn-sm" onClick={() => up({ options: [...q.options, ''] })}><Plus size={14} /> Option</button>}
+                    </div>
+                  </div>
+                )}
+                {q.type === 'NUMBER' && (
+                  <div className="jo-qx jo-qrow">
+                    <TextField label="Lowest allowed" kind="decimal" value={q.min} onChange={(v) => up({ min: v })} placeholder="e.g. 0" hint="Optional" />
+                    <TextField label="Highest allowed" kind="decimal" value={q.max} onChange={(v) => up({ max: v })} placeholder="e.g. 40" hint="Optional" />
+                  </div>
+                )}
+                {q.type === 'TEXT' && (
+                  <div className="jo-qx jo-qrow">
+                    <TextField label="Longest answer (characters)" kind="digits" value={q.max_length} onChange={(v) => up({ max_length: v })} placeholder="1000" hint="10 to 3000. Empty = 1000." />
+                  </div>
+                )}
+              </div>
+            );
+          })}
           {errs.questions && <div className="err">{errs.questions}</div>}
-          {questions.length < 15 && <div><button type="button" className="btn btn-sm" onClick={() => setQuestions((x) => [...x, { label: '', type: 'TEXT', required: false }])}><Plus size={14} /> Add a question</button></div>}
+          {questions.length < 15 && <div><button type="button" className="btn btn-sm" onClick={() => setQuestions((x) => [...x, { label: '', type: 'TEXT', required: false, options: [], min: '', max: '', max_length: '' }])}><Plus size={14} /> Add a question</button></div>}
         </section>
         <section>
           <h4>Interview rounds</h4>

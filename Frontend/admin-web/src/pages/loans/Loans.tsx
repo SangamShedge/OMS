@@ -115,7 +115,7 @@ function NewLoanDialog({ onClose, onDone }: { onClose: () => void; onDone: (id: 
     toast.result(r); onDone(r.data.id);
   }
 
-  return <Modal open title="New loan or advance request" width={560} onClose={() => { if (!busy) onClose(); }}
+  return <Modal guard open title="New loan or advance request" width={560} onClose={() => { if (!busy) onClose(); }}
     footer={<><button className="btn" onClick={onClose} disabled={busy}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={() => void save()}>{busy ? 'Saving…' : 'Create request'}</button></>}>
     <div className="stack">
       <EmployeeSelect value={employee} onChange={setEmployee} required allowEmpty={false} error={errs.employee_id} />

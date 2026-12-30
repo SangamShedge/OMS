@@ -145,7 +145,7 @@ export default function RecurringPage() {
         </Async>
       </Card>
 
-      <Modal open={edit !== null} title={edit === 'new' ? 'Add recurring expense' : 'Edit recurring expense'} onClose={() => setEdit(null)} width={680}
+      <Modal guard open={edit !== null} title={edit === 'new' ? 'Add recurring expense' : 'Edit recurring expense'} onClose={() => setEdit(null)} width={680}
         footer={<><button className="btn" onClick={() => setEdit(null)}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</button></>}>
         <div className="stack-sm">
           <div className="form-2">
@@ -204,7 +204,7 @@ export default function RecurringPage() {
 
       {direct && <DirectPayDialog source="RECURRING_EXPENSE" targets={[{ id: direct.entry.id, amount: direct.entry.amount ?? '0', name: direct.parent.vendor_name ?? direct.parent.title, vendorId: direct.parent.vendor ?? undefined }]}
         onClose={() => setDirect(null)} onPaid={() => { det.reload(); list.reload(); }} />}
-      <Modal open={en !== null} title={manualEntry ? 'Manual Pay' : en === 'new' ? 'Add bill' : 'Edit bill'} onClose={() => setEn(null)} width={640}
+      <Modal guard open={en !== null} title={manualEntry ? 'Manual Pay' : en === 'new' ? 'Add bill' : 'Edit bill'} onClose={() => setEn(null)} width={640}
         footer={<><button className="btn" onClick={() => setEn(null)}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={saveEntry}>{busy ? 'Saving…' : 'Save'}</button></>}>
         <div className="stack-sm">
           <div className="form-2">

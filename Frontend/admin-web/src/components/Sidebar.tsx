@@ -87,9 +87,11 @@ export function Sidebar({ open, onNavigate, mini, onToggleMini }: {
 
   const activeSection = rows.find((r) => r.active && r.kind === 'section')?.key ?? null;
   const [openKey, setOpenKey] = useState<string | null>(activeSection);
+  // batch 66 fix: follow the page; a section opened by hand closes again when you go to a page of another section
+  // or to a single-link page (it used to stay open with the hover background, looking half selected)
   useEffect(() => {
-    if (activeSection) setOpenKey(activeSection);
-  }, [activeSection]);
+    setOpenKey(activeSection);
+  }, [activeSection, pathname]);
 
   return (
     <aside className={`sidebar tree-sidebar ${open ? 'open' : ''} ${mini ? 'mini' : ''}`} aria-label="Main navigation">

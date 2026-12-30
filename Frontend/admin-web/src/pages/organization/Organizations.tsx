@@ -42,7 +42,7 @@ export default function Organizations() {
             const mine = o.owner === profile?.id; const here = o.id === current;
             return <div key={o.id} className={`card org-card ${here ? 'current' : ''}`}>
               <div className="org-card-head">
-                <Avatar name={o.organization_name} src={o.logo} size={52} square />
+                <Avatar name={o.organization_name} src={o.logo} size={52} logo />
                 <div className="org-card-id">
                   <b>{o.organization_name}</b> <OrgStatusBadge status={(o as Org & { status?: string }).status} />
                   <span className="small muted">{[o.industry, o.city].filter(Boolean).join(' · ') || o.legal_name || '—'}</span>

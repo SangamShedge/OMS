@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ApprovalSteps, approvalHint } from '../../components/ApprovalSteps';
 import { useSearchParams } from 'react-router-dom';
-import { Download } from 'lucide-react';
+import { Upload } from 'lucide-react';
 import { Async } from '../../components/EmptyState';
 import { ToneBadge } from '../../components/Badge';
 import { DataTable } from '../../components/DataTable';
@@ -71,7 +71,7 @@ function Diary() {
 
   return <div className="page stack">
     <PageHeader title="Work diary" subtitle="Review work entries and compare reported time."
-      actions={<button className="btn" disabled={exporting} onClick={() => void download()}><Download size={16} /> {exporting ? 'Exporting…' : 'Download Excel'}</button>} />
+      actions={<button className="btn" disabled={exporting} onClick={() => void download()}><Upload size={16} /> {exporting ? 'Exporting…' : 'Download Excel'}</button>} />
     <Tabs active={view} onChange={set(setView)} tabs={[{ id: 'entries', label: 'Entries' }, { id: 'summary', label: 'Summary' }]} />
     <Card>
       <div className="stack-sm">

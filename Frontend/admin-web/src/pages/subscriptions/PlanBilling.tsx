@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowUpRight, Check, CheckCircle2, CreditCard, Download, Eye, HardDrive, History, Layers, Lock, Receipt, Trash2, Users } from 'lucide-react';
+import { ArrowUpRight, Check, CheckCircle2, CreditCard, Download, Eye, HardDrive, History, Layers, Lock, Receipt, Trash2, Upload, Users } from 'lucide-react';
 import { PageHeader, Card, Banner } from '../../components/Page';
 import { Async } from '../../components/EmptyState';
 import { ToneBadge } from '../../components/Badge';
@@ -417,7 +417,7 @@ function OverviewTab() {
         )}
       </Modal>
 
-      <Modal open={reqOpen} title="Request plan change" onClose={() => setReqOpen(false)} width={480}
+      <Modal guard open={reqOpen} title="Request plan change" onClose={() => setReqOpen(false)} width={480}
         footer={<><button className="btn" onClick={() => setReqOpen(false)}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={() => void submitRequest()}>{busy ? 'Sending…' : 'Send request'}</button></>}>
         <div className="stack-sm">
           <SelectField label="Target plan (optional)" value={reqPlan} onChange={setReqPlan} options={compareList.map((p) => ({ value: String(p.id), label: p.name }))} />
@@ -629,7 +629,7 @@ function DataTab() {
           <div className="small muted">Download all company records as a ZIP file. Ready exports stay available until expiry.</div>
         </div>
         <button className="btn btn-primary" disabled={busy} onClick={() => void requestExport()}>
-          <Download size={16} /> {busy ? 'Requesting…' : 'Download all company data'}
+          <Upload size={16} /> {busy ? 'Requesting…' : 'Download all company data'}
         </button>
       </div>
       <Async loading={list.loading} error={list.error} hasData={!!list.data} onRetry={list.retry}>
@@ -642,7 +642,7 @@ function DataTab() {
                 <td><ToneBadge tone={e.status === 'DONE' || e.status === 'READY' ? 'good' : e.status === 'FAILED' ? 'bad' : e.status === 'DELETED' ? 'neutral' : 'info'}>{e.status_label || (e.status === 'DONE' ? 'Ready' : e.status)}</ToneBadge></td>
                 <td className="small muted">{e.size_display || (e.size_bytes ? `${Math.round(e.size_bytes / 1024)} KB` : '—')}</td>
                 <td className="small muted">{e.expires_at ? fmtDate(e.expires_at) : '—'}</td>
-                <td><div className="row-actions">{(e.status === 'DONE' || e.status === 'READY') && <button className="btn btn-sm" onClick={() => void dl(e.id)}><Download size={14} /> Download ZIP</button>}{e.status !== 'DELETED' && <button className="icon-btn" disabled={busy} title="Delete export" onClick={() => void del(e.id)}><Trash2 size={14} /></button>}</div></td>
+                <td><div className="row-actions">{(e.status === 'DONE' || e.status === 'READY') && <button className="btn btn-sm" onClick={() => void dl(e.id)}><Upload size={14} /> Download ZIP</button>}{e.status !== 'DELETED' && <button className="icon-btn" disabled={busy} title="Delete export" onClick={() => void del(e.id)}><Trash2 size={14} /></button>}</div></td>
               </tr>
             ))}</tbody>
           </table></div>

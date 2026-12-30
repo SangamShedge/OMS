@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowDown, ArrowUp, Briefcase, CalendarClock, Copy, ExternalLink, Eye, Globe, MapPin, Pencil, Plus, RefreshCw, Search, Trash2, Users, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Briefcase, CalendarClock, Check, Copy, ExternalLink, Eye, Globe, MapPin, Pencil, Plus, RefreshCw, Search, Trash2, Users, X } from 'lucide-react';
 import { PageHeader, Card, Banner } from '../../components/Page';
 import { Async } from '../../components/EmptyState';
 import { ToneBadge } from '../../components/Badge';
@@ -180,6 +180,24 @@ function CareersPanel({ onClose, onSaved }: { onClose: () => void; onSaved: () =
   }, [s.data]);
   const set = (k: string) => (v: string) => setF((p) => ({ ...p, [k]: v }));
   const tog = (k: string) => (v: boolean) => setB((p) => ({ ...p, [k]: v }));
+  // batch 66b: page address checked while typing (lowercase, spaces -> dashes, then the server says free / taken)
+  const [slugState, setSlugState] = useState<{ slug: string; available: boolean; reason: string | null; suggestion: string | null; message: string } | null>(null);
+  const [slugChecking, setSlugChecking] = useState(false);
+  const savedSlug = String(s.data?.slug ?? '');
+  const slug = f.slug ?? '';
+  useEffect(() => {
+    if (!s.data || !slug || slug === savedSlug) { setSlugState(null); setSlugChecking(false); return undefined; }
+    setSlugChecking(true);
+    const t = window.setTimeout(async () => {
+      const r = await post<{ slug: string; available: boolean; reason: string | null; suggestion: string | null }>(EP.recCareersSlugCheck, { slug });
+      setSlugChecking(false);
+      if (r.ok && r.data) setSlugState({ ...r.data, message: r.message });
+      else setSlugState(null);
+    }, 400);
+    return () => window.clearTimeout(t);
+  }, [slug, savedSlug, s.data]);
+  const slugBlocked = !!slug && slug !== savedSlug && (slugChecking || (!!slugState && slugState.slug === slug && !slugState.available));
+  const normSlug = (v: string) => v.toLowerCase().replace(/\s+/g, '-').replace(/_/g, '-').replace(/[^a-z0-9-]/g, '').replace(/-{2,}/g, '-').slice(0, 60);
   const dirty = !!base && (JSON.stringify([f, b, perks]) !== base || !!logo || removeLogo);
   const choices = (s.data?.choices ?? {}) as { theme_mode?: Opt[]; header_style?: Opt[] };
   const themeOpts = choices.theme_mode?.length ? choices.theme_mode : [{ value: 'LIGHT', label: 'Light' }, { value: 'DARK', label: 'Dark' }, { value: 'AUTO', label: 'Follow device' }];
@@ -211,7 +229,7 @@ function CareersPanel({ onClose, onSaved }: { onClose: () => void; onSaved: () =
     const r = logo ? await postForm(EP.recCareersSettings, { ...body, perks: JSON.stringify(body.perks) }, [{ field: 'dark_logo', file: logo }]) : await post(EP.recCareersSettings, body);
     setBusy(false); toast.result(r);
     if (!r.ok) { setErrs(fieldErrors(r)); return; }
-    s.reload(); onSaved();
+    onSaved(); onClose(); // close the pop-up once saved
   }
   const ro = !can('applicant.update');
   const previewLink = s.data?.preview_link ? String(s.data.preview_link) : '';
@@ -220,7 +238,7 @@ function CareersPanel({ onClose, onSaved }: { onClose: () => void; onSaved: () =
       footer={<>
         {previewLink && <a className="btn" href={previewLink} target="_blank" rel="noreferrer" style={{ marginRight: 'auto' }} title={dirty ? 'Shows the saved settings. Save first to see your changes.' : 'Opens the page as visitors see it, also while it is off (link works for 24 hours).'}><Eye size={15} /> Preview{dirty ? ' (saved version)' : ''}</a>}
         <button className="btn" onClick={() => void close()}>Close</button>
-        {!ro && <button className="btn btn-primary" disabled={busy || !s.data || !dirty} onClick={() => void save()}>{busy ? 'Saving…' : 'Save'}</button>}
+        {!ro && <button className="btn btn-primary" disabled={busy || !s.data || !dirty || slugBlocked} title={slugBlocked ? 'Choose a free page address first.' : undefined} onClick={() => void save()}>{busy ? 'Saving…' : 'Save'}</button>}
       </>}>
         <p className="small muted" style={{ marginTop: 0 }}>One public page that lists all your open jobs. Each job also has its own link. Preview shows the page even while it is off.</p>
         <Async loading={s.loading} error={s.error} hasData={!!s.data} onRetry={s.retry}>
@@ -229,8 +247,14 @@ function CareersPanel({ onClose, onSaved }: { onClose: () => void; onSaved: () =
               <h4>Page</h4>
               <Toggle label="Show the careers page" checked={!!b.enabled} onChange={tog('enabled')} disabled={ro} hint="Off by default. Job links keep working either way." />
               {s.data?.link && <div className="jo-linkrow"><a href={String(s.data.link)} target="_blank" rel="noreferrer" className="jo-link">{String(s.data.link)}</a><a className="icon-btn" href={String(s.data.link)} target="_blank" rel="noreferrer" aria-label="Open the careers page"><ExternalLink size={14} /></a></div>}
-              <TextField label="Page address" value={f.slug ?? ''} onChange={set('slug')} placeholder="e.g. acme-technologies" kind="no-space" maxLength={60} error={errs.slug} disabled={ro}
-                hint="The last part of the link. Letters, numbers and dashes." />
+              <TextField label="Page address" value={slug} onChange={(v) => set('slug')(normSlug(v))} placeholder="e.g. acme-technologies" maxLength={60} disabled={ro}
+                error={errs.slug ?? (slugState && slugState.slug === slug && !slugState.available ? slugState.message : undefined)}
+                hint={!slug ? 'The last part of the link. Lowercase letters, numbers and dashes.' : slug === savedSlug ? 'Your current address.' : slugChecking ? 'Checking…' : slugState?.available ? undefined : 'The last part of the link. Lowercase letters, numbers and dashes.'} />
+              {slug && slug !== savedSlug && !slugChecking && slugState?.slug === slug && (
+                slugState.available
+                  ? <div className="cp-slug ok"><Check size={14} /> Available</div>
+                  : slugState.suggestion ? <div className="cp-slug"><span className="small muted">Try</span> <button type="button" className="btn btn-sm" onClick={() => set('slug')(slugState.suggestion!)}>Use {slugState.suggestion}</button></div> : null
+              )}
             </section>
 
             <section className="cp-sec">

@@ -354,7 +354,7 @@ export const EP = {
   // batch 60: job openings, careers page
   recOpeningsList: 'recruitment/openings/list/', recOpeningsSave: 'recruitment/openings/save/',
   recOpeningsStatus: 'recruitment/openings/status/', recOpeningsLink: 'recruitment/openings/link/',
-  recOpeningsDetail: 'recruitment/openings/detail/', recCareersSettings: 'recruitment/careers/settings/',
+  recOpeningsDetail: 'recruitment/openings/detail/', recCareersSettings: 'recruitment/careers/settings/', recCareersSlugCheck: 'recruitment/careers/slug-check/', // batch 66b
   // batch 63: late summary, device file import, face index
   lateSummary: 'attendance/late-summary/', attImportInspect: 'attendance/import/inspect/', attImportPreview: 'attendance/import/preview/',
   attImportUndo: 'attendance/import/undo/', attImportProfiles: 'attendance/import/profiles/', attImportLinkIds: 'attendance/import/link-ids/',

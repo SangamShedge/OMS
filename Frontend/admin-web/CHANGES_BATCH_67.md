@@ -35,3 +35,9 @@ Queue
   register, gate passes, applicants, work log, company data export) the arrow pointing up. Plain downloads (templates,
   payslips, result files, report Excel) keep the down arrow.
 - config/api.ts: live server on, ngrok commented (delivered this way from now on).
+
+## 67c (backend batch 66b)
+- Careers page settings > Page address: typed text becomes lowercase with dashes; recruitment/careers/slug-check/ is
+  called 400 ms after typing stops. Shows "Available", or the reason (used by another company, word not allowed,
+  wrong format) with a "Use <suggestion>" button. Save waits until the address is free.
+- Careers page settings pop-up closes after a successful Save.

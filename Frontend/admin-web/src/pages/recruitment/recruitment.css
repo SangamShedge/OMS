@@ -165,3 +165,5 @@
 .jo-opt { display: inline-flex; align-items: center; gap: 2px; }
 .jo-opt .input { width: 170px; }
 @media (max-width: 640px) { .jo-qx { padding-left: 10px; } }
+.cp-slug { display: flex; align-items: center; gap: 8px; margin-top: -4px; font-size: 13px; }
+.cp-slug.ok { color: var(--good, #16a34a); font-weight: 600; }

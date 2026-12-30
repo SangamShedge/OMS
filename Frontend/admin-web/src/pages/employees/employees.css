@@ -105,3 +105,10 @@
 .late-card-stats { display: flex; flex-wrap: wrap; gap: 8px; }
 .late-stat { display: grid; gap: 2px; padding: 8px 12px; border-radius: 10px; background: var(--surface-2, #f6f7fb); min-width: 110px; }
 .late-stat b { font-size: 16px; }
+/* batch 68: bulk tools */
+.emp-bulk { position: sticky; top: 64px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--accent-soft); }
+.emp-bulk b { margin-right: 6px; }
+.emp-selall { padding: 8px 14px 0; }
+.bt-table { max-height: 340px; overflow: auto; }
+.bt-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 14px; max-height: 220px; overflow: auto; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; }
+.bt-person { display: flex; gap: 8px; align-items: center; font-size: 13.5px; cursor: pointer; }

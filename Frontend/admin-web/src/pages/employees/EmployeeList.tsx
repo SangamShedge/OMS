@@ -1,7 +1,9 @@
+import { BulkChangeDialog, BulkLoginDialog } from './BulkTools';
+import { CheckField } from '../../components/Field';
 import { ImportDialog } from '../imports/ImportDialog';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CalendarClock, CalendarX, Download, Pencil, Plus, Power, RotateCcw, UserPlus, Upload } from 'lucide-react';
+import { CalendarClock, CalendarX, Download, Mail, Pencil, Plus, Power, RotateCcw, Shuffle, Upload, UserPlus } from 'lucide-react';
 import { PageHeader, Card } from '../../components/Page';
 import { Async } from '../../components/EmptyState';
 import { DataTable } from '../../components/DataTable';
@@ -108,6 +110,15 @@ function EmployeeListFull() {
     downloadBlob(r.data.blob, r.data.filename);
   }
 
+  // batch 68: bulk tools (tick people, then change details, create logins or resend login emails)
+  const [sel, setSel] = useState<number[]>([]);
+  const [bulk, setBulk] = useState<'' | 'change' | 'create' | 'resend'>('');
+  const canBulk = canEdit && !former;
+  const pageIds = rows.filter((e) => e.is_active).map((e) => e.id);
+  const allOn = pageIds.length > 0 && pageIds.every((id) => sel.includes(id));
+  const toggle = (id: number) => setSel((x) => (x.includes(id) ? x.filter((y) => y !== id) : [...x, id]));
+  const bulkDone = () => { list.reload(); };
+
   async function createLogin(e: Employee) {
     if (!(await confirm({ title: 'Create login', message: `Create a login for ${e.full_name}?`, confirmText: 'Create login' }))) return;
     const r = await svc.employeeCreateUser(e.id);
@@ -128,10 +139,21 @@ function EmployeeListFull() {
           <FilterSelect value={etype} onChange={setEtype} placeholder="All employment types" options={EMPLOYMENT_TYPES} />
           <FilterSelect value={status} onChange={setStatus} placeholder="Current employees" options={[{ value: '0', label: 'Former employees' }]} />
         </FilterBar>
+        {canBulk && sel.length > 0 && (
+          <div className="bulk-bar emp-bulk" role="toolbar" aria-label="Bulk actions">
+            <b>{sel.length} selected</b>
+            <button className="btn btn-sm" onClick={() => setBulk('change')}><Shuffle size={14} /> Change department, manager…</button>
+            {can('employee.create_user') && <button className="btn btn-sm" onClick={() => setBulk('create')}><UserPlus size={14} /> Create logins</button>}
+            {can('employee.create_user') && <button className="btn btn-sm" onClick={() => setBulk('resend')}><Mail size={14} /> Resend login email</button>}
+            <button className="btn btn-sm btn-ghost" onClick={() => setSel([])}>Clear</button>
+          </div>
+        )}
         <Async loading={list.loading} error={list.error} hasData={!!list.data} onRetry={list.retry}>
+          {canBulk && pageIds.length > 0 && <div className="emp-selall"><CheckField label={allOn ? 'Unselect this page' : `Select all ${pageIds.length} on this page`} checked={allOn} onChange={(v) => setSel((x) => (v ? Array.from(new Set([...x, ...pageIds])) : x.filter((id) => !pageIds.includes(id))))} /></div>}
           <DataTable rows={rows} rowKey={(e) => e.id} onRowClick={(e) => nav(`/employees/${encodeId(e.id)}`)}
             emptyTitle={former ? 'No former employees' : 'No employees found'} emptyHint={former ? 'People you deactivate will be listed here so you can bring them back.' : 'Try different filters, or add an employee.'}
             columns={[
+              ...(canBulk ? [{ header: ' ', className: 'sel-cell', render: (e: Employee) => (e.is_active ? <span onClick={(ev) => ev.stopPropagation()}><input type="checkbox" checked={sel.includes(e.id)} onChange={() => toggle(e.id)} aria-label={`Select ${e.full_name}`} /></span> : null) }] : []),
               { header: 'Employee', render: (e) => (
                 <div className="emp-cell"><Avatar name={e.full_name} src={e.profile_photo} size={36} />
                   <div><b>{e.full_name}</b><div className="small muted">{e.employee_code}{e.biometric_id ? ` · Device ${e.biometric_id}` : ''}</div></div></div>) },
@@ -159,6 +181,8 @@ function EmployeeListFull() {
       <ReactivateDialog employee={backFor} onClose={() => setBackFor(null)} onDone={() => list.reload()} />
       <ExitDialog employee={exit} onClose={() => setExit(null)} onDone={() => list.reload()} />
       {importing && <ImportDialog kind="EMPLOYEES" onClose={() => setImporting(false)} onFinished={() => list.reload()} />}
+      {bulk === 'change' && <BulkChangeDialog ids={sel} onClose={() => setBulk('')} onDone={bulkDone} />}
+      {(bulk === 'create' || bulk === 'resend') && <BulkLoginDialog ids={sel} mode={bulk} onClose={() => setBulk('')} onDone={bulkDone} />}
     </div>
   );
 }

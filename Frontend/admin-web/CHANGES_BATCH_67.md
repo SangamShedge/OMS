@@ -41,3 +41,10 @@ Queue
   called 400 ms after typing stops. Shows "Available", or the reason (used by another company, word not allowed,
   wrong format) with a "Use <suggestion>" button. Save waits until the address is free.
 - Careers page settings pop-up closes after a successful Save.
+
+## 67d: bulk employee tools
+- Employees list: tick boxes on active employees (plus "Select all on this page"). A bar shows the count with:
+  - Change department, manager… (department, designation, branch, reporting manager or "remove manager", access role, effective date, "recorded as", note). Preview first, then Apply; result per person. Uses employees/bulk-transfer/.
+  - Create logins (preview, then create) and Resend login email (confirm, then per-person result). Uses bulk-create-logins/ and bulk-resend-login/.
+- Employee page › More › "Hand over their team…" and Team structure › person card › "Hand over team": pick the new manager, move everyone or only some, preview (shows waiting requests that move too), then Move. Uses employees/manager-handover/.
+- New file: pages/employees/BulkTools.tsx.

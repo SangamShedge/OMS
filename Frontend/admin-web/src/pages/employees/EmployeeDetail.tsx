@@ -1,6 +1,7 @@
+import { HandoverDialog } from './BulkTools';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Award, Briefcase, ImageOff, BadgeCheck, RotateCcw, CalendarClock, CalendarPlus, CalendarCheck, CalendarX, DoorOpen, Pencil, Power, UserPlus } from 'lucide-react';
+import { Award, Briefcase, ImageOff, BadgeCheck, RotateCcw, CalendarClock, CalendarPlus, CalendarCheck, CalendarX, DoorOpen, Pencil, Power, UserPlus, Users } from 'lucide-react';
 import { StartExitDialog } from '../exits/StartExitDialog';
 import { ApplyForEmployeeDialog } from '../leave/ApplyForEmployee';
 import { EXIT_STATUS, exitTypeLabel } from '../../models/exits';
@@ -58,6 +59,7 @@ export default function EmployeeDetail() {
   const [shiftOpen, setShiftOpen] = useState(false);
   const [endOpen, setEndOpen] = useState(false);
   const [jobOpen, setJobOpen] = useState(false);
+  const [handover, setHandover] = useState(false); // batch 68
   const [certOpen, setCertOpen] = useState(false);
   const [histV, setHistV] = useState(0);
   const d = useApi(() => (id ? svc.employeeDetail(id) : Promise.resolve({ ok: false, status: 404, message: 'This employee link is not valid.', data: null, errors: {}, raw: {} })), [id]);
@@ -137,6 +139,7 @@ export default function EmployeeDetail() {
               const more = [
                 ...(can('settings.manage') ? [{ label: 'End current shift', icon: <CalendarX size={16} />, run: () => setEndOpen(true) }] : []),
                 { label: 'Job change (promotion, transfer…)', icon: <Briefcase size={16} />, run: () => setJobOpen(true) },
+                ...(can('employee.update') ? [{ label: 'Hand over their team…', icon: <Users size={16} />, run: () => setHandover(true) }] : []),
                 { label: 'Make certificate', icon: <Award size={16} />, run: () => setCertOpen(true) },
                 ...(e.profile_photo ? [{ label: 'Reset face photo', icon: <ImageOff size={16} />, run: () => void resetPhoto() }] : []),
                 ...(e.profile_photo && can('employee.update') ? [{ label: 'Remove photo', icon: <ImageOff size={16} />, danger: true, run: () => void removePhoto() }] : []),
@@ -172,6 +175,7 @@ export default function EmployeeDetail() {
             {tab === 'documents' && <EmployeeDocuments e={e} canEdit={canEdit} reload={d.reload} />}
             {tab === 'history' && <HistoryTab employeeId={e.id} version={histV} />}
           </div>
+          {handover && <HandoverDialog from={{ id: e.id, name: e.full_name }} onClose={() => setHandover(false)} onDone={() => setHistV((v) => v + 1)} />}
           <JobChangeDialog employee={jobOpen ? e : null} onClose={() => setJobOpen(false)} onDone={() => { d.reload(); setHistV((v) => v + 1); }} />
           <CertificateDialog employee={certOpen ? e : null} onClose={() => setCertOpen(false)} onDone={d.reload} />
           <AssignShiftDialog employee={shiftOpen ? e : null} onClose={() => setShiftOpen(false)} />

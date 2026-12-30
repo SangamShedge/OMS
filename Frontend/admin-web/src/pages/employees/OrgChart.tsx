@@ -1,3 +1,4 @@
+import { HandoverDialog } from './BulkTools';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as RPointerEvent, WheelEvent as RWheelEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -340,15 +341,20 @@ function PersonDialog({ id, onClose, onChanged, onPick, onLocate }: { id: number
   }
   const t = c ? todayOf(c.today) : null;
   const canChange = can('employee.update') && !!c && !c.is_me;
+  const canHandover = can('employee.update') && !!c && (c.direct_count ?? 0) > 0; // batch 68
+  const [handover, setHandover] = useState(false);
+  const [moved, setMoved] = useState(false);
   return (
     <Modal open={id != null} title={c?.name ?? 'Employee'} onClose={onClose} width={520}
       footer={<>
         <button className="btn" onClick={onClose}>Close</button>
+        {!changing && canHandover && <button className="btn" onClick={() => setHandover(true)}><Users size={15} /> Hand over team</button>}
         {!changing && c && <button className="btn" onClick={() => onLocate(c.id, (c.reporting_chain ?? []).map((p) => p.id))}><Crosshair size={15} /> Show in tree</button>}
         {changing && <button className="btn btn-primary" disabled={!mgr || busy} onClick={() => void changeManager()}>{busy ? 'Saving…' : 'Save manager'}</button>}
         {!changing && c?.can_open_profile && <button className="btn btn-primary" onClick={() => nav(`/employees/${encodeId(c.id)}`)}><ExternalLink size={15} /> Open profile</button>}
         {!changing && c?.is_me && <button className="btn btn-primary" onClick={() => nav('/profile')}>My profile</button>}
       </>}>
+      {handover && c && <HandoverDialog from={{ id: c.id, name: c.name }} onClose={() => { setHandover(false); if (moved) onChanged(); }} onDone={() => setMoved(true)} />}
       {loading && <p className="muted">Loading…</p>}
       {err && <Banner kind="error">{err}</Banner>}
       {c && !loading && <div className="stack-sm">
